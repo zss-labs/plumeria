@@ -403,8 +403,16 @@ Two of these rows decide most projects.
       },
     });
 
+    // styles.ts
+    export const styles = css.create({
+      app: {
+        color: theme.text,
+        backgroundColor: theme.surface,
+      },
+    });
+
     // App.tsx
-    <div>{children}</div>
+    <div sx={styles.app}>{children}</div>
     ```
   </Tab>
 </Tabs>
