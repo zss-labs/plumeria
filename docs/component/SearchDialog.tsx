@@ -4,7 +4,7 @@ import * as css from '@plumeria/core';
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useDocsSearch } from 'fumadocs-core/search/client';
 import type { SortedResult } from 'fumadocs-core/search';
-import { Link } from 'waku';
+import { Link, useRouter } from 'waku';
 import { OPEN_SEARCH } from 'lib/openSearch';
 import { homeTheme } from 'lib/theme';
 
@@ -232,6 +232,7 @@ export const SearchDialog = () => {
   const [open, setOpen] = useState(false);
   const { search, setSearch, query } = useDocsSearch({ type: 'static' });
   const [input, setInput] = useState('');
+  const locale = useRouter().path.startsWith('/ja/') ? '/ja' : '';
   const items = useMemo(
     () => (query.data === 'empty' ? [] : sortBySidebar(withPageBreadcrumbs(query.data ?? []), search)),
     [query.data, search],
@@ -278,7 +279,7 @@ export const SearchDialog = () => {
         <ul sx={styles.list}>
           {items.map((item) => (
             <li key={item.id}>
-              <Link to={item.url} className={css.use(styles.result)} onClick={close}>
+              <Link to={`${locale}${item.url}`} className={css.use(styles.result)} onClick={close}>
                 {item.breadcrumbs && item.breadcrumbs.length > 0 && (
                   <div sx={styles.breadcrumbs}>
                     {item.breadcrumbs.map((crumb, index) => (
