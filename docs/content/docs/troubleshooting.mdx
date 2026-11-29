@@ -38,6 +38,7 @@ The message is the starting point, not the whole diagnosis:
 | `Unknown style member` | A style read such as `styles.contianer` names a key `css.create` did not define. | Fix the key name. This is most often a typo, or a key that was renamed in one file and not the other. |
 | `Unsupported expression type` / `Unsupported binary operator` / `Unsupported unary operand` | A style value uses an expression the compiler cannot evaluate. Values must be literals, `const`s, or arithmetic and template expressions of them. | Split the computation into a `const` the compiler can read, or use the function form for a value that only exists at runtime. |
 | `Template value cannot be resolved to a primitive` | A `${}` inside a template value does not resolve to a string or number at build time. | Give the interpolated value as a literal or a `const` string or number. |
+| `... through a namespace import` | A namespace import such as `import * as tokens` is read with a string key, destructured, or used as a whole. The compiler only follows `tokens.blue`. | Read it as `tokens.blue`, or import the name: `import { blue } from './tokens'`. |
 | `Spread elements in a style array are not supported` | A style prop array spreads another array. | List each style explicitly: `sx={[styles.base, styles.active]}`. |
 | `Style prop fallbacks using \|\| or ?? cannot be resolved` | The styling prop received `a \|\| b` or `a ?? b`. | Use a conditional expression with defined styles: `sx={[cond ? styles.a : styles.b]}`. |
 | `A style prop array contains an unsupported style expression` | An array on the styling prop holds something other than defined styles, `null`, `false`, `undefined` or conditional branches of defined styles. | Pass defined styles and conditions only. A class name string is not a style; see [`css.use`](#a-style-applies-but-the-wrong-one-wins). |
@@ -67,7 +68,7 @@ Work through these in order:
 4. **A `.vue`, `.svelte` or `.astro` file holds the `css.create` call.** The
    transform parses TypeScript and TSX only, so the call goes in a `.ts`
    module the component imports from. See
-   [Frameworks](/docs/integration/frameworks#single-file-components).
+   [Frameworks](/docs/installation/frameworks#single-file-components).
 
 ## A style applies, but the wrong one wins
 
