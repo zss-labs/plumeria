@@ -92,6 +92,20 @@ export const Component = () => {
 };
 ```
 
+In a production build, Plumeria replaces `styles.common` in the component with its generated class name. The compiled style module contains only the export:
+
+```js title="Compiled styles.js"
+export const styles = "";
+```
+
+```jsx title="Compiled Component.jsx"
+export const Component = () => {
+  return <p className="xuifcaas">Shared style</p>;
+};
+```
+
+The component no longer reads `styles`, so the bundler can mark the export as unused and its minifier can remove it.
+
 A file that applies them with `sx` needs nothing else. A file that passes them to a component through any other prop imports `@plumeria/core`, which is how the compiler finds it; importing it in every file that uses Plumeria is always safe and keeps each file on the fastest path.
 
 ## Types all the way down
@@ -136,7 +150,6 @@ Measured November 2026: with this prompt, a coding agent passed build + lint on 
   <Card title="Installation" href="/docs/installation" />
   <Card title="Migrate" href="/docs/api/migrate/migrate" />
   <Card title="Why Plumeria" href="/docs/why-plumeria" />
-  <Card title="Thinking in Plumeria" href="/docs/thinking-in-plumeria" />
   <Card title="API" href="/docs/api" />
 </Cards>
 
