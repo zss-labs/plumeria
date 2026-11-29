@@ -84,7 +84,11 @@ export const Page = () => <Badge sx={accent.text}>New</Badge>;
 
 [スタイルを重ねる規則](/ja/docs/composition-laws)では、この動きを数式でも説明しています。[スタイルの優先順位](/ja/docs/specificity)では、どの指定が優先されるかと、自動では順位を付けられない[四つの組み合わせ](/ja/docs/specificity#ソースの順番がまだ決めるもの-what-source-order-still-decides)の扱いを説明します。
 
-スタイルを書く場所も出力に影響しません。クラス名はプロパティと値で決まるので、[スタイルを別のモジュールに移しても](/ja/docs/thinking-in-plumeria#ファイルを分ける)、同じクラスと CSS が生成されます。
+親が `<Badge sx={active && accent.text}>` と書いた場合も、コンパイラは import をたどり、基本色のグレーと上書き後のティールの両方をビルド時に解決します。描画時には `active` の値に応じてクラスを選ぶだけです。
+
+スタイルはまずコンポーネントの隣に書き、二つ目の利用箇所ができたときに共有モジュールへ移せます。下の例では、Notice の縦並びの定義を切り出しても、宣言と合成順は同じなので、要素に付くクラスは変わりません。
+
+<img src="/refactoring-is-free.svg" width={1000} height={470} alt="スタイルを Notice.tsx から styles/layout.ts に移しても要素に付くクラス名は同じ" />
 
 [プレイグラウンドで上書きの順番を試す](/playground?example=merge)
 
@@ -423,7 +427,6 @@ StyleX は Plumeria に最も近いライブラリです。どちらもビルド
 
 <Cards>
   <Card title="インストール" href="/ja/docs/installation" />
-  <Card title="スタイルの組み立て方" href="/ja/docs/thinking-in-plumeria" />
   <Card title="プレイグラウンド" href="/playground" />
   <Card title="スタイルを重ねる規則" href="/ja/docs/composition-laws" />
 </Cards>
