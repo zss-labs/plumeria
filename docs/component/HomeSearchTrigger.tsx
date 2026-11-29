@@ -169,7 +169,7 @@ export const HomeSearchIcon = () => {
 
 export const HomeSearchTrigger = () => {
   const { path } = useRouter();
-  const isDocs = path.startsWith('/docs');
+  const isDocs = /^(\/ja)?\/docs/.test(path);
   const wasDocs = useRef(isDocs);
   const moved = isDocs !== wasDocs.current && canAnimate();
 
