@@ -26,5 +26,5 @@ pnpm preview
 
 ## Docs
 
-- [Frameworks (Preact on Vite)](https://plumeria.dev/docs/integration/frameworks)
+- [Frameworks (Preact on Vite)](https://plumeria.dev/docs/installation/frameworks)
 - [Installation](https://plumeria.dev/docs/installation)
