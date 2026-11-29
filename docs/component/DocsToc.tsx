@@ -78,7 +78,7 @@ const styles = css.create({
 
 type Segment = { x: number; top: number; bottom: number };
 
-// Draws the rail through every item, slanting where the depth changes.
+// Draws the rail through every item, curving where the depth changes.
 const toPath = (segments: Segment[]) =>
   segments
     .map(({ x, top, bottom }, index) => {
@@ -86,7 +86,10 @@ const toPath = (segments: Segment[]) =>
       const next = segments[index + 1];
       const start = prev && prev.x !== x ? top + 4 : top;
       const end = next && next.x !== x ? bottom - 4 : bottom;
-      return `${index === 0 ? 'M' : 'L'}${x} ${start}L${x} ${end}`;
+      if (!prev) return `M${x} ${start}L${x} ${end}`;
+      if (prev.x === x) return `L${x} ${start}L${x} ${end}`;
+      const mid = (prev.bottom - 4 + start) / 2;
+      return `C${prev.x} ${mid} ${x} ${mid} ${x} ${start}L${x} ${end}`;
     })
     .join('');
 
@@ -138,6 +141,17 @@ function Items({ toc }: { toc: TOCItemType[] }) {
   const height = segments.at(-1)?.bottom ?? 0;
   // Every visible heading is active; the first one in the page wins.
   const current = toc.findIndex((item) => active.includes(item.url.slice(1)));
+  useEffect(() => {
+    const item = list.current?.children[current];
+    const panel = list.current?.closest('aside');
+    if (!item || !panel) return;
+
+    const bounds = panel.getBoundingClientRect();
+    const { top, bottom } = item.getBoundingClientRect();
+    if (top < bounds.top) panel.scrollTop += top - bounds.top;
+    else if (bottom > bounds.bottom) panel.scrollTop += bottom - bounds.bottom;
+  }, [current, toc]);
+
   const first = segments[current];
   const last = first;
   const [top, bottom] = useGlide(first?.top ?? 0, last?.bottom ?? 0);
