@@ -49,7 +49,7 @@ Plumeria はビルド時にスタイルを処理します。問題は多くの�
 3. **独自の prop で渡すファイルに import がない。**
    スタイル用 prop 以外でコンポーネントに渡すファイルには、`@plumeria/core` の import が必要です。コンパイラはそれを目印にファイルを見つけます。`custom-props-require-import` でも検出できます。
 4. **単一ファイルコンポーネントの中に css.create がある。**
-   変換が読めるのは TypeScript と TSX です。定義を別の `.ts` ファイルに移してコンポーネントから読み込みます。[フレームワークとの連携](/ja/docs/integration/frameworks#単一ファイルコンポーネント)
+   変換が読めるのは TypeScript と TSX です。定義を別の `.ts` ファイルに移してコンポーネントから読み込みます。[フレームワークとの連携](/ja/docs/installation/frameworks#単一ファイルコンポーネント)
 
 ## スタイルは当たるが、違うほうが勝つ [#a-style-applies-but-the-wrong-one-wins]
 
