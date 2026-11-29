@@ -6,9 +6,9 @@ export const Seo = (props: SeoProps) => {
   const { title, description, metadataBase, alternates, openGraph, twitter } = generateSEOData(props);
   const url = (path: string) => new URL(path, metadataBase).toString();
   const path = alternates.canonical;
-  const enPath = path === '/ja' ? '/' : path.startsWith('/ja/') ? path.slice(3) : path;
-  const jaPath = enPath === '/' ? '/ja' : `/ja${enPath}`;
-  const localized = enPath === '/' || enPath === '/docs' || enPath.startsWith('/docs/');
+  const enPath = path.startsWith('/ja/') ? path.slice(3) : path;
+  const jaPath = `/ja${enPath}`;
+  const localized = enPath === '/docs' || enPath.startsWith('/docs/');
   const prefix = path === enPath ? '' : '/ja';
 
   const jsonLd =
@@ -37,7 +37,7 @@ export const Seo = (props: SeoProps) => {
           '@context': 'https://schema.org',
           '@type': 'BreadcrumbList',
           itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: url(prefix || '/') },
+            { '@type': 'ListItem', position: 1, name: 'Home', item: url('/') },
             ...enPath
               .split('/')
               .filter(Boolean)
