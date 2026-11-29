@@ -25,5 +25,5 @@ pnpm build
 
 ## Docs
 
-- [webpack integration](https://plumeria.dev/docs/integration/webpack)
+- [webpack integration](https://plumeria.dev/docs/installation/webpack)
 - [Installation](https://plumeria.dev/docs/installation)
