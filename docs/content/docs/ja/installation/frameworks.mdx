@@ -3,7 +3,7 @@ title: "フレームワークとの連携"
 description: "Vite を使う Vue、Svelte、Astro、Qwik などの設定を紹介します。"
 ---
 
-Plumeria が変換するのはコンポーネント内の `css` の呼び出しです。Vite がビルドできるフレームワークなら、同じ [@plumeria/unplugin の Vite プラグイン](/ja/docs/integration/vite)を使えます。`plugins` にフレームワークのプラグインと `plumeria.vite()` を並べます。
+Plumeria が変換するのはコンポーネント内の `css` の呼び出しです。Vite がビルドできるフレームワークなら、同じ [@plumeria/unplugin の Vite プラグイン](/ja/docs/installation/vite)を使えます。`plugins` にフレームワークのプラグインと `plumeria.vite()` を並べます。
 
 ```ts title="vite.config.ts"
 import { defineConfig } from 'vite';
@@ -151,6 +151,6 @@ export default defineConfig({
 動作する例は [examples/example-vite-astro-ts](https://github.com/zss-labs/plumeria/tree/main/examples/example-vite-astro-ts) にあります。
 
 <Cards>
-  <Card title="Vite" href="/ja/docs/integration/vite" />
+  <Card title="Vite" href="/ja/docs/installation/vite" />
   <Card title="@plumeria/unplugin の設定" href="/ja/docs/api/plugins/unplugin" />
 </Cards>
