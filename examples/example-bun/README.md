@@ -26,5 +26,5 @@ This runs `bun run build.js`, so Bun must be installed. There is no dev server i
 
 ## Docs
 
-- [Bun integration](https://plumeria.dev/docs/integration/bun)
+- [Bun integration](https://plumeria.dev/docs/installation/bun)
 - [Installation](https://plumeria.dev/docs/installation)
