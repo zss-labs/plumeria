@@ -1,5 +1,5 @@
 {
   "defaultOpen": false,
-  "title": "API リファレンス",
+  "title": "API",
   "pages": ["plugins", "javascript", "types", "migrate"]
 }
