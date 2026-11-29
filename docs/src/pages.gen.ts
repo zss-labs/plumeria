@@ -24,8 +24,6 @@ import type { getConfig as File_JaDocsSlug_getConfig } from './pages/ja/docs/[..
 // prettier-ignore
 import type { getConfig as File_JaDocsIndex_getConfig } from './pages/ja/docs/index';
 // prettier-ignore
-import type { getConfig as File_JaIndex_getConfig } from './pages/ja/index';
-// prettier-ignore
 import type { getConfig as File_DocsLayout_getConfig } from './pages/(docs)/_layout';
 // prettier-ignore
 import type { getConfig as File_BlogLayout_getConfig } from './pages/blog/_layout';
@@ -43,8 +41,7 @@ type Page =
 | ({ path: '/blog' } & GetConfigResponse<typeof File_BlogIndex_getConfig>)
 | ({ path: '/' } & GetConfigResponse<typeof File_Index_getConfig>)
 | ({ path: '/ja/docs/[...slug]' } & GetConfigResponse<typeof File_JaDocsSlug_getConfig>)
-| ({ path: '/ja/docs' } & GetConfigResponse<typeof File_JaDocsIndex_getConfig>)
-| ({ path: '/ja' } & GetConfigResponse<typeof File_JaIndex_getConfig>);
+| ({ path: '/ja/docs' } & GetConfigResponse<typeof File_JaDocsIndex_getConfig>);
 
 // prettier-ignore
 type Layout =
