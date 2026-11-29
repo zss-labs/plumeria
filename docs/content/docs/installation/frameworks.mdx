@@ -3,7 +3,7 @@ title: 'Frameworks'
 description: 'Use Plumeria with Vue, Svelte, Astro, Qwik and other frameworks Vite can build.'
 ---
 
-Plumeria compiles the `css` calls, not the component. Any framework Vite can build reaches it through the same [`@plumeria/unplugin`](/docs/integration/vite) entry — put `plumeria.vite()` in `plugins` beside the framework plugin.
+Plumeria compiles the `css` calls, not the component. Any framework Vite can build reaches it through the same [`@plumeria/unplugin`](/docs/installation/vite) entry — put `plumeria.vite()` in `plugins` beside the framework plugin.
 
 ```ts title="vite.config.ts"
 import { defineConfig } from 'vite';
@@ -151,6 +151,6 @@ export default defineConfig({
 See [`examples/example-vite-astro-ts`](https://github.com/zss-labs/plumeria/tree/main/examples/example-vite-astro-ts).
 
 <Cards>
-  <Card title="Vite" href="/docs/integration/vite" />
+  <Card title="Vite" href="/docs/installation/vite" />
   <Card title="@plumeria/unplugin options" href="/docs/api/plugins/unplugin" />
 </Cards>
