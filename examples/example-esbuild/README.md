@@ -26,5 +26,5 @@ This runs `node build.js` and writes the bundle to `dist/bundle.js`.
 
 ## Docs
 
-- [esbuild integration](https://plumeria.dev/docs/integration/esbuild)
+- [esbuild integration](https://plumeria.dev/docs/installation/esbuild)
 - [Installation](https://plumeria.dev/docs/installation)
