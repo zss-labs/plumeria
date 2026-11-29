@@ -17,8 +17,7 @@ they might not.
 
 ## Ship the source
 
-The package points a `plumeria` export condition at its TypeScript source, as
-[tokens do](/docs/thinking-in-plumeria#across-packages), and the app's build compiles
+The package points a `plumeria` export condition at its TypeScript source, and the app's build compiles
 its components along with the app's own files.
 
 ```json title="package.json"
@@ -106,7 +105,7 @@ only what ships there, and tests and stories outside them.
 <Callout title="Keep the overrides within reach">
   A received style is applied on an element the component renders. Passing it on to
   another component stops the build, as in your own code. See
-  [Make the boundary a prop](/docs/thinking-in-plumeria#make-the-boundary-a-prop).
+  [From one component to a shared module](/docs/why-plumeria#from-one-component-to-a-shared-module).
 
   A `default` condition pointing at a dist is allowed for apps without Plumeria, but
   those apps get the dist and its overrides are not applied.
@@ -163,6 +162,5 @@ link it, so your users inherit it by importing the component.
 ```
 
 <Cards>
-  <Card title="Across packages" href="/docs/thinking-in-plumeria#across-packages" />
   <Card title="@plumeria/wind" href="/docs/api/packages/wind" />
 </Cards>
