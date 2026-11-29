@@ -84,13 +84,77 @@ The rest of the model is just as short. A longhand beats its shorthand, so `marg
 
 [Composition laws](/docs/composition-laws) states the merge formally. [Specificity](/docs/specificity) shows how each pair is ranked, including the [four pairs](/docs/specificity#what-source-order-still-decides) nothing can rank and what to do about them.
 
-Where a style is written does not reach the output either. A class name comes from the property and the value alone, so [moving a style into a module](/docs/thinking-in-plumeria#refactoring-is-free) compiles to the same classes and the same CSS.
-
 [Playground · Last style wins](/playground?example=merge)
+
+## From one component to a shared module
+
+A style starts beside the element that uses it and moves only when a second component needs it. At every step the compiler can trace it, so the composition is settled at build time and a runtime condition picks a compiled result.
+
+<img src="/project-grows.svg" width={1000} height={400} alt="The project grows from one component file to styles modules and a shared package, while the classes Notice receives stay the same" />
+
+Only Notice uses this layout today, so the definition stays in its file. A compact notice needs less padding, so a second key is applied after the base:
+
+```tsx title="Notice.tsx"
+import * as css from '@plumeria/core';
+
+const styles = css.create({
+  notice: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 12,
+    padding: 16,
+  },
+  compact: {
+    padding: 8,
+  },
+});
+
+type NoticeProps = { title: string; compact?: boolean; sx?: css.Style };
+
+export const Notice = ({ title, compact, sx }: NoticeProps) => (
+  <aside sx={[styles.notice, compact && styles.compact, sx]}>{title}</aside>
+);
+```
+
+The compiler knows both padding values, and `compact` selects between their classes. A parent that needs a different gap passes it through `sx`, and Notice applies it last. A style prop crosses one component boundary and is applied to an element there.
+
+When Card needs the same column layout, only the shared declarations move:
+
+```ts title="layout.ts"
+import * as css from '@plumeria/core';
+
+export const layout = css.create({
+  stack: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: 12,
+  },
+});
+```
+
+```tsx title="Notice.tsx"
+<aside sx={[layout.stack, styles.notice, compact && styles.compact, sx]}>{title}</aside>
+```
+
+The compiler follows the import to `layout.stack`. The declarations and their order are the same, so Notice receives the same classes after the move.
+
+<img src="/refactoring-is-free.svg" width={1000} height={470} alt="Moving the stack styles from Notice.tsx into styles/layout.ts leaves the class names on the element unchanged" />
+
+A value known only at runtime, such as a progress width, goes through a function key. The class and the rule are still emitted at build time, and the value reaches them through a CSS variable:
+
+```tsx
+const styles = css.create({
+  progress: (width: string) => ({
+    width,
+  }),
+});
+
+<div sx={styles.progress(`${remaining}%`)} />
+```
 
 ## The build stops
 
-`next build` runs [`@plumeria/eslint-plugin`](/docs/api/plugins/eslint-plugin) through oxlint alongside the compile, with nothing to configure, and stops on any error or warning. [The unplugin](/docs/api/plugins/unplugin#lint) does the same on every bundler except esbuild and Bun, where [`@plumeria/init`](/docs/api/migrate/init) prefixes the build script with `plumeria-lint --`.
+The build runs [`@plumeria/eslint-plugin`](/docs/api/plugins/eslint-plugin) through oxlint alongside the compile, with nothing to configure, and stops on any error or warning.
 
 ```tsx title="components/Menu.tsx"
 import * as css from '@plumeria/core';
@@ -134,21 +198,7 @@ A failure says what is wrong and, where it can, points at the code. A few more o
 | `css.create` inside a component | `Move css.create() to module scope and reference the result inside the function.` |
 | A style prop handed on instead of applied | `'headerStyle' is never applied here. Apply it to sx or css.use() on an element this component renders.` |
 
-Some carry the whole fix. Two states that can match at once have nothing to rank them, so the message says how to decide:
-
-```text title="next build"
-  ⚠ @plumeria(no-order-dependent-overlap): ':hover' and ':focus' can match at
-  the same time and both set 'color', but neither outranks the other, so the
-  result depends on the order they are written. Declare ':hover:focus' if the
-  intersection has a value of its own, or split them into separate styles and
-  compose them in the order that should win.
-   ╭─[components/Button.tsx:8:5]
- 7 │     },
- 8 │     ':focus': {
-   ·     ────────
- 9 │       color: 'blue',
-   ╰────
-```
+Under a coding agent, each failure arrives on one line with its position, its rule and what to change, so the agent fixes its own change and builds again. [AI Agent Resources](/docs/ai-agent-resources)
 
 ### A component sets its own limits
 
@@ -226,22 +276,6 @@ value through the function form, css.create({ name: (value) => ({ ... }) }).
 
 What passes leaves no library behind, so a React Server Component keeps its styles with no `'use client'` boundary to add. Measured on identical Next.js apps with the lint off, the step adds about 0.4 seconds to a CSS Modules build. See the [side-by-side benchmark](https://refirst11.github.io/css-compiler-bench/).
 
-## When an agent writes the code
-
-An agent cannot see the page, so a style that quietly loses is the failure it is least able to catch. Here, moving code does not change what renders, and what it gets wrong comes back as build output it can act on.
-
-The same failure reads differently under a coding agent. oxlint recognizes Claude Code, Cursor, Codex and others, and drops the frame, so each failure arrives on one line with its position, its rule and what to change:
-
-```text title="next build, run by a coding agent"
-components/Menu.tsx:5:15: warning @plumeria(validate-values): 'position' has an invalid value 'fixd'. Did you mean 'fixed'?
-
-✖ [plumeria] Linting failed. Aborting build...
-```
-
-The agent corrects its own change and builds again until it compiles.
-
-It needs no person to get started either. `npx @plumeria/init --yes` sets up a project and asks nothing, every page here is plain Markdown at its URL plus `.md`, and [AI Agent Resources](/docs/ai-agent-resources) has the prompt to start from and the Claude Code plugin.
-
 ## Written as CSS
 
 Properties are CSS names in camelCase, values are CSS values, and pseudo-classes, attribute selectors and at-rules are spelled the way CSS spells them. There is no utility vocabulary to learn. The types and the property list the linter checks are generated from MDN's data.
@@ -282,7 +316,7 @@ export const MenuItem = () => (
 }
 ```
 
-`aria-current` is the state assistive technology reads and the state the style matches, so the two cannot disagree. The repeated `:not(#\#)` is how the compiler ranks a rule without depending on its position in the stylesheet.
+`aria-current` is the state assistive technology reads and the state the style matches, so the two cannot disagree.
 
 A selector never names a path through the DOM. Combinators are rejected, and a descendant reacts to a parent's state through [`css.marker` and `css.extended`](/docs/api/javascript/marker):
 
@@ -313,23 +347,6 @@ export const Card = () => (
 
 Move the button anywhere inside the card and the rule still holds, because nothing in it spells out the markup.
 
-Themes are variables. [`createTheme`](/docs/api/javascript/createTheme) takes the selector or the query that switches them, so components contain no dark-mode branch and no provider:
-
-```ts title="theme.ts"
-import * as css from '@plumeria/core';
-
-export const theme = css.createTheme('@media (prefers-color-scheme: dark)', {
-  surface: {
-    default: '#fff',
-    theme: '#111',
-  },
-  text: {
-    default: '#111',
-    theme: '#eee',
-  },
-});
-```
-
 ## Plumeria, Tailwind or CSS Modules
 
 Both are the usual starting point, and both leave the override question to something outside the call site. In CSS Modules, two rules of equal specificity are settled by the order their CSS reaches the page — and that order belongs to the whole app, not to the file you are reading, so route splitting and lazy loading can change it without any edit to the component. In Tailwind, two utilities for the same property are settled by their order in the generated stylesheet; the order of the class string does nothing, which is why `tailwind-merge` exists to resolve conflicts at runtime.
@@ -340,7 +357,6 @@ Both are the usual starting point, and both leave the override question to somet
 | Styles written as | CSS files | Utility classes | Typed objects in TypeScript |
 | Typos and unused styles | Not caught | Unknown classes produce no CSS | A build error |
 | Runtime values | CSS variables by hand | Arbitrary values or inline `style` | [Function keys](/docs/api/javascript/create#dynamic-values) compiled to CSS variables |
-| Setup | Built into most bundlers | One PostCSS or bundler plugin | One plugin per bundler |
 
 Where Plumeria is the weaker choice:
 
@@ -431,7 +447,6 @@ Most styles move with a small rewrite: the APIs keep StyleX's names, and CSS spe
 
 <Cards>
   <Card title="Installation" href="/docs/installation" />
-  <Card title="Thinking in Plumeria" href="/docs/thinking-in-plumeria" />
   <Card title="Playground" href="/playground" />
   <Card title="Composition laws" href="/docs/composition-laws" />
 </Cards>
