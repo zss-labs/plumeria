@@ -23,7 +23,7 @@ Starting in 22.3.2, preview a migration with `npx @plumeria/migrate from styled-
 
 ## Finishing touches
 
-In 22.3.3, a condition chooses between complete class strings, so `[styles.text, active && styles.active]` compiles to `active ? "xhrr6ses xvbwmxqp" : "xhrr6ses xuifcaas"`. When both branches select the same class, it is emitted once. Each function key argument is evaluated once, in the order you wrote it. A parameter or a `const` that nothing reassigns is read in place, and any other argument is stored in a local variable first. [How Plumeria Compiles](/docs/how-plumeria-compiles) shows the compiled output.
+In 22.3.3, a condition chooses between complete class strings, so `[styles.text, active && styles.active]` compiles to `active ? "xhrr6ses xvbwmxqp" : "xhrr6ses xuifcaas"`. When both branches select the same class, it is emitted once. Each function key argument is evaluated once, in the order you wrote it. A parameter or a `const` that nothing reassigns is read in place, and any other argument is stored in a local variable first. [Compiled lookup](/docs/compiled-lookup) shows the compiled output.
 
 ## The later attribute wins
 
