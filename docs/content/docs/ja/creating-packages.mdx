@@ -16,7 +16,7 @@ Plumeria で作ったコンポーネントライブラリには、二つの配�
 
 ## ソースを配る
 
-[トークンを配る場合](/ja/docs/thinking-in-plumeria#パッケージ間で共有する)と同じように、パッケージの exports の `plumeria` 条件に TypeScript ソースを指定します。利用側のアプリが自分のファイルと一緒にコンポーネントをビルドします。
+パッケージの exports の `plumeria` 条件に TypeScript ソースを指定します。利用側のアプリが自分のファイルと一緒にコンポーネントをビルドします。
 
 ```json title="package.json"
 {
@@ -96,7 +96,7 @@ var Button = ({ children, sx }) =>
 バンドラープラグインに追加設定は不要です。パッケージのソースを見つけ、Vite では依存関係の事前バンドルから外し、Next.js では `transpilePackages` に加えます。exports が指すディレクトリ内は全ファイルがコンパイルされるので、配布するファイルだけを置き、テストや Storybook のストーリーは別に置きます。
 
 <Callout title="受け取ったスタイルを自分の要素に適用する">
-  受け取ったスタイルは、自分が描画する要素に適用してください。アプリ内のコンポーネントと同じく、別のコンポーネントに転送するとビルドが止まります。[スタイルを prop で受け取る](/ja/docs/thinking-in-plumeria#スタイルを-prop-で受け取る)
+  受け取ったスタイルは、自分が描画する要素に適用してください。アプリ内のコンポーネントと同じく、別のコンポーネントに転送するとビルドが止まります。[Plumeria を使う理由](/ja/docs/why-plumeria)
 
   Plumeria を使わないアプリのために、ビルド済みファイルを指す `default` 条件を併設できます。その場合、それらのアプリにはビルド済み版が渡り、アプリからのスタイルの上書きは適用されません。
 </Callout>
@@ -148,6 +148,5 @@ fs.writeFileSync(
 ```
 
 <Cards>
-  <Card title="パッケージ間で共有する" href="/ja/docs/thinking-in-plumeria#パッケージ間で共有する" />
   <Card title="@plumeria/wind" href="/ja/docs/api/packages/wind" />
 </Cards>
