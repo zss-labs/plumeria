@@ -1,0 +1,348 @@
+---
+title: "コンパイル出力の早見表"
+description: "スタイルの書き方ごとに、入力とコンパイル後のコードを見比べられます。"
+---
+
+Plumeria はビルド時に静的なスタイルをクラス名と CSS に変換します。条件が実行時に決まる場合はクラス名を選ぶ式が残り、関数キーに渡す動的な値は CSS 変数に入ります。各例は次の定義を使います。
+
+```ts
+import * as css from '@plumeria/core';
+const s = css.create({
+  base: { padding: 8 },
+  red: { color: 'red' },
+  blue: { color: 'blue' },
+  w: (n) => ({ width: n }),
+  tone: (c) => ({ color: c }),
+});
+```
+
+## 静的スタイルと条件分岐
+
+### 静的スタイル 1 つ
+
+```tsx title="入力"
+export const A = () => <div sx={s.red} />;
+```
+
+```jsx title="出力"
+export const A = () => <div className="xq96bg3w" />;
+```
+
+### 静的スタイルの配列
+
+```tsx title="入力"
+export const A = () => <div sx={[s.base, s.red]} />;
+```
+
+```jsx title="出力"
+export const A = () => <div className="xymmdeuh xq96bg3w" />;
+```
+
+### sx の前に className 文字列を置く
+
+```tsx title="入力"
+export const A = () => <div className="kept" sx={s.red} />;
+```
+
+```jsx title="出力"
+export const A = () => <div className="xq96bg3w" />;
+```
+
+### sx の後に className 文字列を置く
+
+```tsx title="入力"
+export const A = () => <div sx={s.red} className="kept" />;
+```
+
+```jsx title="出力"
+export const A = () => <div className="kept" />;
+```
+
+### 条件 &&
+
+```tsx title="入力"
+export const A = ({ on }) => <div sx={[s.base, on && s.red]} />;
+```
+
+```jsx title="出力"
+export const A = ({ on }) => <div className={(on ? "xymmdeuh xq96bg3w" : "xymmdeuh")} />;
+```
+
+### 三項演算子
+
+```tsx title="入力"
+export const A = ({ on }) => <div sx={on ? s.red : s.blue} />;
+```
+
+```jsx title="出力"
+export const A = ({ on }) => <div className={(on ? "xq96bg3w" : "xgmn1kmt")} />;
+```
+
+### 同じプロパティを競う条件
+
+```tsx title="入力"
+export const A = ({ a, b }) => <div sx={[a && s.red, b && s.blue]} />;
+```
+
+```jsx title="出力"
+export const A = ({ a, b }) => <div className={((b) ? "xgmn1kmt" : ((a) ? "xq96bg3w" : ""))} />;
+```
+
+### 呼び出しを含む条件
+
+```tsx title="入力"
+export const A = ({ f }) => <div sx={[s.base, f() && s.red]} />;
+```
+
+```jsx title="出力"
+export const A = ({ f }) => <div className={((f()) ? "xymmdeuh xq96bg3w" : "xymmdeuh")} />;
+```
+
+### キー参照 s[v]
+
+```tsx title="入力"
+export const A = ({ v }) => <div sx={s[v]} />;
+```
+
+```jsx title="出力"
+export const A = ({ v }) => <div className={({__proto__:null,"base":"xymmdeuh","red":"xq96bg3w","blue":"xgmn1kmt"}[v] || "")} />;
+```
+
+## 関数キー
+
+### 関数キー(リテラル引数)
+
+```tsx title="入力"
+export const A = () => <div sx={s.w(10)} />;
+```
+
+```jsx title="出力"
+export const A = () => <div className="xl77b4e6" style={{ "--xkvwfgqc-n": "10px" }} />;
+```
+
+### 関数キー(動的引数)
+
+```tsx title="入力"
+export const A = ({ n }) => <div sx={s.w(n)} />;
+```
+
+```jsx title="出力"
+export const A = ({ n }) => <div className="xl77b4e6" style={{ "--xkvwfgqc-n": (typeof (n) === 'number' ? (n) + 'px' : (n)) }} />;
+```
+
+### 関数キー(式の引数)
+
+```tsx title="入力"
+export const A = ({ n }) => <div sx={s.w(n * 2)} />;
+```
+
+```jsx title="出力"
+export const A = ({ n }) => { let __plumeria__$$a0; return <div className="xl77b4e6" style={(__plumeria__$$a0 = n * 2, { "--xkvwfgqc-n": (typeof (__plumeria__$$a0) === 'number' ? (__plumeria__$$a0) + 'px' : (__plumeria__$$a0)) })} />; };
+```
+
+### 関数キー + 静的
+
+```tsx title="入力"
+export const A = ({ n }) => <div sx={[s.base, s.w(n)]} />;
+```
+
+```jsx title="出力"
+export const A = ({ n }) => <div className="xymmdeuh xl77b4e6" style={{ "--xkvwfgqc-n": (typeof (n) === 'number' ? (n) + 'px' : (n)) }} />;
+```
+
+### 関数キー + 条件
+
+```tsx title="入力"
+export const A = ({ n, on }) => <div sx={[s.w(n), on && s.red]} />;
+```
+
+```jsx title="出力"
+export const A = ({ n, on }) => <div className={(on ? "xl77b4e6 xq96bg3w" : "xl77b4e6")} style={{ "--xkvwfgqc-n": (typeof (n) === 'number' ? (n) + 'px' : (n)) }} />;
+```
+
+### 条件付きの関数キー
+
+```tsx title="入力"
+export const A = ({ n, on }) => <div sx={on && s.w(n)} />;
+```
+
+```jsx title="出力"
+export const A = ({ n, on }) => <div className={(on ? "xl77b4e6" : "")} style={on ? { "--xkvwfgqc-n": (typeof (n) === 'number' ? (n) + 'px' : (n)) } : undefined} />;
+```
+
+### 三項で関数キーを切り替え
+
+```tsx title="入力"
+export const A = ({ on, a, b }) => <div sx={on ? s.tone(a) : s.tone(b)} />;
+```
+
+```jsx title="出力"
+export const A = ({ on, a, b }) => <div className="x5fhmvjn" style={on ? { "--xefxcruu-c": (typeof (a) === 'number' ? (a) + 'px' : (a)) } : { "--xefxcruu-c": (typeof (b) === 'number' ? (b) + 'px' : (b)) }} />;
+```
+
+### 関数キー 2 つ
+
+```tsx title="入力"
+export const A = ({ n, c }) => <div sx={[s.w(n), s.tone(c)]} />;
+```
+
+```jsx title="出力"
+export const A = ({ n, c }) => <div className="xl77b4e6 x5fhmvjn" style={{ "--xkvwfgqc-n": (typeof (n) === 'number' ? (n) + 'px' : (n)), "--xefxcruu-c": (typeof (c) === 'number' ? (c) + 'px' : (c)) }} />;
+```
+
+## JSX 属性との組み合わせ
+
+### 関数キー + 既存の style オブジェクト
+
+```tsx title="入力"
+export const A = ({ n }) => <div style={{ top: 1 }} sx={s.w(n)} />;
+```
+
+```jsx title="出力"
+export const A = ({ n }) => <div style={{ top: 1 }} className="xl77b4e6" {...{ "style": { "--xkvwfgqc-n": (typeof (n) === 'number' ? (n) + 'px' : (n)) } }} />;
+```
+
+### 関数キー + 既存の style 変数
+
+```tsx title="入力"
+export const A = ({ n, st }) => <div sx={s.w(n)} style={st} />;
+```
+
+```jsx title="出力"
+export const A = ({ n, st }) => <div className="xl77b4e6" {...{ "style": { "--xkvwfgqc-n": (typeof (n) === 'number' ? (n) + 'px' : (n)) } }} style={st} />;
+```
+
+### 関数キー + className 式
+
+```tsx title="入力"
+export const A = ({ n, cls }) => <div className={cls} sx={s.w(n)} />;
+```
+
+```jsx title="出力"
+export const A = ({ n, cls }) => <div className="xl77b4e6" style={{ "--xkvwfgqc-n": (typeof (n) === 'number' ? (n) + 'px' : (n)) }} />;
+```
+
+### sx と style の間で読む属性
+
+```tsx title="入力"
+export function A({ c, f, g }) {
+  return <div sx={[s.tone(c), f() && s.red]} id={g()} style={f()} />;
+}
+```
+
+```jsx title="出力"
+export function A({ c, f, g }) {
+  return <div className={((f()) ? "xq96bg3w" : "x5fhmvjn")} {...{ "style": { "--xefxcruu-c": (typeof (c) === 'number' ? (c) + 'px' : (c)) } }} id={g()} style={f()} />;
+}
+```
+
+### sx の後ろに spread と className
+
+```tsx title="入力"
+export const A = ({ n, props }) => <div sx={s.w(n)} {...props} className="base" />;
+```
+
+```jsx title="出力"
+export const A = ({ n, props }) => <div {...{ "className": "xl77b4e6" }} style={{ "--xkvwfgqc-n": (typeof (n) === 'number' ? (n) + 'px' : (n)) }} {...props} className="base" />;
+```
+
+### 静的スタイルの後ろに spread
+
+```tsx title="入力"
+export const A = (props) => <div sx={s.red} {...props} className="base" />;
+```
+
+```jsx title="出力"
+export const A = (props) => <div {...{ "className": "xq96bg3w" }} {...props} className="base" />;
+```
+
+## 評価順とスコープ
+
+### 関数宣言の中
+
+```tsx title="入力"
+export function A({ n, on }) {
+  return <div sx={[on && s.red, s.w(n)]} />;
+}
+```
+
+```jsx title="出力"
+export function A({ n, on }) {
+  return <div className={(on ? "xl77b4e6 xq96bg3w" : "xl77b4e6")} style={{ "--xkvwfgqc-n": (typeof (n) === 'number' ? (n) + 'px' : (n)) }} />;
+}
+```
+
+### "use client" のある関数本体
+
+```tsx title="入力"
+export function A({ n }) {
+  'use client';
+  return <div sx={s.w(n)} />;
+}
+```
+
+```jsx title="出力"
+export function A({ n }) {
+  'use client';
+  return <div className="xl77b4e6" style={{ "--xkvwfgqc-n": (typeof (n) === 'number' ? (n) + 'px' : (n)) }} />;
+}
+```
+
+### モジュールのトップレベル
+
+```tsx title="入力"
+const on = true, n = 1;
+export const el = <div sx={[on && s.red, s.w(n)]} />;
+```
+
+```jsx title="出力"
+const on = true, n = 1;
+export const el = <div className={(on ? "xl77b4e6 xq96bg3w" : "xl77b4e6")} style={{ "--xkvwfgqc-n": (typeof (n) === 'number' ? (n) + 'px' : (n)) }} />;
+```
+
+### デフォルト引数の中(宣言場所なし)
+
+```tsx title="入力"
+export function P(x = <div sx={[mark() && s.red, s.w(n)]} />) { return x; }
+```
+
+```jsx title="出力"
+function __plumeria__$$f0(__plumeria__$$a0) { return ({ "--xkvwfgqc-n": (typeof (__plumeria__$$a0) === 'number' ? (__plumeria__$$a0) + 'px' : (__plumeria__$$a0)) }); }
+
+
+export function P(x = <div className={((mark()) ? "xl77b4e6 xq96bg3w" : "xl77b4e6")} style={__plumeria__$$f0(n)} />) { return x; }
+```
+
+## css.use とコンポーネント間の受け渡し
+
+### css.use + 条件
+
+```ts title="入力"
+export const cls = (on) => css.use(s.base, on && s.red);
+```
+
+```js title="出力"
+export const cls = (on) => (on ? "xymmdeuh xq96bg3w" : "xymmdeuh");
+```
+
+### css.use + 呼び出しの条件
+
+```ts title="入力"
+export const cls = (f) => css.use(f() && s.red, s.blue);
+```
+
+```js title="出力"
+export const cls = (f) => ((f()), "xgmn1kmt");
+```
+
+### コンポーネントへのリレー
+
+```tsx title="入力"
+const Card = ({ cardStyle }) => <div sx={[s.base, cardStyle]} />;
+export const A = ({ n, on }) => <Card cardStyle={[s.w(n), on && s.red]} />;
+```
+
+```jsx title="出力"
+const Card = ({ cardStyle }) => <div className={({__proto__:null,"xxsrw8jm":"xymmdeuh xl77b4e6 xq96bg3w","xqehy1ty":"xymmdeuh xl77b4e6"}[((cardStyle && cardStyle.key) || cardStyle)] || "xymmdeuh")} style={{ ...(cardStyle && cardStyle.vars) }} />;
+export const A = ({ n, on }) => <Card cardStyle={((on) ? { key: "xxsrw8jm", vars: { "--xkvwfgqc-n": (typeof (n) === 'number' ? (n) + 'px' : (n)) } } : { key: "xqehy1ty", vars: { "--xkvwfgqc-n": (typeof (n) === 'number' ? (n) + 'px' : (n)) } })} />;
+```
