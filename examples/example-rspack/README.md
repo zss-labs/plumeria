@@ -25,5 +25,5 @@ pnpm build
 
 ## Docs
 
-- [Rspack integration](https://plumeria.dev/docs/integration/rspack)
+- [Rspack integration](https://plumeria.dev/docs/installation/rspack)
 - [Installation](https://plumeria.dev/docs/installation)
