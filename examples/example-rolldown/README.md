@@ -26,5 +26,5 @@ This runs `rolldown -c` and writes the output to `dist/`.
 
 ## Docs
 
-- [Rolldown integration](https://plumeria.dev/docs/integration/rolldown)
+- [Rolldown integration](https://plumeria.dev/docs/installation/rolldown)
 - [Installation](https://plumeria.dev/docs/installation)
