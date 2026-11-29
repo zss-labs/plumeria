@@ -26,5 +26,5 @@ This runs `rollup -c` and writes the output to `dist/`.
 
 ## Docs
 
-- [Rollup integration](https://plumeria.dev/docs/integration/rollup)
+- [Rollup integration](https://plumeria.dev/docs/installation/rollup)
 - [Installation](https://plumeria.dev/docs/installation)
