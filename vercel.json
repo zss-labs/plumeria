@@ -3,6 +3,17 @@
   "buildCommand": "pnpm build && pnpm --filter plumeria-docs build",
   "outputDirectory": "docs/dist/public",
   "cleanUrls": true,
+  "redirects": [
+    { "source": "/ja", "destination": "/", "permanent": true },
+    { "source": "/docs/integration", "destination": "/docs/installation", "permanent": true },
+    { "source": "/docs/integration/:path*", "destination": "/docs/installation/:path*", "permanent": true },
+    { "source": "/ja/docs/integration", "destination": "/ja/docs/installation", "permanent": true },
+    { "source": "/ja/docs/integration/:path*", "destination": "/ja/docs/installation/:path*", "permanent": true },
+    { "source": "/docs/thinking-in-plumeria", "destination": "/docs/why-plumeria", "permanent": true },
+    { "source": "/ja/docs/thinking-in-plumeria", "destination": "/ja/docs/why-plumeria", "permanent": true },
+    { "source": "/docs/how-plumeria-compiles", "destination": "/docs/compiled-lookup", "permanent": true },
+    { "source": "/ja/docs/how-plumeria-compiles", "destination": "/ja/docs/compiled-lookup", "permanent": true }
+  ],
   "rewrites": [
     { "source": "/docs.md", "destination": "/llms.mdx/docs.md" },
     { "source": "/docs/:path*.md", "destination": "/llms.mdx/docs/:path*.md" }
