@@ -26,5 +26,5 @@ pnpm preview
 
 ## Docs
 
-- [Farm integration](https://plumeria.dev/docs/integration/farm)
+- [Farm integration](https://plumeria.dev/docs/installation/farm)
 - [Installation](https://plumeria.dev/docs/installation)
