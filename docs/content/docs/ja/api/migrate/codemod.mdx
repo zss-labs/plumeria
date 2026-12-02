@@ -6,7 +6,7 @@ stability: Candidate
 
 `@plumeria/codemod`はPlumeriaのソースファイルを書き直します。
 
-| 変形する | それが何をするか |
+| 変更コマンド | それが何をするか |
 | --- | --- |
 | `rename-prop` | JSX スタイリング属性と対応する `Style` プロパティシグネチャの名前を変更します。 |
 | `rename-api` | Plumeria APIの名前を変更し、そのインポートへの参照を更新します。 |
@@ -27,7 +27,7 @@ npx @plumeria/codemod rename-prop classStyle sx --dry-run
 pnpm i -D @plumeria/codemod
 ```
 
-このパッケージはESLintとそのTypeScriptパサーに依存しています。Plumeriaをアップグレードする前に実行できます。
+このパッケージはESLintとそのTypeScriptパーサーに依存しています。Plumeriaをアップグレードする前に実行できます。
 
 22.0.0では、どちらの方向でもCSSモジュールの移行が削除されました。`migrate --from css-modules`と`migrate --from plumeria`コマンドは利用できなくなりました。
 
