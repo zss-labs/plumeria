@@ -13,7 +13,7 @@ npx @plumeria/migrate from vanilla-extract
 
 変更を元に戻すためにGitを使用できるように、移行する前にコミットしてください。CLIには逆移行コマンドはありません。
 
-| `from`の後にソース | 読みます |
+| `from` の後に指定する値 | 変換対象 |
 | --- | --- |
 | [`css-modules`](/playground/migrate?from=css-modules) | `*.module.css`とそれらをインポートするファイル |
 | [`vanilla-extract`](/playground/migrate?from=vanilla-extract) | `*.css.ts`、`*.css.js`、そしてそれらをインポートするファイル |
@@ -24,8 +24,8 @@ npx @plumeria/migrate from vanilla-extract
 
 | オプション | |
 | --- | --- |
-| `--dry-run` | 書くことなく何が変わるかを報告してください。 |
-| `--style-prop <name>` | スタイリングプロップ。バンドラー構成ではデフォルトで `styleProp` に設定され、それ以外は `sx` に設定されます。 |
+| `--dry-run` | ファイルを変更せず、変更予定を表示します。 |
+| `--style-prop <name>` | 生成するスタイリング prop の名前を指定します。省略するとバンドラー設定の `styleProp` の値を使い、未設定なら `sx` を使います。 |
 | `--to sx` | styled-components のみ。`@plumeria/react` の代わりに `css.create` とスタイリングプロップで書き出します。 |
 
 ## 保留 [#holds]
