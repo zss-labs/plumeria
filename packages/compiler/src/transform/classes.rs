@@ -2130,7 +2130,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                 .and_then(|props| props.get(&prop_name))
                 .map(|entries| entries.iter().map(to_possibility).collect())
         });
-        if possibilities.is_none() {
+        if possibilities.is_none() && owner.is_none() {
             let prefix = format!("{}-", self.resource);
             let mut candidates = Vec::new();
             for (key, props) in &self.tables.component_props {
