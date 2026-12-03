@@ -755,4 +755,36 @@ export const A = () => <div style={style} sx={[flags.on && styles.track(1, read(
 
     expect(code).toContain(`from './types/button.tsx'`);
   });
+
+  describe('sx tables stay on the receiving component', () => {
+    const definitions = `const Badge = styled.span({ color: 'blue' });\nconst Title = styled.h3({ fontSize: 14 });`;
+    const usage = `const styles = css.create({ high: { color: 'red' } });\nexport const Page = () => <><Badge sx={styles.high}>a</Badge><Title>b</Title></>;`;
+    const check = (page: string, components: string) => {
+      const key = page.split('<Badge sx={"')[1].split('"')[0];
+      const line = (name: string) =>
+        components
+          .split('\n')
+          .find((text) => text.includes(`const ${name} = `))!;
+      expect(line('Badge')).toContain(`{__proto__:null,"${key}":`);
+      expect(line('Title')).toContain('className="');
+    };
+
+    it('in the same file', async () => {
+      const code = await run(
+        `import * as css from '@plumeria/core';\n${head}\n${definitions}\n${usage}`,
+      );
+      check(code, code);
+    });
+
+    it('across files', async () => {
+      const text = `${head}\nexport ${definitions.replace('\nconst Title', '\nexport const Title')}`;
+      const folder = `sibling-${Math.random()}`;
+      write(`${folder}/text.tsx`, text);
+      const page = await run(
+        `import * as css from '@plumeria/core';\nimport { Badge, Title } from './text';\n${usage}`,
+        `${folder}/page.tsx`,
+      );
+      check(page, await run(text, `${folder}/text.tsx`));
+    });
+  });
 });
