@@ -3127,7 +3127,7 @@ export const transformSource = async (
             propName
           ]
         : undefined;
-      if (!possibilities) {
+      if (!possibilities && !owner) {
         const candidates: any[] = [];
         for (const key of Object.keys(
           scannedTables.componentPropsTable || {},
