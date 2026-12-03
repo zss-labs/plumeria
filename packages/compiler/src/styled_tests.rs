@@ -87,10 +87,10 @@ fn desugared_components_compile_through_the_transform() {
     assert!(!ghost.contains("@plumeria/react"), "{ghost}");
     assert!(!ghost.contains("__styled_css.create"), "{ghost}");
     assert!(ghost.contains("<button className={"), "{ghost}");
-    assert!(ghost.contains("[__styled_sx]"), "{ghost}");
+    assert!(ghost.contains("(__plumeria__$$a1 = (__styled_sx), "), "{ghost}");
     assert!(
         ghost.contains(
-            "style={{ ...((__plumeria_arg0) => ({ \"--xzny3k0w-__styled_value\": (typeof (__plumeria_arg0) === 'number' ? (__plumeria_arg0) + 'px' : (__plumeria_arg0)) }))(__styled_Ghost__0$0({ pad: __styled_prop0 })) }}"
+            "style={(__plumeria__$$a0 = __styled_Ghost__0$0({ pad: __styled_prop0 }), { \"--xzny3k0w-__styled_value\": (typeof (__plumeria__$$a0) === 'number' ? (__plumeria__$$a0) + 'px' : (__plumeria__$$a0)) })}"
         ),
         "{ghost}"
     );
@@ -807,19 +807,19 @@ fn keyed_variants_reach_the_receiver() {
     let primary = r#""primary":"x1nt3wzl","danger":"xdeb8kup"}"#;
     assert!(
         output.contains(&format!(
-            "<Button sx={{({{__proto__:null,{primary}[tone] ?? \"xfcx1sty\")}} />"
+            "<Button sx={{((__plumeria__$$t0 = (tone)), ({{__proto__:null,{primary}[__plumeria__$$t0] ?? \"xfcx1sty\"))}} />"
         )),
         "{output}"
     );
     assert!(
         output.contains(&format!(
-            "<Button sx={{({{__proto__:null,{primary}[p.tone] ?? \"x1nt3wzl\")}} />"
+            "<Button sx={{((__plumeria__$$t0 = (p.tone)), ({{__proto__:null,{primary}[__plumeria__$$t0] ?? \"x1nt3wzl\"))}} />"
         )),
         "{output}"
     );
     assert!(
         output.contains(&format!(
-            "<Button sx={{((on) ? ({{__proto__:null,{primary}[tone] ?? \"x1nt3wzl\") : ({{__proto__:null,{primary}[tone] ?? \"xfcx1sty\"))}} />"
+            "<Button sx={{((__plumeria__$$t0 = (tone)), ((on) ? ({{__proto__:null,{primary}[__plumeria__$$t0] ?? \"x1nt3wzl\") : ({{__proto__:null,{primary}[__plumeria__$$t0] ?? \"xfcx1sty\")))}} />"
         )),
         "{output}"
     );
@@ -942,5 +942,44 @@ fn guards_stay_in_their_own_scope() {
         let output = transform(&dir, &format!("{name}.tsx"), &format!("{head}{body}"));
         assert!(output.is_ok(), "{name}: {output:?}");
     }
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn sx_tables_stay_on_the_receiving_component() {
+    let dir = temp_dir("sx-sibling");
+    let definitions = "const Badge = styled.span({ color: 'blue' });\nconst Title = styled.h3({ fontSize: 14 });";
+    let usage = "const styles = css.create({ high: { color: 'red' } });\nexport const Page = () => <><Badge sx={styles.high}>a</Badge><Title>b</Title></>;";
+    let check = |page: &str, components: &str| {
+        let key = page.split("<Badge sx={\"").nth(1).unwrap().split('"').next().unwrap();
+        let line = |name: &str| {
+            components
+                .lines()
+                .find(|line| line.contains(&format!("const {name} = ")))
+                .unwrap()
+                .to_string()
+        };
+        assert!(line("Badge").contains(&format!("{{__proto__:null,\"{key}\":")), "{page}\n{components}");
+        assert!(line("Title").contains("className=\""), "{components}");
+    };
+
+    let same = transform(
+        &dir,
+        "same.tsx",
+        &format!("import * as css from '@plumeria/core';\nimport {{ styled }} from '@plumeria/react';\n{definitions}\n{usage}"),
+    )
+    .unwrap();
+    check(&same, &same);
+
+    let text = format!("import {{ styled }} from '@plumeria/react';\nexport {definitions}").replace("\nconst Title", "\nexport const Title");
+    std::fs::write(dir.join("text.tsx"), &text).unwrap();
+    let page = transform(
+        &dir,
+        "page.tsx",
+        &format!("import * as css from '@plumeria/core';\nimport {{ Badge, Title }} from './text';\n{usage}"),
+    )
+    .unwrap();
+    let text = transform(&dir, "text.tsx", &text).unwrap();
+    check(&page, &text);
     std::fs::remove_dir_all(dir).unwrap();
 }
