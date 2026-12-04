@@ -174,6 +174,8 @@ export default async function loader(this: LoaderContext, source: string) {
   if (
     (resourcePath.includes('node_modules') &&
       !inSourcePackage(packagesOf(process.cwd()), resourcePath)) ||
+    (!source.includes('@plumeria/') &&
+      !(styleProp && source.includes(styleProp))) ||
     !needsCompile(source, styleProp, resourcePath)
   ) {
     return callback(null, source);
