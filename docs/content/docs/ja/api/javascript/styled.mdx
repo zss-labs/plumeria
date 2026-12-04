@@ -101,6 +101,25 @@ const Button = ({ sx, ...props }) => (
 
 `Button` は `sx` を props から取り出すため、`sx` は要素には渡りません。表引きで navy が maroon に差し替わり、`sx` のない `Button` は navy のままです。 `Button` に渡した `className` や `style` は生成された属性より後ろに来て置き換えるため、`no-mixed-styling-props` が報告します。
 
+## Variants
+
+決まった選択肢から選ぶときは、`css.create` で定義して `sx` にブラケット記法で渡します。
+
+```tsx
+const sizes = css.create({
+  small: { fontSize: '12px' },
+  large: { fontSize: '18px' },
+});
+
+export function SizedButton({ size }: { size: keyof typeof sizes }) {
+  return <Button sx={sizes[size]}>Size</Button>;
+}
+```
+
+`sizes[size]` はコンパイラが表引きに変換します。詳しくは [Variants とブラケット記法](/ja/docs/api/javascript/create#variants-bracket-notation) を見てください。
+
+選択肢が決まっていない値は、上の `accent` のようにルールの中で props を読みます。
+
 ## ほかの JSX フレームワーク
 
 `styled` はタグ、props、戻り値の型を React から取ります。ほかの JSX フレームワークで使う場合は [styled の型](/ja/docs/installation/frameworks#styled-の型) を参照してください。
