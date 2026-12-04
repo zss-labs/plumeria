@@ -1,3 +1,11 @@
+## 22.4.3
+
+### Patch Changes
+
+- 4c7b121: Bump version to 22.4.3
+- Updated dependencies [4c7b121]
+  - @plumeria/compiler@22.4.3
+
 ## 22.4.2
 
 ### Patch Changes

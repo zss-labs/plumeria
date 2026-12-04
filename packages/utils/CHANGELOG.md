@@ -1,5 +1,12 @@
 # @plumeria/utils
 
+## 22.4.3
+
+### Patch Changes
+
+- 4c7b121: - Perf: Keep sibling sx lookup tables off a known receiver that is never passed the style prop.
+  - Perf: Skip the native needsCompile call for a source that contains neither @plumeria/ nor the style prop.
+
 ## 22.4.2
 
 ### Patch Changes
