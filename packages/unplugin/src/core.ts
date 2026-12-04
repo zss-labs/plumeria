@@ -219,6 +219,11 @@ export const unpluginFactory: UnpluginFactory<PluginOptions | undefined> = (
         const fromPackage = inSourcePackage(packagesOf(), path.resolve(baseId));
         if (baseId.includes('node_modules') && !fromPackage) return null;
         if (!filter(baseId)) return null;
+        if (
+          !source.includes('@plumeria/') &&
+          !(styleProp && source.includes(styleProp))
+        )
+          return null;
         if (!needsCompile(source, styleProp, baseId)) return null;
 
         const dependencies: string[] = [];
