@@ -101,6 +101,25 @@ const Button = ({ sx, ...props }) => (
 
 `Button` takes `sx` out of its props, so it never reaches the element. The lookup swaps navy for maroon, and a `Button` without `sx` stays navy. A `className` or `style` passed to `Button` comes after the generated one and replaces it, so `no-mixed-styling-props` reports it.
 
+## Variants
+
+For a fixed set of options, define them with `css.create` and pick one with bracket notation in `sx`.
+
+```tsx
+const sizes = css.create({
+  small: { fontSize: '12px' },
+  large: { fontSize: '18px' },
+});
+
+export function SizedButton({ size }: { size: keyof typeof sizes }) {
+  return <Button sx={sizes[size]}>Size</Button>;
+}
+```
+
+The compiler turns `sizes[size]` into a lookup table, as described in [Variants bracket notation](/docs/api/javascript/create#variants-bracket-notation).
+
+For a value that is not one of a fixed set, read a prop in the rule, as `accent` does above.
+
 ## Other JSX frameworks
 
 `styled` takes its tags, props and return type from React. For another JSX framework, see [Typing styled](/docs/installation/frameworks#typing-styled).
