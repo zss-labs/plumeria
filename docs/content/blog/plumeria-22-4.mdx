@@ -35,6 +35,11 @@ A follow-up refactor makes the guard of a direct style match the className:
 
 ## Release notes
 
+## 22.4.3 (Dec 4, 2026)
+
+- Perf: Keep sibling sx lookup tables off a known receiver that is never passed the style prop.
+- Perf: Skip the native needsCompile call for a source that contains neither @plumeria/ nor the style prop.
+
 ## 22.4.2 (Nov 28, 2026)
 
 - Fix: Accept percentages in logical margin and inset properties, blockSize and inlineSize in validate-values.
