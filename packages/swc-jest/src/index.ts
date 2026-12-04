@@ -40,6 +40,8 @@ export function createTransformer(
   const compile = (src: string, filename: string, jestOptions: JestOptions) => {
     if (
       filename.includes('node_modules') ||
+      (!src.includes('@plumeria/') &&
+        !(styleProp && src.includes(styleProp))) ||
       !needsCompile(src, styleProp, filename)
     ) {
       return src;
