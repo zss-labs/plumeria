@@ -2355,7 +2355,11 @@ function runScan(scanCwd: string, styleProp: string): Tables {
     try {
       const stats = fs.statSync(filePath);
       const source = readSource(filePath);
-      if (!needsCompile(source, styleProp, filePath)) {
+      if (
+        (!source.includes('@plumeria/') &&
+          !(styleProp && source.includes(styleProp))) ||
+        !needsCompile(source, styleProp, filePath)
+      ) {
         // Store an empty record in the cache and clear old dependency edges
         updateDependencyEdges(
           filePath,
