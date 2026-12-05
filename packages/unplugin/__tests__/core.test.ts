@@ -115,6 +115,18 @@ it('skips dependencies, unrelated sources, and excluded files', async () => {
   expect(mockTransformSource).not.toHaveBeenCalled();
 });
 
+it('skips JSX that mentions the style prop without using it as an attribute', async () => {
+  const plugin = createPlugin();
+
+  await expect(
+    plugin.transform.handler(
+      'export const Card = <div>sx</div>;',
+      '/project/Card.tsx',
+    ),
+  ).resolves.toBeNull();
+  expect(mockTransformSource).not.toHaveBeenCalled();
+});
+
 it('updates and removes an existing target without a watch callback', async () => {
   const plugin = createPlugin();
   const id = '/project/source.ts';
