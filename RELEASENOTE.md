@@ -1,5 +1,9 @@
 # Release Notes
 
+## 22.5.1 (Dec 5, 2026)
+
+- Feat: Sort the corner and corner-shape properties next to border-radius in sort-properties.
+
 ## 22.5.0 (Dec 5, 2026)
 
 - Update: Bump cssdefs to 1.2.0, adding the corner shorthands and removing textDecorationSkipSpaces.

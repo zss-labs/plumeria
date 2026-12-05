@@ -1,3 +1,11 @@
+## 22.5.1
+
+### Patch Changes
+
+- 32fdb15: - Feat: Sort the corner and corner-shape properties next to border-radius in sort-properties.
+- Updated dependencies [32fdb15]
+  - @plumeria/compiler@22.5.1
+
 ## 22.5.0
 
 ### Minor Changes
