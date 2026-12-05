@@ -34,9 +34,17 @@ A longhand written with `corner` overrides it, as with any other shorthand. `bor
 
 The ESLint plugin now reports a negative radius in `borderRadius`, its longhands and the corner shorthands.
 
+## Property order
+
+Starting in 22.5.1, `sort-properties` places the corner properties next to `borderRadius`: `corner` and its side and corner forms first, then the border radii, then `cornerShape` and its longhands.
+
 ---
 
 ## Release notes
+
+## 22.5.1 (Dec 5, 2026)
+
+- Feat: Sort the corner and corner-shape properties next to border-radius in sort-properties.
 
 ## 22.5.0 (Dec 5, 2026)
 
