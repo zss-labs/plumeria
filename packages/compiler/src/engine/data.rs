@@ -220,6 +220,14 @@ pub static DIRECT_LONGHANDS: &[(&str, &[&str])] = &[
     (
         "corner-shape",
         &[
+            "corner-top-shape",
+            "corner-right-shape",
+            "corner-bottom-shape",
+            "corner-left-shape",
+            "corner-block-start-shape",
+            "corner-block-end-shape",
+            "corner-inline-start-shape",
+            "corner-inline-end-shape",
             "corner-top-right-shape",
             "corner-top-left-shape",
             "corner-bottom-right-shape",
@@ -229,6 +237,173 @@ pub static DIRECT_LONGHANDS: &[(&str, &[&str])] = &[
             "corner-end-start-shape",
             "corner-end-end-shape",
         ],
+    ),
+    (
+        "corner",
+        &[
+            "corner-top",
+            "corner-right",
+            "corner-bottom",
+            "corner-left",
+            "corner-block-start",
+            "corner-block-end",
+            "corner-inline-start",
+            "corner-inline-end",
+            "border-radius",
+            "corner-shape",
+        ],
+    ),
+    (
+        "corner-top",
+        &[
+            "corner-top-left",
+            "corner-top-right",
+            "corner-top-shape",
+        ],
+    ),
+    (
+        "corner-top-shape",
+        &[
+            "corner-top-left-shape",
+            "corner-top-right-shape",
+        ],
+    ),
+    (
+        "corner-right",
+        &[
+            "corner-top-right",
+            "corner-bottom-right",
+            "corner-right-shape",
+        ],
+    ),
+    (
+        "corner-right-shape",
+        &[
+            "corner-top-right-shape",
+            "corner-bottom-right-shape",
+        ],
+    ),
+    (
+        "corner-bottom",
+        &[
+            "corner-bottom-left",
+            "corner-bottom-right",
+            "corner-bottom-shape",
+        ],
+    ),
+    (
+        "corner-bottom-shape",
+        &[
+            "corner-bottom-left-shape",
+            "corner-bottom-right-shape",
+        ],
+    ),
+    (
+        "corner-left",
+        &[
+            "corner-top-left",
+            "corner-bottom-left",
+            "corner-left-shape",
+        ],
+    ),
+    (
+        "corner-left-shape",
+        &[
+            "corner-top-left-shape",
+            "corner-bottom-left-shape",
+        ],
+    ),
+    (
+        "corner-block-start",
+        &[
+            "corner-start-start",
+            "corner-start-end",
+            "corner-block-start-shape",
+        ],
+    ),
+    (
+        "corner-block-start-shape",
+        &[
+            "corner-start-start-shape",
+            "corner-start-end-shape",
+        ],
+    ),
+    (
+        "corner-block-end",
+        &[
+            "corner-end-start",
+            "corner-end-end",
+            "corner-block-end-shape",
+        ],
+    ),
+    (
+        "corner-block-end-shape",
+        &[
+            "corner-end-start-shape",
+            "corner-end-end-shape",
+        ],
+    ),
+    (
+        "corner-inline-start",
+        &[
+            "corner-start-start",
+            "corner-end-start",
+            "corner-inline-start-shape",
+        ],
+    ),
+    (
+        "corner-inline-start-shape",
+        &[
+            "corner-start-start-shape",
+            "corner-end-start-shape",
+        ],
+    ),
+    (
+        "corner-inline-end",
+        &[
+            "corner-start-end",
+            "corner-end-end",
+            "corner-inline-end-shape",
+        ],
+    ),
+    (
+        "corner-inline-end-shape",
+        &[
+            "corner-start-end-shape",
+            "corner-end-end-shape",
+        ],
+    ),
+    (
+        "corner-top-left",
+        &["border-top-left-radius", "corner-top-left-shape"],
+    ),
+    (
+        "corner-top-right",
+        &["border-top-right-radius", "corner-top-right-shape"],
+    ),
+    (
+        "corner-bottom-left",
+        &["border-bottom-left-radius", "corner-bottom-left-shape"],
+    ),
+    (
+        "corner-bottom-right",
+        &["border-bottom-right-radius", "corner-bottom-right-shape"],
+    ),
+    (
+        "corner-start-start",
+        &["border-start-start-radius", "corner-start-start-shape"],
+    ),
+    (
+        "corner-start-end",
+        &["border-start-end-radius", "corner-start-end-shape"],
+    ),
+    (
+        "corner-end-start",
+        &["border-end-start-radius", "corner-end-start-shape"],
+    ),
+    (
+        "corner-end-end",
+        &["border-end-end-radius", "corner-end-end-shape"],
     ),
     (
         "transition",
