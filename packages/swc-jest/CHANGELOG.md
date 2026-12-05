@@ -1,5 +1,16 @@
 # @plumeria/swc-jest
 
+## 22.5.0
+
+### Minor Changes
+
+- 1a60a58: Bump version to 22.5.0
+
+### Patch Changes
+
+- Updated dependencies [1a60a58]
+  - @plumeria/compiler@22.5.0
+
 ## 22.4.3
 
 ### Patch Changes
