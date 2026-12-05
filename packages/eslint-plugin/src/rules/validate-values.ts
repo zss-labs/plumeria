@@ -579,6 +579,7 @@ const cornerShapeProperties = [
   'cornerEndStartShape',
   'cornerEndEndShape',
 ];
+const cornerProperties = cornerShapeProperties.map((key) => key.slice(0, -5));
 const numberValueProperties = [
   ...ruleInsetProperties,
   ...containIntrinsicProperties,
@@ -817,6 +818,25 @@ const borderProperties = [
   'borderInlineEnd',
 ];
 const borderRadiusProperties = ['borderRadius'];
+const nonNegativeProperties = new Set([
+  ...borderRadiusProperties,
+  'borderEndEndRadius',
+  'borderEndStartRadius',
+  'borderStartEndRadius',
+  'borderStartStartRadius',
+  'borderTopLeftRadius',
+  'borderTopRightRadius',
+  'borderBottomLeftRadius',
+  'borderBottomRightRadius',
+  ...cornerProperties,
+]);
+const negativeToken = /(?:^|[\s/])-(?:\d|\.\d)/g;
+const hasTopLevelNegative = (value: string): boolean => {
+  for (const match of value.matchAll(negativeToken)) {
+    if (getParenthesisDepth(value, match.index) === 0) return true;
+  }
+  return false;
+};
 const flexProperties = ['flex'];
 const borderStyleProperties = ['borderStyle'];
 const borderImageSlice = ['borderImageSlice'];
@@ -901,6 +921,7 @@ const allowsNumberSet = new Set([
   ...multipleValueProperties,
   ...flexProperties,
   ...borderRadiusProperties,
+  ...cornerProperties,
   ...animationIterationCountProperties,
   ...aspectRatioProperties,
   ...gridItemProperties,
@@ -1254,7 +1275,6 @@ const keywordTokenRules: { [key: string]: KeywordTokenRule } = {
       ['spaces', 'trailing-spaces'],
     ],
   },
-  textDecorationSkipSpaces: { max: 2, standalone: ['none', 'all'] },
   textFit: {
     max: 3,
     standalone: ['none'],
@@ -2346,6 +2366,26 @@ function getValidator(key: string): ValidatorFn | null {
           ? 1
           : 2;
     validator = exactly(`(?:${item})(?:\\s+(?:${item})){0,${count - 1}}`);
+  } else if (cornerProperties.includes(key)) {
+    const shape = `${validData[key].join('|')}|superellipse\\(${mathContentsString}\\)|${varString}`;
+    const length = getLengthValuePattern('borderRadius');
+    const count =
+      key === 'corner'
+        ? 4
+        : /^corner(?:(?:Top|Bottom)(?:Left|Right)|(?:Start|End)(?:Start|End))$/.test(
+              key,
+            )
+          ? 1
+          : 2;
+    const radii = `(?:${length})(?:\\s+(?:${length})){0,${count === 1 ? 1 : count - 1}}`;
+    const radius =
+      count === 1
+        ? `${radii}|(?:${length})\\s*\\/\\s*(?:${length})`
+        : `${radii}(?:\\s*\\/\\s*${radii})?`;
+    const shapes = `(?:${shape})(?:\\s+(?:${shape})){0,${count - 1}}`;
+    validator = exactly(
+      `(?:${radius})(?:\\s+${shapes})?|${shapes}(?:\\s+(?:${radius}))?`,
+    );
   } else if (['textDecorationInset'].includes(key)) {
     const item = `${lengthPattern}|${calcString}|${varString}`;
     validator = exactly(`(?:${item})(?:\\s+(?:${item}))?`);
@@ -2455,6 +2495,11 @@ function getValidator(key: string): ValidatorFn | null {
       `^(${lvp})( (?!\\s)(${lvp})){0,${valueCountMap[key] - 1}}$`,
     );
     validator = (v) => r.test(v);
+  }
+
+  if (validator && nonNegativeProperties.has(key)) {
+    const base = validator;
+    validator = (v) => !hasTopLevelNegative(v) && base(v);
   }
 
   validatorCache.set(key, validator);
@@ -2734,8 +2779,9 @@ export const validateValues: Rule.RuleModule = {
               data: { key },
             });
           } else if (
-            integerGroupProperties.includes(key) &&
-            !getValidator(key)!(String(rawValue))
+            (integerGroupProperties.includes(key) &&
+              !getValidator(key)!(String(rawValue))) ||
+            (nonNegativeProperties.has(key) && rawValue < 0)
           ) {
             context.report({
               node: property.value,
