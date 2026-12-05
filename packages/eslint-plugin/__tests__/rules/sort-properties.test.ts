@@ -265,6 +265,43 @@ const styles = css.create({ grid: { display: 'grid', '@media (min-width: 640px)'
   invalid: [
     {
       code: `import * as css from '@plumeria/core';
+css.create({ card: {
+  borderImage: 'none',
+  corner: '8px',
+  cornerBlockStart: '8px',
+  cornerTop: '8px',
+  cornerStartStart: '8px',
+  cornerTopLeft: '8px',
+  cornerBottomRight: '8px',
+  cornerBottomLeft: '8px',
+  borderRadius: '8px',
+  cornerShape: 'round',
+  cornerBlockStartShape: 'round',
+  cornerTopShape: 'round',
+  cornerStartStartShape: 'round',
+  cornerTopLeftShape: 'round',
+} });`,
+      output: `import * as css from '@plumeria/core';
+css.create({ card: {
+  corner: '8px',
+  cornerBlockStart: '8px',
+  cornerTop: '8px',
+  cornerStartStart: '8px',
+  cornerTopLeft: '8px',
+  cornerBottomRight: '8px',
+  cornerBottomLeft: '8px',
+  borderRadius: '8px',
+  cornerShape: 'round',
+  cornerBlockStartShape: 'round',
+  cornerTopShape: 'round',
+  cornerStartStartShape: 'round',
+  cornerTopLeftShape: 'round',
+  borderImage: 'none',
+} });`,
+      errors: [{ messageId: 'sortProperties' }],
+    },
+    {
+      code: `import * as css from '@plumeria/core';
 const styles = css.create({
   card: {
     borderWidth: '1px',
