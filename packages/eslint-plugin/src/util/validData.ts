@@ -1426,6 +1426,23 @@ const validData: { [key: string]: readonly string[] } = {
   containIntrinsicWidth: ['none'], // 525
   container: ['none'], // 526
   containerName: ['none'], // 527
+  corner: [...cornerShapeKeywords],
+  cornerBlockEnd: [...cornerShapeKeywords],
+  cornerBlockStart: [...cornerShapeKeywords],
+  cornerBottom: [...cornerShapeKeywords],
+  cornerBottomLeft: [...cornerShapeKeywords],
+  cornerBottomRight: [...cornerShapeKeywords],
+  cornerEndEnd: [...cornerShapeKeywords],
+  cornerEndStart: [...cornerShapeKeywords],
+  cornerInlineEnd: [...cornerShapeKeywords],
+  cornerInlineStart: [...cornerShapeKeywords],
+  cornerLeft: [...cornerShapeKeywords],
+  cornerRight: [...cornerShapeKeywords],
+  cornerStartEnd: [...cornerShapeKeywords],
+  cornerStartStart: [...cornerShapeKeywords],
+  cornerTop: [...cornerShapeKeywords],
+  cornerTopLeft: [...cornerShapeKeywords],
+  cornerTopRight: [...cornerShapeKeywords],
   cornerBlockEndShape: [...cornerShapeKeywords], // 528
   cornerBlockStartShape: [...cornerShapeKeywords], // 529
   cornerBottomLeftShape: [...cornerShapeKeywords], // 530
@@ -1582,7 +1599,6 @@ const validData: { [key: string]: readonly string[] } = {
     'edges',
     'box-decoration',
   ], // 598
-  textDecorationSkipSpaces: ['none', 'all', 'start', 'end'], // 599
   textFit: ['none', 'grow', 'shrink'], // 600
   timelineScope: ['none', 'all'], // 601
   timelineTrigger: ['none'], // 602
