@@ -119,6 +119,13 @@ const styles = css.create({
     minWidth: 0,
     maxWidth: '100%',
   },
+  feedback: {
+    color: theme.textMuted,
+    textDecoration: 'none',
+    ':hover': {
+      color: theme.textPrimary,
+    },
+  },
   label: {
     flexShrink: 0,
     color: theme.textMuted,
@@ -507,6 +514,14 @@ export function Playground() {
         <span sx={styles.count}>
           <span>{counts.errors} errors</span>
           <span>{counts.warnings} warnings</span>
+          <a
+            href="https://docs.google.com/forms/d/e/1FAIpQLSfSqg9C2q3gt0_3m_3oBiUeVXSq9zqZza6rf8_diYKGI-b2YQ/viewform"
+            target="_blank"
+            rel="noreferrer"
+            sx={styles.feedback}
+          >
+            Feedback
+          </a>
         </span>
       </div>
       <div
