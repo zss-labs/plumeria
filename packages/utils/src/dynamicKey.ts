@@ -4,11 +4,8 @@ import type {
   ObjectExpression,
   Statement,
 } from '@swc/core';
-import {
-  camelToKebabCase,
-  applyCssValue,
-  exceptionCamelCase,
-} from 'zss-engine';
+import { camelToKebabCase, exceptionCamelCase } from 'zss-engine';
+import { applyCssValue } from './engine';
 import { genBase36Hash } from 'zss-engine';
 import type {
   CSSObject,
