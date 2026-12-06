@@ -1,5 +1,6 @@
 import { transform } from 'lightningcss';
-import { genBase36Hash, transpile } from 'zss-engine';
+import { genBase36Hash } from 'zss-engine';
+import { transpile } from './engine';
 
 export const varTypeHashOf = (
   name: string,
