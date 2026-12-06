@@ -69,14 +69,14 @@ fn is_marker_entry(name: &str, value: &Value, pseudo: &str) -> bool {
 }
 
 pub fn has_important(value: &str) -> bool {
-    let is_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\x0c' | '\r');
-    let trimmed = value.trim_end_matches(is_space);
-    let Some(split) = trimmed.len().checked_sub("important".len()) else {
+    use lightningcss::stylesheet::{ParserOptions, StyleAttribute};
+
+    if !value.contains('!') {
         return false;
-    };
-    trimmed.is_char_boundary(split)
-        && trimmed[split..].eq_ignore_ascii_case("important")
-        && trimmed[..split].trim_end_matches(is_space).ends_with('!')
+    }
+    let code = format!("--x:{value}");
+    StyleAttribute::parse(&code, ParserOptions::default())
+        .is_ok_and(|attribute| !attribute.declarations.important_declarations.is_empty())
 }
 
 fn reject_important(key: &str, value: &Value) -> EvalResult<()> {
