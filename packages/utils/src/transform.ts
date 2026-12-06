@@ -21,12 +21,8 @@ import type {
   PropertyName,
 } from '@swc/core';
 import * as path from 'path';
-import {
-  applyCssValue,
-  genBase36Hash,
-  camelToKebabCase,
-  isAtRule,
-} from 'zss-engine';
+import { genBase36Hash, camelToKebabCase, isAtRule } from 'zss-engine';
+import { applyCssValue } from './engine';
 import type { CSSProperties } from 'zss-engine';
 import {
   traverse,
