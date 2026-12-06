@@ -71,7 +71,8 @@ export default defineConfig(
 ```
 
 The bundler plugins lint the build with these rules by default, so a style error
-or warning stops it with no setup. On esbuild and Bun, put `plumeria-lint --` in
+or warning stops it with no setup. Property order and formatting are left to
+`--fix` and a [pre-commit hook](/docs/editor-integration#pre-commit-hook). On esbuild and Bun, put `plumeria-lint --` in
 front of the build command instead. If you renamed the styling prop to `classStyle`,
 use `plumeria-lint --style-prop classStyle --` before the build command.
 
