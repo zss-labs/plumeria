@@ -326,6 +326,18 @@ const styles = css.create({
   error: {
     color: '#b42318',
   },
+  feedback: {
+    flexShrink: 0,
+    fontSize: 13,
+    color: theme.textMuted,
+    textDecoration: 'none',
+    ':hover': {
+      color: theme.textPrimary,
+    },
+  },
+  pushEnd: {
+    marginLeft: 'auto',
+  },
   held: {
     flexShrink: 0,
     padding: '4px 8px',
@@ -586,6 +598,14 @@ export function Migrate() {
             {holds} held · Finish with AI
           </a>
         )}
+        <a
+          href="https://docs.google.com/forms/d/e/1FAIpQLSfSqg9C2q3gt0_3m_3oBiUeVXSq9zqZza6rf8_diYKGI-b2YQ/viewform"
+          target="_blank"
+          rel="noreferrer"
+          sx={[styles.feedback, holds === 0 && styles.pushEnd]}
+        >
+          Feedback
+        </a>
       </div>
       <div sx={[styles.column, styles.columnWide]}>
         <div sx={[styles.panes, styles.panesWide]}>
