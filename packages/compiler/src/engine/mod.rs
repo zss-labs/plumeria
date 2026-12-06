@@ -9,6 +9,7 @@ pub mod transpile;
 
 pub use hash::hash_object;
 pub use helper::{
-    apply_css_value, camel_to_kebab_case, exception_camel_case, is_at_rule, kebab_to_camel_case,
+    apply_css_unit, camel_to_kebab_case, exception_camel_case, is_at_rule,
+    kebab_to_camel_case,
 };
 pub use transpile::{NOT_NORMALIZE, transpile_atomic, transpile_global};
