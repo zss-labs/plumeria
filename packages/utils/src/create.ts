@@ -1,11 +1,6 @@
 import type { CSSProperties } from 'zss-engine';
-import {
-  splitAtomicAndNested,
-  processAtomicProps,
-  genBase36Hash,
-  transpileAtomic,
-  isAtRule,
-} from 'zss-engine';
+import { splitAtomicAndNested, genBase36Hash, isAtRule } from 'zss-engine';
+import { processAtomicProps, transpileAtomic } from './engine';
 
 export interface StyleRecord {
   key: string;
