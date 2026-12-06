@@ -1,0 +1,7 @@
+{
+  "extends": ["./oxlint.json"],
+  "rules": {
+    "@plumeria/sort-properties": "off",
+    "@plumeria/format-properties": "off"
+  }
+}
