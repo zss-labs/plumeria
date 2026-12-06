@@ -39,7 +39,7 @@ describe.each(implementations)('$name', ({ compileCSS }) => {
   it('compiles the given source in place of the file on disk', () => {
     const css = compile({ [FILE]: moduleUsing('blue') });
 
-    expect(css).toContain('blue');
+    expect(css).toContain('#00f');
     expect(css).not.toContain('red');
   });
 
