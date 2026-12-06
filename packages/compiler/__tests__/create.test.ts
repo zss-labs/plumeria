@@ -30,7 +30,7 @@ describe.each(implementations)('$name', ({ getStyleRecords }) => {
 
       expect(result).toHaveLength(1);
       expect(result[0].key).toContain(':hover');
-      expect(result[0].sheet).toMatch(/color:\s*blue/);
+      expect(result[0].sheet).toMatch(/color:\s*#00f/);
       expect(result[0].sheet).toContain(':hover');
     });
 
@@ -63,7 +63,7 @@ describe.each(implementations)('$name', ({ getStyleRecords }) => {
 
       const sheetContent = result.map((r) => r.sheet).join('\n');
       expect(sheetContent).toMatch(/color:\s*red/);
-      expect(sheetContent).toMatch(/background:\s*white/);
+      expect(sheetContent).toMatch(/background:\s*#fff/);
       expect(sheetContent).toContain(':hover');
     });
     it('should handle non-atomic descendent selectors', () => {
@@ -93,7 +93,7 @@ describe.each(implementations)('$name', ({ getStyleRecords }) => {
       expect(result[0].key).toContain(':hover');
       expect(result[0].sheet).toContain('@media (min-width: 100px)');
       expect(result[0].sheet).toContain(':hover');
-      expect(result[0].sheet).toMatch(/color:\s*blue/);
+      expect(result[0].sheet).toMatch(/color:\s*#00f/);
     });
 
     it('should handle atomic selectors inside queries', () => {
