@@ -188,7 +188,7 @@ describe.each(implementations)('$name', ({ compileCSS }) => {
       });
 
       const output = compile(['App.tsx']);
-      expect(output).toContain('color: blue');
+      expect(output).toContain('color: #00f');
     });
 
     it('reports an unreadable createTheme selector used as a call', () => {
