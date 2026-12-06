@@ -2,8 +2,8 @@ use std::sync::OnceLock;
 
 use rustc_hash::FxHashMap;
 
-use crate::js::number::number_to_string;
 use crate::js::Value;
+use crate::js::number::number_to_string;
 
 pub const EXCEPTION: &[&str] = &[
     "-webkit-animation-delay",
@@ -131,8 +131,8 @@ fn lightning_value(css_prop: &str, value: &str) -> Option<String> {
     normalized
 }
 
-pub fn apply_css_value(value: &Value, css_prop: &str) -> String {
-    let raw = match value {
+pub fn apply_css_unit(value: &Value, css_prop: &str) -> String {
+    match value {
         Value::Num(number) => {
             if is_exception(css_prop) || css_prop.starts_with("--") {
                 number_to_string(*number)
@@ -142,7 +142,11 @@ pub fn apply_css_value(value: &Value, css_prop: &str) -> String {
         }
         Value::Str(text) => text.clone(),
         other => other.to_js_string(),
-    };
+    }
+}
+
+pub fn apply_css_value(value: &Value, css_prop: &str) -> String {
+    let raw = apply_css_unit(value, css_prop);
     if css_prop.starts_with("--") {
         return raw;
     }
