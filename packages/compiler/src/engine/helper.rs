@@ -2,9 +2,8 @@ use std::sync::OnceLock;
 
 use rustc_hash::FxHashMap;
 
-use super::data::HEX_TO_COLOR_NAME;
-use crate::js::Value;
 use crate::js::number::number_to_string;
+use crate::js::Value;
 
 pub const EXCEPTION: &[&str] = &[
     "-webkit-animation-delay",
@@ -94,60 +93,46 @@ fn hyphen_to_upper(property: &str) -> String {
     out
 }
 
-fn hex_table() -> &'static FxHashMap<&'static str, &'static str> {
-    static TABLE: OnceLock<FxHashMap<&'static str, &'static str>> = OnceLock::new();
-    TABLE.get_or_init(|| HEX_TO_COLOR_NAME.iter().copied().collect())
-}
-
-fn is_word_byte(byte: u8) -> bool {
-    byte.is_ascii_alphanumeric() || byte == b'_'
-}
-
-fn convert_hex_to_color_name(value: &str) -> String {
-    if !value.contains('#')
-        || value.contains('"')
-        || value.contains('\'')
-        || value.to_ascii_lowercase().contains("url(")
-    {
-        return value.to_string();
-    }
-    let bytes = value.as_bytes();
-    let mut out = String::with_capacity(value.len());
-    let mut index = 0;
-    let mut copied = 0;
-    while index < bytes.len() {
-        if bytes[index] == b'#' {
-            let mut run = 0;
-            while index + 1 + run < bytes.len() && bytes[index + 1 + run].is_ascii_hexdigit() {
-                run += 1;
-            }
-            let after = index + 1 + run;
-            let boundary = after >= bytes.len() || !is_word_byte(bytes[after]);
-            if (3..=6).contains(&run) && boundary {
-                let matched = &value[index..after];
-                out.push_str(&value[copied..index]);
-                let lower = matched.to_ascii_lowercase();
-                match hex_table().get(lower.as_str()) {
-                    Some(name) => out.push_str(name),
-                    None => out.push_str(matched),
-                }
-                index = after;
-                copied = after;
-                continue;
-            }
-        }
-        index += 1;
-    }
-    out.push_str(&value[copied..]);
-    out
-}
-
 pub fn is_exception(css_prop: &str) -> bool {
     EXCEPTION.contains(&css_prop)
 }
 
+fn lightning_value(css_prop: &str, value: &str) -> Option<String> {
+    use lightningcss::printer::PrinterOptions;
+    use lightningcss::stylesheet::{MinifyOptions, ParserOptions, StyleAttribute};
+
+    thread_local! {
+        static CACHE: std::cell::RefCell<FxHashMap<(String, String), Option<String>>> =
+            std::cell::RefCell::new(FxHashMap::default());
+    }
+    let key = (css_prop.to_string(), value.to_string());
+    if let Some(hit) = CACHE.with(|cache| cache.borrow().get(&key).cloned()) {
+        return hit;
+    }
+    let code = format!("{css_prop}:{value}");
+    let normalized = StyleAttribute::parse(&code, ParserOptions::default())
+        .ok()
+        .and_then(|mut attribute| {
+            attribute.minify(MinifyOptions::default());
+            attribute
+                .to_css(PrinterOptions {
+                    minify: true,
+                    ..PrinterOptions::default()
+                })
+                .ok()
+        })
+        .and_then(|out| {
+            out.code
+                .strip_prefix(css_prop)
+                .and_then(|rest| rest.strip_prefix(':'))
+                .map(str::to_string)
+        });
+    CACHE.with(|cache| cache.borrow_mut().insert(key, normalized.clone()));
+    normalized
+}
+
 pub fn apply_css_value(value: &Value, css_prop: &str) -> String {
-    match value {
+    let raw = match value {
         Value::Num(number) => {
             if is_exception(css_prop) || css_prop.starts_with("--") {
                 number_to_string(*number)
@@ -155,9 +140,13 @@ pub fn apply_css_value(value: &Value, css_prop: &str) -> String {
                 format!("{}px", number_to_string(*number))
             }
         }
-        Value::Str(text) => convert_hex_to_color_name(text),
-        other => convert_hex_to_color_name(&other.to_js_string()),
+        Value::Str(text) => text.clone(),
+        other => other.to_js_string(),
+    };
+    if css_prop.starts_with("--") {
+        return raw;
     }
+    lightning_value(css_prop, &raw).unwrap_or(raw)
 }
 
 pub fn camel_to_kebab_case(property: &str) -> String {
