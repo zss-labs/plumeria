@@ -7,6 +7,39 @@ const error = { messageId: 'noUseImportant' };
 
 ruleTester.run('no-use-important', noUseImportant, {
   valid: [
+    { code: "unknown({ color: 'red!important' })" },
+    { code: "(function () {})({ color: 'red!important' })" },
+    {
+      code: "const create = (styles) => styles; create({ color: 'red!important' })",
+    },
+    {
+      code: "import { create } from 'other'; create({ color: 'red!important' })",
+    },
+    {
+      code: "import * as css from 'other'; css.create({ color: 'red!important' })",
+    },
+    {
+      code: "import { create } from '@plumeria/core'; const styles = { color: 'red!important' }; create(styles, { ...styles, opacity: 1, color: getColor() })",
+    },
+    ...[
+      'red !important!',
+      'red !important;',
+      'red !importanté',
+      'red !important_',
+      'red !important-',
+      'red !important0',
+      String.raw`red !\\0mportant`,
+      String.raw`red !\\110000mportant`,
+      String.raw`red !\\d800mportant`,
+      String.raw`red !\\dbffmportant`,
+      String.raw`red !\\dfffg`,
+      String.raw`red !important\\`,
+    ].map((value) => ({
+      code:
+        "import { create } from '@plumeria/core'; create({ color: '" +
+        value +
+        "' })",
+    })),
     {
       code: `import * as css from '@plumeria/core'; css.create({ a: { color: 'red' } })`,
     },
@@ -28,6 +61,10 @@ ruleTester.run('no-use-important', noUseImportant, {
   invalid: [
     ...[
       'red !/**/important',
+      'red !\\t\\n\\f\\rimportant',
+      'red !important /*',
+      'red !\\\\important',
+      '"escaped \\\\" !important" !important',
       'red!important /* comment */',
       'red !important /* a /* b */',
       'red !\\\\69mportant',
