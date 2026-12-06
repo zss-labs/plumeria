@@ -11,7 +11,35 @@ import { styleObjectFromValue } from '../util/styleObject';
 const isSpace = (c: number): boolean =>
   c === 32 || c === 9 || c === 10 || c === 12 || c === 13;
 
-const hasImportant = (value: string): boolean => {
+const stripComments = (value: string): string => {
+  let out = '';
+  let index = 0;
+  while (index < value.length) {
+    const c = value.charCodeAt(index);
+    if (c === 34 || c === 39) {
+      let end = index + 1;
+      while (end < value.length && value.charCodeAt(end) !== c) {
+        if (value.charCodeAt(end) === 92) end++;
+        end++;
+      }
+      out += value.slice(index, end + 1);
+      index = end + 1;
+    } else if (c === 47 && value.charCodeAt(index + 1) === 42) {
+      const end = value.indexOf('*/', index + 2);
+      if (end < 0) break;
+      out += ' ';
+      index = end + 2;
+    } else {
+      out += value[index];
+      index++;
+    }
+  }
+  return out;
+};
+
+const hasImportant = (source: string): boolean => {
+  if (!source.includes('!')) return false;
+  const value = stripComments(source);
   let end = value.length;
   while (end > 0 && isSpace(value.charCodeAt(end - 1))) end--;
   const start = end - 9;
