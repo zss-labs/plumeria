@@ -29,6 +29,7 @@ pnpm add -D @plumeria/eslint-plugin
 - `@plumeria/no-unknown-css-properties`: **error**
 - `@plumeria/no-unresolved-composition`: **warn**
 - `@plumeria/no-unused-keys`: **warn**
+- `@plumeria/no-use-important`: **error**
 - `@plumeria/sort-properties`: **warn**
 - `@plumeria/format-properties`: **warn**
 - `@plumeria/validate-values`: **warn**
@@ -196,6 +197,10 @@ Accepts `{ styleProp }`; see [Configuring the styling prop](#configuring-the-sty
 ### no-unused-keys
 
 Warns when object keys are defined but not used, mainly in component files.
+
+### no-use-important
+
+Disallow `!important` in style values passed to the Plumeria API. The compiler rejects it at build time; this rule reports it in the editor.
 
 ### sort-properties
 
