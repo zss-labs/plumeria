@@ -214,7 +214,7 @@ describe.each(implementations)('$name', ({ compileCSS }) => {
     });
     const output = compile();
     expect(output).toContain('color: red');
-    expect(output).toContain('color: blue');
+    expect(output).toContain('color: #00f');
   });
   it.each(['{cardStyle?:css.Style}', 'Props'])(
     'preserves omitted prop defaults with %s',
@@ -251,7 +251,7 @@ describe.each(implementations)('$name', ({ compileCSS }) => {
     });
     const output = compile();
     expect(output).toContain('color: red');
-    expect(output).toContain('color: blue');
+    expect(output).toContain('color: #00f');
   });
 
   const spreadPrefix = `import * as css from '@plumeria/core';const s=css.create({a:{color:'red'},b:{padding:4}});`;
