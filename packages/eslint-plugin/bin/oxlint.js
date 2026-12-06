@@ -4,7 +4,6 @@ const { spawn } = require('child_process');
 const process = require('process');
 const path = require('path');
 const fs = require('fs');
-const oxlintConfig = path.join(__dirname, '..', 'oxlint.json');
 const oxlintBin = path.join(
   path.dirname(require.resolve('oxlint/package.json')),
   'bin',
@@ -29,9 +28,15 @@ if (doubleDashIndex !== -1) {
   cliArgs = process.argv.slice(2);
 }
 
+const oxlintConfig = path.join(
+  __dirname,
+  '..',
+  buildCommand ? 'oxlint.build.json' : 'oxlint.json',
+);
+
 async function startOxlint() {
   const { overrides, rest } = await cliOverrides(cliArgs, process.cwd());
-  const config = lintConfig(overrides);
+  const config = lintConfig(overrides, oxlintConfig);
   const child = spawn(
     process.execPath,
     [
