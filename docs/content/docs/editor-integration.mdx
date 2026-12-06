@@ -37,7 +37,7 @@ Set it up with the config in [Installation](/docs/installation#eslint-setup); th
 <Step>
 ## Pre-commit hook
 
-The build stops on a warning, so a style committed out of order fails CI and takes a second commit to fix. A Git hook stops it before the commit instead:
+The build lets property order and formatting through, so a style written out of order still builds. A Git hook stops it before the commit:
 
 ```sh title=".githooks/pre-commit"
 #!/bin/sh
@@ -51,7 +51,7 @@ chmod +x .githooks/pre-commit
 git config core.hooksPath .githooks
 ```
 
-`plumeria-lint` ships with the ESLint plugin and checks the same rules as the build, with ESLint or oxlint. `--fix` settles the order and the formatting before you stage again.
+`plumeria-lint` ships with the ESLint plugin and checks every rule, including the two the build skips, with ESLint or oxlint. `--fix` settles the order and the formatting before you stage again.
 </Step>
 <Step>
 ## Jump to definition
