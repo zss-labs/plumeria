@@ -55,8 +55,8 @@ afterAll(() => fs.rmSync(DIR, { recursive: true, force: true }));
 it('collects every file under the exported source directory by default', () => {
   const css = compileStylesheet({}, DIR);
 
-  expect(css).toContain('rgb(1, 2, 3)');
-  expect(css).toContain('rgb(7, 7, 7)');
+  expect(css).toContain('#010203');
+  expect(css).toContain('#070707');
 });
 
 it.each(['**/node_modules/**', 'node_modules/**'])(
@@ -64,7 +64,7 @@ it.each(['**/node_modules/**', 'node_modules/**'])(
   (pattern) => {
     const css = compileStylesheet({ exclude: [pattern, '**/.next/**'] }, DIR);
 
-    expect(css).toContain('rgb(1, 2, 3)');
+    expect(css).toContain('#010203');
   },
 );
 
@@ -74,6 +74,6 @@ it('honors an explicit exclude that names a path inside node_modules', () => {
     DIR,
   );
 
-  expect(css).toContain('rgb(1, 2, 3)');
-  expect(css).not.toContain('rgb(7, 7, 7)');
+  expect(css).toContain('#010203');
+  expect(css).not.toContain('#070707');
 });
