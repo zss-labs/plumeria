@@ -28,7 +28,7 @@ const s = css.create({ tinted: (c = 'teal') => ({ color: c }) });
 export const A = () => <div sx={s.tinted()} />;
 export const B = (p: any) => <div sx={s.tinted(p.c)} />;
 `);
-      expect(css).toContain('color: var(--xefxcruu-c, teal)');
+      expect(css).toContain('color: var(--xefxcruu-c,teal)');
       expect(css.match(/color: var\(/g)).toHaveLength(1);
     });
 
@@ -45,10 +45,10 @@ export const A = () => <div sx={s.grad()} />;
 export const B = () => <div sx={s.twice()} />;
 `);
       expect(css).toMatch(
-        /background: linear-gradient\(var\(--[a-z0-9]+-c, teal\), black\)/,
+        /background: linear-gradient\(var\(--[a-z0-9]+-c,teal\), #000\)/,
       );
       expect(css).toMatch(
-        /background: linear-gradient\(var\(--([a-z0-9]+)-g, red\), var\(--\1-g, red\)\)/,
+        /background: linear-gradient\(var\(--([a-z0-9]+)-g,red\), var\(--\1-g,red\)\)/,
       );
     });
 
@@ -64,10 +64,10 @@ const s = css.create({
 export const A = () => <div sx={s.paired()} />;
 export const B = () => <div sx={s.units()} />;
 `);
-      expect(css).toMatch(/color: var\(--([a-z0-9]+)-c, red\)/);
-      expect(css).toMatch(/border-color: var\(--[a-z0-9]+-c, red\)/);
-      expect(css).toMatch(/padding: var\(--[a-z0-9]+-n, 4px\)/);
-      expect(css).toMatch(/z-index: var\(--[a-z0-9]+-n-z-index, 4\)/);
+      expect(css).toMatch(/color: var\(--([a-z0-9]+)-c,red\)/);
+      expect(css).toMatch(/border-color: var\(--[a-z0-9]+-c,red\)/);
+      expect(css).toMatch(/padding: var\(--[a-z0-9]+-n,4px\)/);
+      expect(css).toMatch(/z-index: var\(--[a-z0-9]+-n-z-index,4\)/);
     });
 
     it('gives a numeric default its unit', () => {
@@ -76,7 +76,7 @@ import * as css from '@plumeria/core';
 const s = css.create({ spaced: (n = 4) => ({ padding: n }) });
 export const A = () => <div sx={s.spaced()} />;
 `);
-      expect(css).toContain('padding: var(--x4zkwd45-n, 4px)');
+      expect(css).toContain('padding: var(--x4zkwd45-n,4px)');
     });
 
     it('emits a destructured default as the variable fallback', () => {
@@ -85,7 +85,7 @@ import * as css from '@plumeria/core';
 const s = css.create({ toned: ({ tone = 'navy' }) => ({ backgroundColor: tone }) });
 export const A = () => <div sx={s.toned({})} />;
 `);
-      expect(css).toMatch(/background-color: var\(--[a-z0-9]+-tone, navy\)/);
+      expect(css).toMatch(/background-color: var\(--[a-z0-9]+-tone,navy\)/);
     });
 
     it('emits a plain rule for a style function that takes no parameter', () => {
