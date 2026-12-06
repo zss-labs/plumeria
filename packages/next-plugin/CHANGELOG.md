@@ -1,5 +1,15 @@
 # @plumeria/next-plugin
 
+## 22.5.2
+
+### Patch Changes
+
+- 3059c50: Bump version to 22.5.2
+- Updated dependencies [3059c50]
+- Updated dependencies [3059c50]
+  - @plumeria/turbopack-loader@22.5.2
+  - @plumeria/eslint-plugin@22.5.2
+
 ## 22.5.1
 
 ### Patch Changes
