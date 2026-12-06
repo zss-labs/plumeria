@@ -481,7 +481,7 @@ export const cls = use(s.a);`,
           `export const A = ({ x, y }: any) => <div sx={[x && s.a, y && t.c]} />;`,
       );
       expect(code).toContain(
-        `className={((y) ? "xgmn1kmt" : ((x) ? "${RED}" : ""))}`,
+        `className={((y) ? "xpv3i5c8" : ((x) ? "${RED}" : ""))}`,
       );
     });
 
@@ -491,7 +491,7 @@ export const cls = use(s.a);`,
           `export const A = ({ v }: any) => <div sx={[v === 'a' && s.a, v === 'c' && t.c]} />;`,
       );
       expect(code).toContain(
-        `((v === 'c') ? "xgmn1kmt" : ((v === 'a') ? "${RED}" : ""))`,
+        `((v === 'c') ? "xpv3i5c8" : ((v === 'a') ? "${RED}" : ""))`,
       );
     });
 
@@ -501,7 +501,7 @@ export const cls = use(s.a);`,
           `export const A = ({ v, on }: any) => <div sx={[s.b, v === 'a' && s.a, v === 'c' && t.c, on && s.b]} />;`,
       );
       expect(code).toContain(
-        `className={"${PADDING}" + " " + ((v === 'c') ? "xgmn1kmt" : ((v === 'a') ? "${RED}" : ""))}`,
+        `className={"${PADDING}" + " " + ((v === 'c') ? "xpv3i5c8" : ((v === 'a') ? "${RED}" : ""))}`,
       );
     });
 
@@ -510,7 +510,7 @@ export const cls = use(s.a);`,
         BLUE +
           `export const A = ({ v, y }: any) => <div sx={[v === 'a' && s.a, v === 'c' && t.c, y ? s.a : t.c]} />;`,
       );
-      expect(code).toContain(`className={(y ? "${RED}" : "xgmn1kmt")}`);
+      expect(code).toContain(`className={(y ? "${RED}" : "xpv3i5c8")}`);
     });
 
     it('evaluates a call once for every chain it feeds', async () => {
@@ -606,7 +606,7 @@ export const A = (p: any) => <div sx={${call}} />;`,
         'a parameter default',
         '{ fn: (n: number = GAP) => ({ width: n }) }',
         `const GAP = 4;`,
-        /\{ width: var\(--[a-z0-9]+-n, 4px\); \}/,
+        /\{ width: var\(--[a-z0-9]+-n,4px\); \}/,
       ],
       [
         'a shorthand property',
@@ -750,7 +750,7 @@ export const A = () => <div sx={st.a} />;`,
         'an object constant, which overrides an earlier key',
         `{ a: { color: 'red', ...base } }`,
         `const base = { padding: 2, color: 'blue' };`,
-        ['{ padding: 2px; }', '{ color: blue; }'],
+        ['{ padding: 2px; }', '{ color: #00f; }'],
       ],
       [
         'a member of an object constant',
@@ -870,7 +870,7 @@ export const A = ({ n, on }: any) => <Card cardStyle={[on && s.a, s.fn(n)]} />;`
       );
       expect(code).toMatch(/<div className="x[a-z0-9]+" \/>/);
       expect(code).not.toContain(RED);
-      expect(css).toBe('.xgmn1kmt { color: blue; }\n');
+      expect(css).toBe('.xpv3i5c8 { color: #00f; }\n');
     });
 
     it('writes a conditional between two of them as it stands', async () => {
@@ -879,7 +879,7 @@ export const A = ({ n, on }: any) => <Card cardStyle={[on && s.a, s.fn(n)]} />;`
           `export const A = ({ on }: any) => <div sx={[on ? s.a : t.c, s.b]} />;`,
       );
       expect(code).toContain(
-        `className={(on ? "${PADDING} ${RED}" : "${PADDING} xgmn1kmt")}`,
+        `className={(on ? "${PADDING} ${RED}" : "${PADDING} xpv3i5c8")}`,
       );
     });
 
@@ -889,7 +889,7 @@ export const A = ({ n, on }: any) => <Card cardStyle={[on && s.a, s.fn(n)]} />;`
           `export const A = ({ k, on }: any) => <div sx={[t[k], on && s.a]} />;`,
       );
       expect(code).toContain(
-        `((on) ? "${RED}" : ({__proto__:null,"c":"xgmn1kmt","x":"xgmn1kmt","y":"x3git8yv"}[k] ?? ""))`,
+        `((on) ? "${RED}" : ({__proto__:null,"c":"xpv3i5c8","x":"xpv3i5c8","y":"x3git8yv"}[k] ?? ""))`,
       );
     });
   });
