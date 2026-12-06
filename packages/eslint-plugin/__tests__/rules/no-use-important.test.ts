@@ -16,8 +16,19 @@ ruleTester.run('no-use-important', noUseImportant, {
     {
       code: `const s = { a: { color: 'red !important' } }`,
     },
+    {
+      code: `import * as css from '@plumeria/core'; css.create({ a: { color: 'red /* !important */' } })`,
+    },
   ],
   invalid: [
+    ...[
+      'red !/**/important',
+      'red!important /* comment */',
+      'red !important /* a /* b */',
+    ].map((value) => ({
+      code: `import * as css from '@plumeria/core'; css.create({ a: { color: '${value}' } })`,
+      errors: [error],
+    })),
     {
       code: `import * as css from '@plumeria/core'; css.create({ a: { color: 'red !important' } })`,
       errors: [error],
