@@ -16,10 +16,10 @@ use crate::engine::specificity::{
 use crate::js::number::{number_to_string, to_int32, to_uint32};
 use crate::js::{Object, Value};
 use crate::style::theme::theme_var_reference;
-use crate::syntax::module::plumeria_method;
 use crate::syntax::expr::{
     BinOp, E, K, Member, Prop, expression_label, member_prop, root_identifier, unwrap,
 };
+use crate::syntax::module::plumeria_method;
 
 pub type EvalResult<T> = Result<T, String>;
 
@@ -66,6 +66,26 @@ fn is_marker_entry(name: &str, value: &Value, pseudo: &str) -> bool {
         return false;
     };
     marker_var(id, pseudo) == name
+}
+
+pub fn has_important(value: &str) -> bool {
+    let is_space = |c: char| matches!(c, ' ' | '\t' | '\n' | '\x0c' | '\r');
+    let trimmed = value.trim_end_matches(is_space);
+    let Some(split) = trimmed.len().checked_sub("important".len()) else {
+        return false;
+    };
+    trimmed.is_char_boundary(split)
+        && trimmed[split..].eq_ignore_ascii_case("important")
+        && trimmed[..split].trim_end_matches(is_space).ends_with('!')
+}
+
+fn reject_important(key: &str, value: &Value) -> EvalResult<()> {
+    match value {
+        Value::Str(text) if has_important(text) => Err(format!(
+            "[plumeria] !important is not supported: \"{key}: {text}\". Remove it."
+        )),
+        _ => Ok(()),
+    }
 }
 
 fn insert_keeping_markers(obj: &mut Object, key: String, value: Value) {
@@ -202,10 +222,12 @@ impl<'e, 'r> Evaluator<'e, 'r> {
                     if let Some(resolve) = self.resolve_variable
                         && let Some(resolved) = resolve(key)
                     {
+                        reject_important(key, &resolved)?;
                         obj.insert(key, resolved);
                         return Ok(());
                     }
                     if let Ok(value) = self.expression(E::new(&prop.value)) {
+                        reject_important(key, &value)?;
                         obj.insert(key, value);
                     }
                     return Ok(());
@@ -250,6 +272,7 @@ impl<'e, 'r> Evaluator<'e, 'r> {
                     }
                 }
                 if let Some(value) = self.property_value(E::new(&prop.value))? {
+                    reject_important(&key, &value)?;
                     insert_keeping_markers(obj, key, value);
                 }
                 Ok(())
@@ -534,7 +557,10 @@ impl<'e, 'r> Evaluator<'e, 'r> {
             let id = statics_only.expression(argument_expr(&call.arguments[0]))?;
             let pseudo = statics_only.expression(argument_expr(&call.arguments[1]))?;
             if let (Value::Str(id), Value::Str(pseudo)) = (&id, &pseudo) {
-                if !id.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_')) {
+                if !id
+                    .bytes()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_'))
+                {
                     return Err(format!(
                         "[plumeria] css.{method}() id {id:?} can only contain letters, digits, \"-\" and \"_\"."
                     ));
