@@ -35,7 +35,7 @@ describe.each(implementations)('$name', ({ compileCSS }) => {
           `const styles = css.create({ root: { color: theme.colors.brand.primary } });\n` +
           `export const App = () => <div sx={styles.root} />;`,
       );
-      expect(css).toContain('color: blue');
+      expect(css).toContain('color: #00f');
     });
 
     it('emits the whole value when a path is interpolated into it', () => {
