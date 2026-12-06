@@ -65,8 +65,8 @@ import {
   MAX_SELECTOR_NESTING,
   stripSelectorComments,
   genBase36Hash,
-  transpile,
 } from 'zss-engine';
+import { transpile } from './engine';
 import type { CSSProperties } from 'zss-engine';
 import { createViewTransition } from './viewTransition';
 import { checkedVarTypeHash, createVarType } from './varType';
@@ -155,6 +155,20 @@ const toIdent = (value: string): string => value.replace(/[^A-Za-z0-9-]/g, '');
 const getMarkerVar = (id: string, pseudo: string): string => {
   const hash = genBase36Hash({ [id]: pseudo }, 1, 8);
   return `--${hash}-${id}-${toIdent(pseudo.split('(')[0])}`;
+};
+
+const isSpace = (c: number): boolean =>
+  c === 32 || c === 9 || c === 10 || c === 12 || c === 13;
+
+const hasImportant = (value: string): boolean => {
+  let end = value.length;
+  while (end > 0 && isSpace(value.charCodeAt(end - 1))) end--;
+  const start = end - 9;
+  if (start < 0 || value.slice(start, end).toLowerCase() !== 'important')
+    return false;
+  let index = start;
+  while (index > 0 && isSpace(value.charCodeAt(index - 1))) index--;
+  return index > 0 && value.charCodeAt(index - 1) === 33;
 };
 
 const markerVarOf = (method: string, id: string, pseudo: string): string => {
@@ -727,6 +741,20 @@ export function objectExpressionToObject(
   node.properties.forEach((prop) => {
     const previous = { ...obj };
     applyProperty(prop);
+    if (prop.type !== 'SpreadElement') {
+      for (const key in obj) {
+        const value = obj[key];
+        if (
+          value !== previous[key] &&
+          typeof value === 'string' &&
+          hasImportant(value)
+        ) {
+          throw new Error(
+            `[plumeria] !important is not supported: "${key}: ${value}". Remove it.`,
+          );
+        }
+      }
+    }
     keepMarkers(previous, obj);
   });
 
