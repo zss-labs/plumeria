@@ -65,7 +65,7 @@ export const A = () => <ViewTransition default={slide}><div /></ViewTransition>;
     const [slide, unused] = names;
     expect(code).toContain(`default={"${slide}"}`);
     expect(css).toContain(
-      `::view-transition-old(*.${slide}) {\n  opacity: 0.5;\n}`,
+      `::view-transition-old(*.${slide}) {\n  opacity: .5;\n}`,
     );
     expect(css).not.toContain(unused);
   });
@@ -82,7 +82,7 @@ export const A = ({ on, kind }: any) => (
   </VT>
 );
 `);
-    expect(css).toContain('opacity: 0.5;');
+    expect(css).toContain('opacity: .5;');
     expect(css).toContain('opacity: 1;');
     expect(css).toContain('animation-duration: 1s;');
   });
@@ -99,7 +99,7 @@ export const A = () => (
   </ViewTransition>
 );
 `);
-    expect(css).toContain('opacity: 0.5;');
+    expect(css).toContain('opacity: .5;');
     expect(css).toContain('opacity: 1;');
     expect(css).toContain('animation-duration: 1s;');
   });
