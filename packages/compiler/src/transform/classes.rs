@@ -9,7 +9,7 @@ use super::context::StaticStack;
 use super::hoist::PREFIX;
 use super::{Replacement, StyleKind, TResult, Transformer, is_static_arg_value};
 use crate::engine::hash::hash_str;
-use crate::engine::{apply_css_value, camel_to_kebab_case};
+use crate::engine::{apply_css_unit, camel_to_kebab_case};
 use crate::eval::functions::{
     DerivedPiece, StyleFunction, is_defined_argument, resolve_dynamic_style,
 };
@@ -957,12 +957,12 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                         format!("(({arg_source}) + '{unit}')")
                     }
                 } else if is_number_literal {
-                    quote(&apply_css_value(
+                    quote(&apply_css_unit(
                         &Value::Num(maybe_number.unwrap()),
                         &kebab_prop,
                     ))
                 } else if is_string_literal {
-                    quote(&apply_css_value(
+                    quote(&apply_css_unit(
                         &Value::str(&arg_source[1..arg_source.len() - 1]),
                         &kebab_prop,
                     ))
