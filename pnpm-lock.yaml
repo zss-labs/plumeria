@@ -211,8 +211,8 @@ catalogs:
       specifier: 5.109.2
       version: 5.109.2
     zss-engine:
-      specifier: 3.5.0
-      version: 3.5.0
+      specifier: 3.6.0
+      version: 3.6.0
 
 overrides:
   '@vercel/og>sharp': '-'
@@ -283,7 +283,7 @@ importers:
         version: 8.73.0(eslint@10.15.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
       zss-engine:
         specifier: 'catalog:'
-        version: 3.5.0
+        version: 3.6.0
 
   docs:
     dependencies:
@@ -358,7 +358,7 @@ importers:
         version: 4.4.3
       zss-engine:
         specifier: 'catalog:'
-        version: 3.5.0
+        version: 3.6.0
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
@@ -1160,7 +1160,7 @@ importers:
         version: 1.87.0
       zss-engine:
         specifier: 'catalog:'
-        version: 3.5.0
+        version: 3.6.0
     devDependencies:
       '@types/eslint':
         specifier: ^9.6.1
@@ -1332,7 +1332,7 @@ importers:
         version: link:../compiler
       zss-engine:
         specifier: 'catalog:'
-        version: 3.5.0
+        version: 3.6.0
 
   packages/unplugin:
     dependencies:
@@ -1350,7 +1350,7 @@ importers:
         version: 3.0.0
       zss-engine:
         specifier: 'catalog:'
-        version: 3.5.0
+        version: 3.6.0
     devDependencies:
       vite:
         specifier: ^8.0.13
@@ -1372,7 +1372,7 @@ importers:
         version: 8.5.26
       zss-engine:
         specifier: 'catalog:'
-        version: 3.5.0
+        version: 3.6.0
 
   packages/wind:
     dependencies:
@@ -12357,8 +12357,8 @@ packages:
   zod@4.4.3:
     resolution: {integrity: sha512-ytENFjIJFl2UwYglde2jchW2Hwm4GJFLDiSXWdTrJQBIN9Fcyp7n4DhxJEiWNAJMV1/BqWfW/kkg71UDcHJyTQ==}
 
-  zss-engine@3.5.0:
-    resolution: {integrity: sha512-Al8PxGfaoFAUBijujo39CMNxicSieAPR8oqo57DDiRoYPobEPFuqhYLnSQLmaUkcHbr4uoVkZGpAsMePfy6lpg==}
+  zss-engine@3.6.0:
+    resolution: {integrity: sha512-z6JUxl0uLVcAGadrjCnAZaPCKD0LaKJUACaxKK9uycMjVsucU5HsEoJgAKKydAJVY8X5wVY6HZLC81dPJy/Ouw==}
 
   zwitch@2.0.4:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
@@ -24149,7 +24149,7 @@ snapshots:
 
   zod@4.4.3: {}
 
-  zss-engine@3.5.0:
+  zss-engine@3.6.0:
     dependencies:
       cssdefs: 1.2.0
 
