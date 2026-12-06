@@ -6,6 +6,7 @@ import * as path from 'path';
 const GUARD_ENV = 'PLUMERIA_LINT_GUARD';
 
 const BASE_CONFIG = path.join(__dirname, '..', 'oxlint.json');
+export const BUILD_CONFIG = path.join(__dirname, '..', 'oxlint.build.json');
 
 type Spelling = boolean | { sizes?: boolean } | undefined;
 
@@ -41,13 +42,13 @@ export function lintOverrides(options: LintOptions): LintOverrides {
   return overrides;
 }
 
-export function lintConfig(overrides: LintOverrides): string {
-  if (!overrides.rules && !overrides.settings) return BASE_CONFIG;
+export function lintConfig(
+  overrides: LintOverrides,
+  base: string = BASE_CONFIG,
+): string {
+  if (!overrides.rules && !overrides.settings) return base;
   const file = path.join(os.tmpdir(), `plumeria-oxlint-${process.pid}.json`);
-  fs.writeFileSync(
-    file,
-    JSON.stringify({ extends: [BASE_CONFIG], ...overrides }),
-  );
+  fs.writeFileSync(file, JSON.stringify({ extends: [base], ...overrides }));
   return file;
 }
 
@@ -77,7 +78,7 @@ export function startLintGuard(overrides: LintOverrides = {}): boolean {
   if (process.env[GUARD_ENV]) return false;
   process.env[GUARD_ENV] = '1';
 
-  const config = lintConfig(overrides);
+  const config = lintConfig(overrides, BUILD_CONFIG);
 
   const child = spawn(
     process.execPath,
@@ -108,7 +109,7 @@ export function startLintGuard(overrides: LintOverrides = {}): boolean {
   });
 
   child.on('close', (code) => {
-    if (config !== BASE_CONFIG) fs.rmSync(config, { force: true });
+    if (config !== BUILD_CONFIG) fs.rmSync(config, { force: true });
     lintCode = code ?? 1;
     if (lintCode !== 0) {
       console.error('\n✖ [plumeria] Linting failed. Aborting build...');
