@@ -857,7 +857,7 @@ export const A = ({ getKey }) => <div sx={[t[getKey()], t[getKey()]]} />;`,
       );
       expect(classOf(given.code)).toBe(classOf(omitted.code));
       expect(given.code).toContain('style={{');
-      expect(given.code).toContain('"#00f"');
+      expect(given.code).toContain('"blue"');
     });
 
     it('applies a destructured default when the key is omitted', async () => {
