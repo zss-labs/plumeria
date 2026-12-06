@@ -1,7 +1,7 @@
 use indexmap::IndexMap;
 use rustc_hash::{FxBuildHasher, FxHashSet};
 
-use crate::engine::{apply_css_value, camel_to_kebab_case, exception_camel_case};
+use crate::engine::{apply_css_unit, camel_to_kebab_case, exception_camel_case};
 use crate::js::{Object, Value};
 
 const CSS_UNITS: &[&str] = &[
@@ -222,7 +222,7 @@ pub fn apply_var_fallback(style: &mut Object, css_var: &str, literal: &Value, un
                 let fallback = if unit.written {
                     format!("{}{}", literal.to_js_string(), unit.unit)
                 } else {
-                    apply_css_value(literal, &camel_to_kebab_case(&prop))
+                    apply_css_unit(literal, &camel_to_kebab_case(&prop))
                 };
                 *text = text
                     .split(reference.as_str())
