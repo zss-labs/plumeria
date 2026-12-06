@@ -52,5 +52,5 @@
     "typescript-eslint": "^8.73.0",
     "zss-engine": "catalog:"
   },
-  "packageManager": "pnpm@11.3.0"
+  "packageManager": "pnpm@12.26.0"
 }
