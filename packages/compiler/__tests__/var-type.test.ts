@@ -97,7 +97,7 @@ describe.each(implementations)('$name', ({ transformSource, compileCSS }) => {
     const [angle] = namesOf(code);
     const sheet = css();
     expect(sheet).toContain(`from var(${angle})`);
-    expect(sheet).toContain(`transition: ${angle} 0.3s;`);
+    expect(sheet).toContain(`transition: ${angle} .3s;`);
     expect(sheet).toContain(`:hover { ${angle}: 90deg; }`);
     expect(sheet).toMatch(
       new RegExp(`\\{ ${angle}: var\\(--[0-9a-z]+-a\\); \\}`),
