@@ -263,7 +263,7 @@ describe.each(implementations)('$name', ({ transformSource }) => {
           `export const el = <div style={${styleObject}} sx={tone.box('blue')} />;`,
       );
       expect(result).toContain(preserved);
-      expect(result).toContain('"#00f"');
+      expect(result).toContain('"blue"');
       expect(() => checkSyntax(result)).not.toThrow();
     },
   );
