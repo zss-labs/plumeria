@@ -41,7 +41,7 @@ export const s = css.create({ a: { animation: \`\${fade} 1s ease\` } });
 export const A = () => <div sx={s.a} />;
 `,
       );
-      expect(css).toMatch(/animation: kf-\w+ 1s ease/);
+      expect(css).toMatch(/animation: 1s kf-\w+/);
       expect(css).toContain('@keyframes kf-');
     });
 
@@ -86,7 +86,7 @@ export const s = css.create({ a: { animation: fade + ' 2s linear' } });
 export const A = () => <div sx={s.a} />;
 `,
       );
-      expect(css).toMatch(/animation: kf-\w+ 2s linear/);
+      expect(css).toMatch(/animation: 2s linear kf-\w+/);
       expect(css).toContain('@keyframes kf-');
     });
   });
