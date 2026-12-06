@@ -15,6 +15,7 @@ import { noUnknownCssProperties } from './rules/no-unknown-css-properties';
 import { noUnresolvedComposition } from './rules/no-unresolved-composition';
 import { noUnusedKeys } from './rules/no-unused-keys';
 import { noUseInJsx } from './rules/no-use-in-jsx';
+import { noUseImportant } from './rules/no-use-important';
 import { sortProperties } from './rules/sort-properties';
 import { formatProperties } from './rules/format-properties';
 import { validateValues } from './rules/validate-values';
@@ -46,6 +47,7 @@ const rules: Rules = {
   'no-unused-keys': noUnusedKeys,
   'no-unresolved-composition': noUnresolvedComposition,
   'no-use-in-jsx': noUseInJsx,
+  'no-use-important': noUseImportant,
   'sort-properties': sortProperties,
   'format-properties': formatProperties,
   'validate-values': validateValues,
@@ -75,6 +77,7 @@ const configs: Configs = {
       '@plumeria/no-unknown-css-properties': 'error',
       '@plumeria/no-unused-keys': 'warn',
       '@plumeria/no-unresolved-composition': 'warn',
+      '@plumeria/no-use-important': 'error',
       '@plumeria/sort-properties': 'warn',
       '@plumeria/format-properties': 'warn',
       '@plumeria/validate-values': 'warn',
