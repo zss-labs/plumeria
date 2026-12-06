@@ -14,6 +14,7 @@ jest.mock('os', () => ({
 import * as fs from 'fs';
 import * as os from 'os';
 import {
+  BUILD_CONFIG,
   lintConfig,
   lintEnv,
   lintOverrides,
@@ -78,6 +79,14 @@ describe('lint process configuration', () => {
     expect(lintConfig({})).toMatch(/eslint-plugin[\\/]oxlint\.json$/);
   });
 
+  it('skips property order and formatting during the build', () => {
+    expect(lintConfig({}, BUILD_CONFIG)).toBe(BUILD_CONFIG);
+    expect(JSON.parse(fs.readFileSync(BUILD_CONFIG, 'utf8')).rules).toEqual({
+      '@plumeria/sort-properties': 'off',
+      '@plumeria/format-properties': 'off',
+    });
+  });
+
   it('adds the compile cache without discarding the environment', () => {
     expect(lintEnv()).toEqual(
       expect.objectContaining({
@@ -123,7 +132,7 @@ describe('startLintGuard', () => {
     expect(args[0]).toMatch(/oxlint[\\/]bin[\\/]oxlint$/);
     expect(args.slice(1)).toEqual([
       '-c',
-      expect.stringMatching(/eslint-plugin[\\/]oxlint\.json$/),
+      BUILD_CONFIG,
       '--ignore-pattern=**/node_modules/**',
       '--deny-warnings',
       '--no-error-on-unmatched-pattern',
@@ -182,7 +191,7 @@ describe('startLintGuard', () => {
     });
     const config = spawn.mock.calls[0][1][2];
     expect(JSON.parse(fs.readFileSync(config, 'utf8'))).toEqual({
-      extends: [expect.stringMatching(/eslint-plugin[\\/]oxlint\.json$/)],
+      extends: [BUILD_CONFIG],
       rules: { '@plumeria/no-physical-properties': 'error' },
       settings: { plumeria: { styleProp: 'classStyle' } },
     });
