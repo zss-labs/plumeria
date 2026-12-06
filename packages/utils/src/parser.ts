@@ -1,3 +1,4 @@
+import { transformStyleAttribute } from 'lightningcss';
 import { readSource } from './sourceCache';
 import { setStyleProp } from './styled';
 import { resolveNamespaceMembers } from './namespaceImport';
@@ -157,18 +158,15 @@ const getMarkerVar = (id: string, pseudo: string): string => {
   return `--${hash}-${id}-${toIdent(pseudo.split('(')[0])}`;
 };
 
-const isSpace = (c: number): boolean =>
-  c === 32 || c === 9 || c === 10 || c === 12 || c === 13;
-
 const hasImportant = (value: string): boolean => {
-  let end = value.length;
-  while (end > 0 && isSpace(value.charCodeAt(end - 1))) end--;
-  const start = end - 9;
-  if (start < 0 || value.slice(start, end).toLowerCase() !== 'important')
+  if (!value.includes('!')) return false;
+  try {
+    return transformStyleAttribute({ code: Buffer.from(`--x:${value}`) })
+      .code.toString()
+      .endsWith('!important');
+  } catch {
     return false;
-  let index = start;
-  while (index > 0 && isSpace(value.charCodeAt(index - 1))) index--;
-  return index > 0 && value.charCodeAt(index - 1) === 33;
+  }
 };
 
 const markerVarOf = (method: string, id: string, pseudo: string): string => {
