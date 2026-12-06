@@ -75,7 +75,7 @@ export const A = ({ on }) => <div sx={on ? s.red : s.blue} />;
 ```
 
 ```jsx title="Output"
-export const A = ({ on }) => <div className={(on ? "xq96bg3w" : "xgmn1kmt")} />;
+export const A = ({ on }) => <div className={(on ? "xq96bg3w" : "xpv3i5c8")} />;
 ```
 
 ### Conditions that set the same property
@@ -85,7 +85,7 @@ export const A = ({ a, b }) => <div sx={[a && s.red, b && s.blue]} />;
 ```
 
 ```jsx title="Output"
-export const A = ({ a, b }) => <div className={((b) ? "xgmn1kmt" : ((a) ? "xq96bg3w" : ""))} />;
+export const A = ({ a, b }) => <div className={((b) ? "xpv3i5c8" : ((a) ? "xq96bg3w" : ""))} />;
 ```
 
 ### A function call in a condition
@@ -105,7 +105,7 @@ export const A = ({ v }) => <div sx={s[v]} />;
 ```
 
 ```jsx title="Output"
-export const A = ({ v }) => <div className={({__proto__:null,"base":"xymmdeuh","red":"xq96bg3w","blue":"xgmn1kmt"}[v] || "")} />;
+export const A = ({ v }) => <div className={({__proto__:null,"base":"xymmdeuh","red":"xq96bg3w","blue":"xpv3i5c8"}[v] || "")} />;
 ```
 
 ## Function keys
@@ -332,7 +332,7 @@ export const cls = (f) => css.use(f() && s.red, s.blue);
 ```
 
 ```js title="Output"
-export const cls = (f) => ((f()), "xgmn1kmt");
+export const cls = (f) => ((f()), "xpv3i5c8");
 ```
 
 ### Passing styles to a component
