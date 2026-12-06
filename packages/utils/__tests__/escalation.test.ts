@@ -49,7 +49,7 @@ describe('state escalation', () => {
 
     expect(weights).toEqual({ ':hover:color': 1 });
     expect(weightOf(sheetFor(records, 'red'))).toBe(1);
-    expect(weightOf(sheetFor(records, 'blue'))).toBe(2);
+    expect(weightOf(sheetFor(records, '#00f'))).toBe(2);
   });
 
   it('reverses the winner when the composition is reversed', () => {
@@ -59,7 +59,7 @@ describe('state escalation', () => {
     );
 
     expect(weights).toEqual({ ':focus:color': 1 });
-    expect(weightOf(sheetFor(records, 'blue'))).toBe(1);
+    expect(weightOf(sheetFor(records, '#00f'))).toBe(1);
     expect(weightOf(sheetFor(records, 'red'))).toBe(2);
   });
 
@@ -140,7 +140,7 @@ describe('state escalation', () => {
     );
 
     expect(weights).toEqual({});
-    expect(weightOf(sheetFor(records, 'blue'))).toBe(1);
+    expect(weightOf(sheetFor(records, '#00f'))).toBe(1);
     expect(weightOf(sheetFor(records, 'green'))).toBe(1);
   });
 
@@ -226,7 +226,7 @@ describe('state escalation', () => {
       ':focus:background': 1,
       ':active:backgroundColor': 1,
     });
-    expect(weightOf(sheetFor(records, 'blue'))).toBe(2);
+    expect(weightOf(sheetFor(records, '#00f'))).toBe(2);
     expect(weightOf(sheetFor(records, 'green'))).toBe(3);
   });
 
