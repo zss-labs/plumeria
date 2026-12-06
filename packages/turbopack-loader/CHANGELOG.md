@@ -1,5 +1,13 @@
 # @plumeria/turbopack-loader
 
+## 22.5.2
+
+### Patch Changes
+
+- 3059c50: Bump version to 22.5.2
+- Updated dependencies [3059c50]
+  - @plumeria/compiler@22.5.2
+
 ## 22.5.1
 
 ### Patch Changes

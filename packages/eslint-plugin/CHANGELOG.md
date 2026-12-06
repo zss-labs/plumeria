@@ -1,3 +1,11 @@
+## 22.5.2
+
+### Patch Changes
+
+- 3059c50: - Update: Skip sort-properties and format-properties in the build lint; plumeria-lint and the recommended config still report them.
+- Updated dependencies [3059c50]
+  - @plumeria/compiler@22.5.2
+
 ## 22.5.1
 
 ### Patch Changes

@@ -1,5 +1,9 @@
 # Release Notes
 
+## 22.5.2 (Dec 6, 2026)
+
+- Update: Skip sort-properties and format-properties in the build lint; plumeria-lint and the recommended config still report them.
+
 ## 22.5.1 (Dec 5, 2026)
 
 - Feat: Sort the corner and corner-shape properties next to border-radius in sort-properties.
