@@ -47,7 +47,7 @@ export const P = () => (
 
       const css = compile();
       expect(css).toContain('color: red');
-      expect(css).toContain('color: blue');
+      expect(css).toContain('color: #00f');
     });
 
     it('emits the rule for a function key imported from another file', () => {
