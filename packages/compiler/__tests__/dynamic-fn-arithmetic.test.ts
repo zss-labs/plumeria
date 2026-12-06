@@ -239,7 +239,7 @@ export const A = (p: any) => <div sx={${call}} />;`;
       });
       expect(code).not.toContain('style=');
       expect(css).toMatch(/\{ width: 14px; \}/);
-      expect(css).toMatch(/\{ height: var\(--[a-z0-9]+-size, 10px\); \}/);
+      expect(css).toMatch(/\{ height: var\(--[a-z0-9]+-size,10px\); \}/);
     });
 
     it('writes a default beside a runtime argument as a number', async () => {
