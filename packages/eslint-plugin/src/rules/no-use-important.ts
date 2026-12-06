@@ -11,43 +11,79 @@ import { styleObjectFromValue } from '../util/styleObject';
 const isSpace = (c: number): boolean =>
   c === 32 || c === 9 || c === 10 || c === 12 || c === 13;
 
-const stripComments = (value: string): string => {
-  let out = '';
+const isHex = (c: number): boolean =>
+  (c >= 48 && c <= 57) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102);
+
+const isNameChar = (c: number): boolean =>
+  isHex(c) ||
+  (c >= 71 && c <= 90) ||
+  (c >= 103 && c <= 122) ||
+  c === 45 ||
+  c === 95 ||
+  c >= 128;
+
+const hasImportant = (value: string): boolean => {
+  if (!value.includes('!')) return false;
+  let bang = false;
+  let important = false;
   let index = 0;
   while (index < value.length) {
     const c = value.charCodeAt(index);
-    if (c === 34 || c === 39) {
-      let end = index + 1;
-      while (end < value.length && value.charCodeAt(end) !== c) {
-        if (value.charCodeAt(end) === 92) end++;
-        end++;
-      }
-      out += value.slice(index, end + 1);
-      index = end + 1;
+    if (isSpace(c)) {
+      index++;
     } else if (c === 47 && value.charCodeAt(index + 1) === 42) {
       const end = value.indexOf('*/', index + 2);
       if (end < 0) break;
-      out += ' ';
       index = end + 2;
+    } else if (c === 33) {
+      bang = true;
+      important = false;
+      index++;
+    } else if (isNameChar(c) || c === 92) {
+      let name = '';
+      while (index < value.length) {
+        const d = value.charCodeAt(index);
+        if (isNameChar(d)) {
+          name += value[index++];
+        } else if (d === 92 && index + 1 < value.length) {
+          let end = index + 1;
+          while (end <= index + 6 && isHex(value.charCodeAt(end))) end++;
+          if (end === index + 1) {
+            name += value[end];
+            index = end + 1;
+            continue;
+          }
+          const code = parseInt(value.slice(index + 1, end), 16);
+          name +=
+            code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)
+              ? String.fromCharCode(0xfffd)
+              : String.fromCodePoint(code);
+          index = value.startsWith('\r\n', end)
+            ? end + 2
+            : isSpace(value.charCodeAt(end))
+              ? end + 1
+              : end;
+        } else {
+          break;
+        }
+      }
+      if (!name) index++;
+      important = bang && name.toLowerCase() === 'important';
+      bang = false;
     } else {
-      out += value[index];
+      if (c === 34 || c === 39) {
+        index++;
+        while (index < value.length && value.charCodeAt(index) !== c) {
+          if (value.charCodeAt(index) === 92) index++;
+          index++;
+        }
+      }
+      bang = false;
+      important = false;
       index++;
     }
   }
-  return out;
-};
-
-const hasImportant = (source: string): boolean => {
-  if (!source.includes('!')) return false;
-  const value = stripComments(source);
-  let end = value.length;
-  while (end > 0 && isSpace(value.charCodeAt(end - 1))) end--;
-  const start = end - 9;
-  if (start < 0 || value.slice(start, end).toLowerCase() !== 'important')
-    return false;
-  let index = start;
-  while (index > 0 && isSpace(value.charCodeAt(index - 1))) index--;
-  return index > 0 && value.charCodeAt(index - 1) === 33;
+  return important;
 };
 
 export const noUseImportant: Rule.RuleModule = {
