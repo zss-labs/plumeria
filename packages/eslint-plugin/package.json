@@ -38,7 +38,8 @@
   "files": [
     "dist/",
     "oxlint-plugin.js",
-    "oxlint.json"
+    "oxlint.json",
+    "oxlint.build.json"
   ],
   "bin": {
     "plumeria-lint": "bin/oxlint.js",
