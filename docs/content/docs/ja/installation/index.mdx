@@ -67,7 +67,7 @@ export default defineConfig(
 );
 ```
 
-バンドラープラグインは、標準でビルド時にこれらのルールをチェックします。追加設定なしでも、スタイルに警告やエラーがあればビルドが止まります。esbuild と Bun では、ビルドコマンドの前に `plumeria-lint --` を付けてください。prop 名を `classStyle` に変えた場合は `plumeria-lint --style-prop classStyle --` を使います。
+バンドラープラグインは、標準でビルド時にこれらのルールをチェックします。追加設定なしでも、スタイルに警告やエラーがあればビルドが止まります。プロパティの並び順と書き方だけは、`--fix` と[コミット前のチェック](/ja/docs/editor-integration#コミット前のチェック)に任せます。esbuild と Bun では、ビルドコマンドの前に `plumeria-lint --` を付けてください。prop 名を `classStyle` に変えた場合は `plumeria-lint --style-prop classStyle --` を使います。
 
 </Step>
 
