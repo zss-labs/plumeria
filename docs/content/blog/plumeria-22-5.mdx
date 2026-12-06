@@ -38,9 +38,17 @@ The ESLint plugin now reports a negative radius in `borderRadius`, its longhands
 
 Starting in 22.5.1, `sort-properties` places the corner properties next to `borderRadius`: `corner` and its side and corner forms first, then the border radii, then `cornerShape` and its longhands.
 
+## Build lint
+
+Starting in 22.5.2, the build no longer stops on `sort-properties` and `format-properties`. Both stay in the recommended config, so the editor and `plumeria-lint` still report them, and `plumeria-lint --fix` settles them. A [pre-commit hook](/docs/editor-integration#pre-commit-hook) keeps them out of commits. Every other warning still stops the build.
+
 ---
 
 ## Release notes
+
+## 22.5.2 (Dec 6, 2026)
+
+- Update: Skip sort-properties and format-properties in the build lint; plumeria-lint and the recommended config still report them.
 
 ## 22.5.1 (Dec 5, 2026)
 
