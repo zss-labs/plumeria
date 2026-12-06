@@ -19,12 +19,20 @@ ruleTester.run('no-use-important', noUseImportant, {
     {
       code: `import * as css from '@plumeria/core'; css.create({ a: { color: 'red /* !important */' } })`,
     },
+    ...['red \\\\!important', 'red !\\\\/**/important', 'red \\\\'].map(
+      (value) => ({
+        code: `import * as css from '@plumeria/core'; css.create({ a: { color: '${value}' } })`,
+      }),
+    ),
   ],
   invalid: [
     ...[
       'red !/**/important',
       'red!important /* comment */',
       'red !important /* a /* b */',
+      'red !\\\\69mportant',
+      'red !\\\\000049 MPORTANT',
+      'red !\\\\69\\r\\nmportant',
     ].map((value) => ({
       code: `import * as css from '@plumeria/core'; css.create({ a: { color: '${value}' } })`,
       errors: [error],
