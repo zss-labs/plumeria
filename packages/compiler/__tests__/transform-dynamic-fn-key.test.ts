@@ -857,7 +857,7 @@ export const A = ({ getKey }) => <div sx={[t[getKey()], t[getKey()]]} />;`,
       );
       expect(classOf(given.code)).toBe(classOf(omitted.code));
       expect(given.code).toContain('style={{');
-      expect(given.code).toContain('"blue"');
+      expect(given.code).toContain('"#00f"');
     });
 
     it('applies a destructured default when the key is omitted', async () => {
@@ -1220,7 +1220,7 @@ export const K = (p: any) => (<div>
         'folding.tsx',
       );
       expect(code).toContain('<i className="xymr32dw" />');
-      expect(code).toContain('<b className="x2x7bpc1" />');
+      expect(code).toContain('<b className="xo18z8ee" />');
       expect(code).toContain(
         "(__plumeria__$$a0 = `rgb(${p.r} 0 0)`, { \"--xav007xm-color\": (typeof (__plumeria__$$a0) === 'number' ? (__plumeria__$$a0) + 'px' : (__plumeria__$$a0)) })",
       );
@@ -1347,7 +1347,7 @@ const s = css.create({ fill: (pct: number = 0) => ({ width: \`\${pct}%\` }) });
 export const A = ({ r }: { r: number }) => <div sx={s.fill(r)} />;`,
         'unit-default.tsx',
       );
-      expect(sheets.join('')).toMatch(/width: var\(--[a-z0-9-]+, 0%\);/);
+      expect(sheets.join('')).toMatch(/width: var\(--[a-z0-9-]+,0%\);/);
     });
 
     it('resolves the rating bar a benchmark lane reported as full width', async () => {
@@ -1362,7 +1362,7 @@ export const Bar = ({ p }: { p: { rating: number } }) => (
 );`,
         'unit-rating-bar.tsx',
       );
-      expect(sheets.join('')).toMatch(/width: var\(--[a-z0-9-]+, 0%\);/);
+      expect(sheets.join('')).toMatch(/width: var\(--[a-z0-9-]+,0%\);/);
       expect(styleOf(code)).toMatch(
         /\(__plumeria__\$\$a0 = \(p\.rating \/ 5\) \* 100, \{ "--[a-z0-9-]+": \(\(__plumeria__\$\$a0\) \+ '%'\) \}\)/,
       );
