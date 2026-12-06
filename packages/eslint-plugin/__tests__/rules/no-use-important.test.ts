@@ -1,0 +1,46 @@
+import { RuleTester } from 'eslint';
+import { noUseImportant } from '../../src/rules/no-use-important';
+
+const ruleTester = new RuleTester();
+
+const error = { messageId: 'noUseImportant' };
+
+ruleTester.run('no-use-important', noUseImportant, {
+  valid: [
+    {
+      code: `import * as css from '@plumeria/core'; css.create({ a: { color: 'red' } })`,
+    },
+    {
+      code: `import * as css from '@plumeria/core'; css.create({ a: { content: '"!important"' } })`,
+    },
+    {
+      code: `const s = { a: { color: 'red !important' } }`,
+    },
+  ],
+  invalid: [
+    {
+      code: `import * as css from '@plumeria/core'; css.create({ a: { color: 'red !important' } })`,
+      errors: [error],
+    },
+    {
+      code: `import * as css from '@plumeria/core'; css.create({ a: { color: 'red ! IMPORTANT' } })`,
+      errors: [error],
+    },
+    {
+      code: `import * as css from '@plumeria/core'; css.create({ a: { ':hover': { color: 'red!important' } } })`,
+      errors: [error],
+    },
+    {
+      code: `import * as css from '@plumeria/core'; const color = 'red !important'; css.create({ a: { color } })`,
+      errors: [error],
+    },
+    {
+      code: `import * as css from '@plumeria/core'; css.create({ a: { ...{ color: 'red !important' } } })`,
+      errors: [error],
+    },
+    {
+      code: `import { create as make } from '@plumeria/core'; make({ a: { color: \`red !important\` } })`,
+      errors: [error],
+    },
+  ],
+});
