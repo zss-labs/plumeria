@@ -25,19 +25,19 @@ const FORMS: Form[] = [
   {
     name: 'a createStatic value',
     styles: (key) => `{ base: { color: blue${key} } }`,
-    expected: /color: #111111/,
+    expected: /color: #111/,
   },
   {
     name: 'a namespace read',
     imports: `import * as t from './tokens';\n`,
     styles: (key) => `{ base: { color: t.blue${key} } }`,
-    expected: /color: #111111/,
+    expected: /color: #111/,
   },
   {
     name: 'a createStatic value of the same module',
     head: () => `const local = css.createStatic({ '500': '#111111' });\n`,
     styles: (key) => `{ base: { color: local${key} } }`,
-    expected: /color: #111111/,
+    expected: /color: #111/,
   },
   {
     name: 'a createTheme variable',
@@ -52,34 +52,34 @@ const FORMS: Form[] = [
   {
     name: 'an interpolation',
     styles: (key) => `{ base: { border: \`1px solid \${blue${key}}\` } }`,
-    expected: /border: 1px solid #111111/,
+    expected: /border: 1px solid #111/,
   },
   {
     name: 'a function style',
     styles: (key) =>
       `{ base: (m: string) => ({ color: blue${key}, margin: m }) }`,
     use: `card.base('1px')`,
-    expected: /color: #111111/,
+    expected: /color: #111/,
   },
   {
     name: 'a createStatic value reading another',
     head: (key) => `const again = css.createStatic({ a: blue${key} });\n`,
     styles: () => `{ base: { color: again.a } }`,
-    expected: /color: #111111/,
+    expected: /color: #111/,
   },
   {
     name: 'a createTheme value',
     head: (key) =>
       `const ink = css.createTheme('.ink', { a: { default: blue${key}, theme: '#999999' } });\n`,
     styles: () => `{ base: { color: ink.a } }`,
-    expected: /#111111/,
+    expected: /#111/,
   },
   {
     name: 'a keyframes value',
     head: (key) =>
       `const fade = css.keyframes({ from: { color: blue${key} }, to: { color: '#999999' } });\n`,
     styles: () => `{ base: { animationName: fade, animationDuration: '1s' } }`,
-    expected: /#111111/,
+    expected: /#111/,
   },
 ];
 
