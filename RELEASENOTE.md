@@ -1,5 +1,11 @@
 # Release Notes
 
+## 22.6.1 (Dec 7, 2026)
+
+- Fix: Rename the no-use-important rule to no-important.
+
+- Fix: Enable no-important in the oxlint config shipped with the ESLint plugin and in the one written by @plumeria/init.
+
 ## 22.6.0 (Dec 6, 2026)
 
 - Feat: Normalize each declaration through Lightning CSS before naming its atomic class, so equal values share one class.
