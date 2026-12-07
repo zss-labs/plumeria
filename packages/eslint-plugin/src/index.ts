@@ -2,6 +2,7 @@ import { customPropsRequireImport } from './rules/custom-props-require-import';
 import { expandBorderShorthands } from './rules/expand-border-shorthands';
 import { noCombinator } from './rules/no-combinator';
 import { noDestructure } from './rules/no-destructure';
+import { noImportant } from './rules/no-important';
 import { noInlineObject } from './rules/no-inline-object';
 import { noInnerCall } from './rules/no-inner-call';
 import { noInvalidSelector } from './rules/no-invalid-selector';
@@ -15,7 +16,6 @@ import { noUnknownCssProperties } from './rules/no-unknown-css-properties';
 import { noUnresolvedComposition } from './rules/no-unresolved-composition';
 import { noUnusedKeys } from './rules/no-unused-keys';
 import { noUseInJsx } from './rules/no-use-in-jsx';
-import { noUseImportant } from './rules/no-use-important';
 import { sortProperties } from './rules/sort-properties';
 import { formatProperties } from './rules/format-properties';
 import { validateValues } from './rules/validate-values';
@@ -34,6 +34,7 @@ const rules: Rules = {
   'expand-border-shorthands': expandBorderShorthands,
   'no-combinator': noCombinator,
   'no-destructure': noDestructure,
+  'no-important': noImportant,
   'no-inline-object': noInlineObject,
   'no-inner-call': noInnerCall,
   'no-invalid-selector': noInvalidSelector,
@@ -47,7 +48,6 @@ const rules: Rules = {
   'no-unused-keys': noUnusedKeys,
   'no-unresolved-composition': noUnresolvedComposition,
   'no-use-in-jsx': noUseInJsx,
-  'no-use-important': noUseImportant,
   'sort-properties': sortProperties,
   'format-properties': formatProperties,
   'validate-values': validateValues,
@@ -67,6 +67,7 @@ const configs: Configs = {
       '@plumeria/expand-border-shorthands': 'warn',
       '@plumeria/no-combinator': 'error',
       '@plumeria/no-destructure': 'error',
+      '@plumeria/no-important': 'error',
       '@plumeria/no-inline-object': 'error',
       '@plumeria/no-inner-call': 'error',
       '@plumeria/no-invalid-selector': 'error',
@@ -77,7 +78,6 @@ const configs: Configs = {
       '@plumeria/no-unknown-css-properties': 'error',
       '@plumeria/no-unused-keys': 'warn',
       '@plumeria/no-unresolved-composition': 'warn',
-      '@plumeria/no-use-important': 'error',
       '@plumeria/sort-properties': 'warn',
       '@plumeria/format-properties': 'warn',
       '@plumeria/validate-values': 'warn',
