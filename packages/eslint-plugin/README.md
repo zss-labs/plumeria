@@ -19,6 +19,7 @@ pnpm add -D @plumeria/eslint-plugin
 - `@plumeria/expand-border-shorthands`: **warn**
 - `@plumeria/no-combinator`: **error**
 - `@plumeria/no-destructure`: **error**
+- `@plumeria/no-important`: **error**
 - `@plumeria/no-inline-object`: **error**
 - `@plumeria/no-inner-call`: **error**
 - `@plumeria/no-invalid-selector`: **error**
@@ -29,7 +30,6 @@ pnpm add -D @plumeria/eslint-plugin
 - `@plumeria/no-unknown-css-properties`: **error**
 - `@plumeria/no-unresolved-composition`: **warn**
 - `@plumeria/no-unused-keys`: **warn**
-- `@plumeria/no-use-important`: **error**
 - `@plumeria/sort-properties`: **warn**
 - `@plumeria/format-properties`: **warn**
 - `@plumeria/validate-values`: **warn**
@@ -124,6 +124,10 @@ Disallow combinators `>`, `+`, `~` and descendant combinator (space) unless insi
 
 Disallow destructuring an API off the `@plumeria/core` namespace, as in `const { create } = css`. Write `css.create()` with dot notation instead.
 
+### no-important
+
+Disallow `!important` in style values passed to the Plumeria API. The compiler rejects it at build time; this rule reports it in the editor.
+
 ### no-inline-object
 
 Disallow passing an inline object to the styling prop and `css.use()`. Only compiled styles from `css.create()` are allowed.
@@ -197,10 +201,6 @@ Accepts `{ styleProp }`; see [Configuring the styling prop](#configuring-the-sty
 ### no-unused-keys
 
 Warns when object keys are defined but not used, mainly in component files.
-
-### no-use-important
-
-Disallow `!important` in style values passed to the Plumeria API. The compiler rejects it at build time; this rule reports it in the editor.
 
 ### sort-properties
 
