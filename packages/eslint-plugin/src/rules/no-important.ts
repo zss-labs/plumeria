@@ -86,14 +86,14 @@ const hasImportant = (value: string): boolean => {
   return important;
 };
 
-export const noUseImportant: Rule.RuleModule = {
+export const noImportant: Rule.RuleModule = {
   meta: {
     type: 'problem',
     docs: {
       description: 'Disallow !important in Plumeria style values.',
     },
     messages: {
-      noUseImportant: '!important is not supported in Plumeria. Remove it.',
+      noImportant: '!important is not supported in Plumeria. Remove it.',
     },
     schema: [],
   },
@@ -114,7 +114,7 @@ export const noUseImportant: Rule.RuleModule = {
         }
         const value = staticValue(prop.value);
         if (typeof value === 'string' && hasImportant(value)) {
-          context.report({ node: prop.value, messageId: 'noUseImportant' });
+          context.report({ node: prop.value, messageId: 'noImportant' });
         }
       }
     };
