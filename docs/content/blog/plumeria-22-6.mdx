@@ -11,9 +11,9 @@ import { GitHubUser } from 'component/GitHubUser'
   <GitHubUser username="Anionix" subtext="Plumeria Core" />
 </div>
 
-## Values normalized by Lightning CSS
+## Normalized before atomic
 
-An atomic class is named after its declaration. Previously, equivalent values could produce separate classes.
+An atomic class is made unique by its declaration. Previously, equivalent values written differently became separate classes.
 
 ```ts
 const styles = css.create({
@@ -22,7 +22,7 @@ const styles = css.create({
 });
 ```
 
-Plumeria now passes the values of standard CSS properties through Lightning CSS before naming their atomic classes. `a` and `b` share all three classes, and the stylesheet holds one rule for each: `padding: .5rem`, `color: #00f`, `margin: 0`.
+Plumeria now normalizes the values of standard CSS properties with Lightning CSS before they are made unique as atomic classes. `a` and `b` share all three classes, and the stylesheet holds one rule for each: `padding: .5rem`, `color: #00f`, `margin: 0`.
 
 Lightning CSS already minifies the finished stylesheet. Plumeria now also uses it to normalize each atomic value before computing the class hash. This also removes the need for Plumeria’s color-name mapping. Plumeria still applies its unit rules before normalization. Both compilers use the same release: the Rust compiler links `lightningcss` 1.0.0-alpha.72, and `@plumeria/utils` pins the npm release built from it, 1.33.0.
 
@@ -45,11 +45,18 @@ css.create({
 });
 ```
 
-Lightning CSS reads the value, so `!important` is caught even with a comment or an escape in it. The new `no-use-important` rule reports it in the editor and is on as an error in the recommended config.
+Lightning CSS reads the value, so `!important` is caught even with a comment or an escape in it. The new `no-important` rule (`no-use-important` in 22.6.0) reports it in the editor and is on as an error in the recommended config.
+
+`no-use-important` was renamed to `no-important` in 22.6.1. If you use it through the recommended config, you don't need to do anything.
 
 ---
 
 ## Release notes
+
+## 22.6.1 (Dec 7, 2026)
+
+- Fix: Rename the no-use-important rule to no-important.
+- Fix: Enable no-important in the oxlint config shipped with the ESLint plugin and in the one written by @plumeria/init.
 
 ## 22.6.0 (Dec 6, 2026)
 
