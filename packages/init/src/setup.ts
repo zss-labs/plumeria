@@ -533,6 +533,7 @@ export const OXLINT_RECOMMENDED: Record<string, 'error' | 'warn'> = {
   '@plumeria/expand-border-shorthands': 'warn',
   '@plumeria/no-combinator': 'error',
   '@plumeria/no-destructure': 'error',
+  '@plumeria/no-important': 'error',
   '@plumeria/no-inline-object': 'error',
   '@plumeria/no-inner-call': 'error',
   '@plumeria/no-invalid-selector': 'error',
