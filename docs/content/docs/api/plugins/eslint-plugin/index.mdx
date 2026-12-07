@@ -48,6 +48,7 @@ A key resolves when it is a `const` holding a string, a member of a `const` obje
 | `expand-border-shorthands` | warn | a border shorthand that bundles a width, a style and a color; fixable |
 | `no-combinator` | error | `>`, `+`, `~` and the descendant combinator outside a functional pseudo-class |
 | `no-destructure` | error | destructuring the Plumeria API |
+| `no-important` | error | `!important` in a style value, which the compiler rejects |
 | `no-inline-object` | error | an inline object on the styling prop or in `css.use()` |
 | `no-inner-call` | error | an API call inside a function |
 | `no-invalid-selector` | error | a selector or nesting order the compiler cannot place |
@@ -58,7 +59,6 @@ A key resolves when it is a `const` holding a string, a member of a `const` obje
 | `no-unknown-css-properties` | error | a property CSS does not have |
 | `no-unused-keys` | warn | a key nothing in the same component file reads |
 | `no-unresolved-composition` | warn | a `css.use()` result combined with other class names |
-| `no-use-important` | error | `!important` in a style value, which the compiler rejects |
 | `sort-properties` | warn | properties out of the recommended order; fixable |
 | `format-properties` | warn | a style written on one line, or with empty lines between its properties; fixable |
 | `validate-values` | warn | a value the property does not accept |
