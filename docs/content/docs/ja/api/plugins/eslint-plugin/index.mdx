@@ -48,6 +48,7 @@ export const styles = css.create({
 | `expand-border-shorthands` | 警告 | 太さ、種類、色をまとめた枠線の一括指定。自動修正可 |
 | `no-combinator` | エラー | 関数形式の疑似クラスの外で使った `>`、`+`、`~`、子孫を表す空白 |
 | `no-destructure` | エラー | Plumeria API の分割代入 |
+| `no-important` | エラー | スタイルの値に書いた `!important`。コンパイラもエラーにします |
 | `no-inline-object` | エラー | スタイル用 prop や `css.use()` に直接書いたオブジェクト |
 | `no-inner-call` | エラー | 関数の中での API 呼び出し |
 | `no-invalid-selector` | エラー | コンパイラが扱えないセレクターや入れ子の順序 |
@@ -58,7 +59,6 @@ export const styles = css.create({
 | `no-unknown-css-properties` | エラー | CSS に存在しないプロパティ |
 | `no-unused-keys` | 警告 | 同じコンポーネントファイルのどこからも読まれていないキー |
 | `no-unresolved-composition` | 警告 | `css.use()` の結果と別のクラス名の連結 |
-| `no-use-important` | エラー | スタイルの値に書いた `!important`。コンパイラもエラーにします |
 | `sort-properties` | 警告 | 推奨順と異なるプロパティの並び。自動修正可 |
 | `format-properties` | 警告 | 一行にまとめたスタイル、またはプロパティ間の空行。自動修正可 |
 | `validate-values` | 警告 | プロパティが受け付けない値 |
