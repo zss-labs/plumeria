@@ -1,11 +1,11 @@
 import { RuleTester } from 'eslint';
-import { noUseImportant } from '../../src/rules/no-use-important';
+import { noImportant } from '../../src/rules/no-important';
 
 const ruleTester = new RuleTester();
 
-const error = { messageId: 'noUseImportant' };
+const error = { messageId: 'noImportant' };
 
-ruleTester.run('no-use-important', noUseImportant, {
+ruleTester.run('no-important', noImportant, {
   valid: [
     { code: "unknown({ color: 'red!important' })" },
     { code: "(function () {})({ color: 'red!important' })" },
