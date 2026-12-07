@@ -1,5 +1,11 @@
 # @plumeria/core
 
+## 22.6.1
+
+### Patch Changes
+
+- fb96adc: Bump version to 22.6.1
+
 ## 22.6.0
 
 ### Minor Changes

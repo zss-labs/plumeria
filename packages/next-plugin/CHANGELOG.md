@@ -1,5 +1,15 @@
 # @plumeria/next-plugin
 
+## 22.6.1
+
+### Patch Changes
+
+- fb96adc: Bump version to 22.6.1
+- Updated dependencies [fb96adc]
+- Updated dependencies [fb96adc]
+  - @plumeria/turbopack-loader@22.6.1
+  - @plumeria/eslint-plugin@22.6.1
+
 ## 22.6.0
 
 ### Minor Changes
