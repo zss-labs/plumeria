@@ -1,0 +1,16 @@
+---
+'@plumeria/codemod': minor
+'@plumeria/core': minor
+'@plumeria/headlessui': minor
+'@plumeria/init': minor
+'@plumeria/inspector': minor
+'@plumeria/migrate': minor
+'@plumeria/next-plugin': minor
+'@plumeria/react': minor
+'@plumeria/swc-jest': minor
+'@plumeria/turbopack-loader': minor
+'@plumeria/unplugin': minor
+'@plumeria/wind': minor
+---
+
+Bump version to 22.7.0
