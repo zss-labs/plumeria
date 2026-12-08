@@ -137,6 +137,7 @@ pub static DIRECT_LONGHANDS: &[(&str, &[&str])] = &[
             "border-right",
             "border-block",
             "border-inline",
+            "border-image",
         ],
     ),
     (
