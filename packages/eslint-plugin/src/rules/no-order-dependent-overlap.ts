@@ -24,6 +24,13 @@ import { styleObjectFromValue } from '../util/styleObject';
 import { staticValueResolver } from '../util/staticValue';
 import { scanTables } from '../util/scan';
 import { resolveStyleProp, stylePropSchema } from '../util/style-prop';
+import {
+  components,
+  keyName,
+  realPathOf,
+  unwrapDefault,
+} from '../util/components';
+import * as path from 'path';
 
 type ConditionalRange = NonNullable<ReturnType<typeof parseConditionalRange>>;
 
@@ -278,6 +285,7 @@ export const noOrderDependentOverlap: Rule.RuleModule = {
       style: StyleValue;
       guards: Guard[];
       choices: Choice[];
+      received?: boolean;
     };
 
     const apart = (left: Composed, right: Composed) =>
@@ -314,6 +322,60 @@ export const noOrderDependentOverlap: Rule.RuleModule = {
         ),
       );
 
+    const componentNames = new Map<unknown, string>();
+
+    const receivedProp = (
+      node: any,
+    ): { component: string; prop: string } | null => {
+      const root = node.type === 'MemberExpression' ? node.object : node;
+      const variable = findVariable(sourceCode.getScope(root), root.name);
+      const definition = variable?.defs[0];
+      if (definition?.type !== 'Parameter') return null;
+      const component = componentNames.get(definition.node);
+      if (component === undefined) return null;
+      const param = unwrapDefault((definition.node as any).params[0]);
+      if (node.type === 'MemberExpression') {
+        return !node.computed &&
+          node.property.type === 'Identifier' &&
+          param?.type === 'Identifier' &&
+          param.name === root.name
+          ? { component, prop: node.property.name }
+          : null;
+      }
+      if (param?.type !== 'ObjectPattern') return null;
+      for (const property of param.properties) {
+        if (property.type !== 'Property') continue;
+        const local = unwrapDefault(property.value as any);
+        if (local?.type !== 'Identifier' || local.name !== root.name) continue;
+        const prop = keyName(property.key as any);
+        return prop === null ? null : { component, prop };
+      }
+      return null;
+    };
+
+    const passedStyles = (node: any, guards: Guard[]): Composed[] => {
+      const received = receivedProp(node);
+      if (!received) return [];
+      const table = scanTables(context.cwd, styleProp).componentPropsTable;
+      const entries =
+        table[`${realPathOf(filename)}-${received.component}`]?.[
+          received.prop
+        ] ?? [];
+      return entries.flatMap((entry) =>
+        entry.styleObj !== null && typeof entry.styleObj === 'object'
+          ? [
+              {
+                label: `${received.prop} from ${path.relative(context.cwd, entry.filePath ?? '')}`,
+                style: entry.styleObj as StyleValue,
+                guards,
+                choices: [],
+                received: true,
+              },
+            ]
+          : [],
+      );
+    };
+
     const stylesOf = (node: any, guards: Guard[] = []): Composed[] => {
       if (node.type === 'LogicalExpression') {
         return node.operator === '&&'
@@ -326,7 +388,12 @@ export const noOrderDependentOverlap: Rule.RuleModule = {
           ...stylesOf(node.alternate, [...guards, guardOf(node.test, true)]),
         ];
       }
+      if (node.type === 'Identifier') return passedStyles(node, guards);
       if (node.type !== 'MemberExpression') return [];
+      if (node.object.type === 'Identifier') {
+        const passed = passedStyles(node, guards);
+        if (passed.length > 0) return passed;
+      }
 
       let root = node.object;
       let namespaceMember: string | undefined;
@@ -384,6 +451,7 @@ export const noOrderDependentOverlap: Rule.RuleModule = {
         for (let j = i + 1; j < composed.length; j++) {
           for (const left of composed[i]) {
             for (const right of composed[j]) {
+              if (left.received && right.received) continue;
               if (apart(left, right)) continue;
               const overlap = composedOverlap(
                 left.declarations,
@@ -406,6 +474,11 @@ export const noOrderDependentOverlap: Rule.RuleModule = {
     }
 
     return {
+      Program(program) {
+        for (const { name, fn } of components(program as any)) {
+          componentNames.set(fn, name);
+        }
+      },
       JSXAttribute(node: any) {
         if (node.name.type !== 'JSXIdentifier' || node.name.name !== styleProp)
           return;
