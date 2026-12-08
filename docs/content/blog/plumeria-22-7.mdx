@@ -1,6 +1,6 @@
 ---
 title: 'Plumeria 22.7'
-description: 'Overlap checks now follow styles through component props and css.use(). A border shorthand on its own no longer stops the build.'
+description: 'border no longer stops the build, and overlap checks now follow styles through prop drilling.'
 date: '2026-12-08'
 ---
 
@@ -11,11 +11,15 @@ import { GitHubUser } from 'component/GitHubUser'
   <GitHubUser username="Anionix" subtext="Plumeria Core" />
 </div>
 
-## Composition checked across components
+## `border` no longer stops the build
 
-Specificity ranks a shorthand against its longhands, but not one property under two names, such as `paddingTop` and `paddingBlockStart`, or two shorthands that cross, such as `borderTop` and `borderBlockWidth`. Those pairs are left to the order the bundler emits them. `no-order-dependent-overlap` reports them.
+`expand-border-shorthands` no longer expands `border`, and the build lint no longer runs the rule, so `border: '1px solid red'` builds as written. `border` contains every other border shorthand, so it never crosses one.
 
-It compared declarations in one style and styles composed in one `sx`. It now also compares styles composed in one `css.use()` call, and styles that cross a component through its props:
+The recommended config still warns on `borderTop`, `borderBlock` and the other border bundles, and `plumeria-lint --fix` expands them when the value can be split. A crossing that changes the result still stops the build through `no-order-dependent-overlap`.
+
+## `no-order-dependent-overlap` follows prop drilling
+
+The rule stopped at the component boundary. It now follows a style passed through `sx` into the component that composes it:
 
 ```tsx
 // Button.tsx
@@ -27,28 +31,22 @@ const styles = css.create({ top: { paddingTop: 4 } });
 export const Page = () => <Button sx={styles.top} />;
 ```
 
-`sx` in `Button` is compared with every style its callers pass, so `[styles.base, sx]` is reported. When a component composes two received props, the styles one call passes together are compared. Two styles the caller keeps apart are not: `active && styles.top` against `!active && styles.blockStart`, or `left[k]` against `right[k]` with one stable `k`.
+`paddingTop` and `paddingBlockStart` can target the same edge, depending on the writing mode, so which one wins depends on the order the bundler emits them. The rule now reports `[styles.base, sx]` in `Button`. Styles composed in one `css.use()` call are compared too.
 
-The rule reads the callers through `scanAll`, which takes a new `includePropStyles` argument. Only the lint passes it; the scan behind transforms and the stylesheet does not, and in the local benchmark scan, transform and compile stayed within 1.3% of 22.6.1.
+Only the lint follows props. In the local benchmark, scan, transform and compile stayed within 1.3% of 22.6.1.
 
-## A border shorthand on its own no longer stops the build
+## `borderImage` now takes precedence over `border`
 
-`expand-border-shorthands` expands `borderTop`, `borderBlock` and the other border bundles into their width, style and color, so that they never cross an axis shorthand. It ran in the build lint, so writing `border: '1px solid red'` stopped the build.
+The shorthand table now records that `border` resets `border-image`, so `borderImage` and its longhands take precedence over `border` regardless of order. Their class specificity changes.
 
-The build lint now turns it off. A crossing that would change the result still stops the build through `no-order-dependent-overlap`. The recommended config still warns on shorthands such as `borderTop` and `borderBlock`. When the value can be split, `plumeria-lint --fix` expands it. `border` itself is left as written: it contains every other border shorthand.
-
-`border` also resets `border-image`, which the shorthand table now records. `borderImage` and its longhands outrank `border` wherever they are written, so their class specificity changes.
-
-## const aliases in sx
-
-A `css.create` style stored in a `const` and passed to a component compiled to `className`, so the component never received it:
+## Styles stored in a `const` reach the component
 
 ```tsx
 const other = s.b;
 <Button sx={[s.a, other]} />;
 ```
 
-It now compiles to `sx`, like `s.b` written in place.
+`other` compiled to `className`, so `Button` never received it. It now passes through `sx`, like `s.b` written in place.
 
 ---
 
