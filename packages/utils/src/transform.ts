@@ -4471,6 +4471,14 @@ export const transformSource = async (
                   excludeSubtreeSpans(subNode);
                 }
               },
+              Identifier({ node: subNode }) {
+                const start = subNode.span.start - baseByteOffset;
+                if (replacements.some((r) => r.start === start)) return;
+                if (replaceWithKey(subNode)) {
+                  relayed = true;
+                  excludeSubtreeSpans(subNode);
+                }
+              },
             });
           }
         }
