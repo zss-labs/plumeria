@@ -79,9 +79,10 @@ describe('lint process configuration', () => {
     expect(lintConfig({})).toMatch(/eslint-plugin[\\/]oxlint\.json$/);
   });
 
-  it('skips property order and formatting during the build', () => {
+  it('skips property order, formatting and border expansion during the build', () => {
     expect(lintConfig({}, BUILD_CONFIG)).toBe(BUILD_CONFIG);
     expect(JSON.parse(fs.readFileSync(BUILD_CONFIG, 'utf8')).rules).toEqual({
+      '@plumeria/expand-border-shorthands': 'off',
       '@plumeria/sort-properties': 'off',
       '@plumeria/format-properties': 'off',
     });
