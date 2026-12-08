@@ -98,10 +98,13 @@ Accepts `{ styleProp }`; see [Configuring the styling prop](#configuring-the-sty
 ### expand-border-shorthands
 
 Expands a border shorthand that bundles a width, a style and a color —
-`border`, `borderBlock`, `borderInline`, and the eight edge forms — into the
-three declarations it stands for. Those bundles are the only properties left
-that cross an axis shorthand without either containing the other, so expanding
-them turns the last unrankable pairs into ordinary shorthand-to-longhand ones.
+`borderBlock`, `borderInline`, and the eight edge forms — into the three
+declarations it stands for. Those bundles cross an axis shorthand without
+either containing the other, so expanding them turns those unrankable pairs
+into ordinary shorthand-to-longhand ones. `border` contains every other border
+shorthand, so it ranks against all of them and is left as written. The build
+lint skips this rule; `no-order-dependent-overlap` still reports a crossing
+the bundles actually form.
 
 Fixable. A value it cannot split, such as `var(--edge)` or `inherit`, is
 reported without a fix: leaving it silent would let the expanded declarations
