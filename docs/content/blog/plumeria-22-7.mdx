@@ -1,0 +1,65 @@
+---
+title: 'Plumeria 22.7'
+description: 'Overlap checks now follow styles through component props and css.use(). A border shorthand on its own no longer stops the build.'
+date: '2026-12-08'
+---
+
+import { GitHubUser } from 'component/GitHubUser'
+
+<div style={{ display: 'flex', gap: 16, margin: '24px 0' }}>
+  <GitHubUser username="refirst11" subtext="Plumeria Core" />
+  <GitHubUser username="Anionix" subtext="Plumeria Core" />
+</div>
+
+## Composition checked across components
+
+Specificity ranks a shorthand against its longhands, but not one property under two names, such as `paddingTop` and `paddingBlockStart`, or two shorthands that cross, such as `borderTop` and `borderBlockWidth`. Those pairs are left to the order the bundler emits them. `no-order-dependent-overlap` reports them.
+
+It compared declarations in one style and styles composed in one `sx`. It now also compares styles composed in one `css.use()` call, and styles that cross a component through its props:
+
+```tsx
+// Button.tsx
+const styles = css.create({ base: { paddingBlockStart: 10 } });
+export const Button = ({ sx }) => <button sx={[styles.base, sx]} />;
+
+// Page.tsx
+const styles = css.create({ top: { paddingTop: 4 } });
+export const Page = () => <Button sx={styles.top} />;
+```
+
+`sx` in `Button` is compared with every style its callers pass, so `[styles.base, sx]` is reported. When a component composes two received props, the styles one call passes together are compared. Two styles the caller keeps apart are not: `active && styles.top` against `!active && styles.blockStart`, or `left[k]` against `right[k]` with one stable `k`.
+
+The rule reads the callers through `scanAll`, which takes a new `includePropStyles` argument. Only the lint passes it; the scan behind transforms and the stylesheet does not, and in the local benchmark scan, transform and compile stayed within 1.3% of 22.6.1.
+
+## A border shorthand on its own no longer stops the build
+
+`expand-border-shorthands` expands `borderTop`, `borderBlock` and the other border bundles into their width, style and color, so that they never cross an axis shorthand. It ran in the build lint, so writing `border: '1px solid red'` stopped the build.
+
+The build lint now turns it off. A crossing that would change the result still stops the build through `no-order-dependent-overlap`. The recommended config still warns on shorthands such as `borderTop` and `borderBlock`. When the value can be split, `plumeria-lint --fix` expands it. `border` itself is left as written: it contains every other border shorthand.
+
+`border` also resets `border-image`, which the shorthand table now records. `borderImage` and its longhands outrank `border` wherever they are written, so their class specificity changes.
+
+## const aliases in sx
+
+A `css.create` style stored in a `const` and passed to a component compiled to `className`, so the component never received it:
+
+```tsx
+const other = s.b;
+<Button sx={[s.a, other]} />;
+```
+
+It now compiles to `sx`, like `s.b` written in place.
+
+---
+
+## Release notes
+
+## 22.7.0 (Dec 8, 2026)
+
+- Feat: Compare styles composed in one css.use() call in no-order-dependent-overlap.
+- Feat: Compare styles a component receives through props with its own styles, and two received props passed by one call, in no-order-dependent-overlap.
+- Feat: Add includePropStyles to scanAll to return each prop entry's style, call site, guards and key choices.
+- Fix: Pass a const alias of a css.create style to a component through the styling prop instead of compiling it to className.
+- Fix: Treat border-image as a longhand of border.
+- Update: Turn off expand-border-shorthands in the build lint and leave border unexpanded.
+- Update: Bump zss-engine to 3.6.1.
