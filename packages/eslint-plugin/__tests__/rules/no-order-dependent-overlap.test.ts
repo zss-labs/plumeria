@@ -1280,6 +1280,60 @@ export const Second = () => <Pair b={styles.blockStart} />;
 `,
 );
 
+const together = receiver(
+  'Together',
+  `{}`,
+  `({ a, b }) => <div sx={[a, b]} />`,
+);
+compositionFile(
+  'TogetherPage',
+  `import * as css from '@plumeria/core';
+import { Together } from './Together';
+const styles = css.create({ top: { paddingTop: 4 }, blockStart: { paddingBlockStart: 10 } });
+export const Both = () => <Together a={styles.top} b={styles.blockStart} />;
+`,
+);
+
+const exclusive = receiver(
+  'Exclusive',
+  `{}`,
+  `({ a, b }) => <div sx={[a, b]} />`,
+);
+compositionFile(
+  'ExclusivePage',
+  `import * as css from '@plumeria/core';
+import { Exclusive } from './Exclusive';
+const styles = css.create({ top: { paddingTop: 4 }, blockStart: { paddingBlockStart: 10 } });
+export const Either = ({ active }) => (
+  <Exclusive a={active && styles.top} b={!active && styles.blockStart} />
+);
+export const Branches = ({ active }) => (
+  <Exclusive a={active ? styles.top : null} b={active ? null : styles.blockStart} />
+);
+export const InArray = ({ active }) => (
+  <Exclusive a={[active && styles.top]} b={!active && styles.blockStart} />
+);
+const cache = {};
+export const Indexed = ({ active }) => {
+  cache[active ? 'on' : 'off'] = 1;
+  return <Exclusive a={active && styles.top} b={!active && styles.blockStart} />;
+};
+`,
+);
+
+const mutable = receiver('Mutable', `{}`, `({ a, b }) => <div sx={[a, b]} />`);
+compositionFile(
+  'MutablePage',
+  `import * as css from '@plumeria/core';
+import { Mutable } from './Mutable';
+const styles = css.create({ top: { paddingTop: 4 }, blockStart: { paddingBlockStart: 10 } });
+let active = true;
+export const Reset = () => (
+  <Mutable a={active && styles.top} reset={(active = false)} b={!active && styles.blockStart} />
+);
+`,
+);
+
 composedTester.run(
   'no-order-dependent-overlap received styles',
   noOrderDependentOverlap,
@@ -1288,6 +1342,7 @@ composedTester.run(
       sameName,
       uncalled,
       pair,
+      exclusive,
       compositionFile(
         'UnresolvedReceiver',
         `
@@ -1304,6 +1359,8 @@ composedTester.run(
     invalid: [
       { ...destructured, errors: [{ messageId: 'composedProperty' }] },
       { ...member, errors: [{ messageId: 'composedProperty' }] },
+      { ...together, errors: [{ messageId: 'composedProperty' }] },
+      { ...mutable, errors: [{ messageId: 'composedProperty' }] },
     ],
   },
 );
