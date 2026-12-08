@@ -26,7 +26,9 @@ use crate::syntax::module::{
     Aliases, CORE, SpecKind, add_core_aliases, core_aliases, import_specs, plumeria_method,
 };
 use crate::syntax::parse::parse_object_text;
-use crate::syntax::visit::{expression_has_identifier, jsx_openings};
+use crate::syntax::visit::{
+    any_identifier_reference, const_aliases, expression_has_identifier, jsx_openings,
+};
 
 type Map<V> = FxHashMap<String, V>;
 
@@ -627,9 +629,35 @@ struct JsxContext<'p, 'b, 'a> {
     theme_objects: &'p Map<Value>,
     static_objects: &'p Map<Value>,
     style_prop: &'p str,
+    program: &'b Program<'a>,
+    const_aliases:
+        std::cell::OnceCell<FxHashMap<&'b str, (&'b BindingIdentifier<'a>, &'b Expression<'a>)>>,
+    scoping: std::cell::OnceCell<oxc_semantic::Scoping>,
 }
 
 impl<'p, 'b, 'a> JsxContext<'p, 'b, 'a> {
+    fn style_alias(&self, ident: &IdentifierReference) -> Option<E<'b, 'a>> {
+        let (id, init) = *self
+            .const_aliases
+            .get_or_init(|| const_aliases(self.program))
+            .get(ident.name.as_str())?;
+        let init = unwrap(E::new(init));
+        let object = init.object().and_then(|object| object.ident_name())?;
+        if !init.is_member() || !self.is_style_name(object) {
+            return None;
+        }
+        let scoping = self.scoping.get_or_init(|| {
+            oxc_semantic::SemanticBuilder::new()
+                .build(self.program)
+                .semantic
+                .into_scoping()
+        });
+        let symbol = scoping
+            .get_reference(ident.reference_id.get()?)
+            .symbol_id()?;
+        (id.symbol_id.get() == Some(symbol)).then_some(init)
+    }
+
     fn create_hash_of(&self, name: &str) -> Option<String> {
         self.local
             .create_hash
@@ -865,6 +893,10 @@ impl<'p, 'b, 'a> JsxContext<'p, 'b, 'a> {
                     _ => Ok(None),
                 }
             }
+            K::Ident(ident) => match self.style_alias(ident) {
+                Some(init) => self.resolve_call_style_prop(init),
+                None => Ok(None),
+            },
             _ => Ok(None),
         }
     }
@@ -946,6 +978,7 @@ impl<'p, 'b, 'a> JsxContext<'p, 'b, 'a> {
 
     fn contains_style_reference(&self, expr: &Expression) -> bool {
         expression_has_identifier(expr, &|name| self.is_style_name(name))
+            || any_identifier_reference(expr, &|ident| self.style_alias(ident).is_some())
     }
 
     fn prop_alternatives(&self, expr: E<'b, 'a>) -> EvalResult<Option<Vec<PropAlternative>>> {
@@ -1371,6 +1404,9 @@ pub fn jsx_phase<'b, 'a>(
             theme_objects: &tables.theme_obj,
             static_objects: &tables.static_obj,
             style_prop: &style_prop,
+            program,
+            const_aliases: std::cell::OnceCell::new(),
+            scoping: std::cell::OnceCell::new(),
         };
         for opening in jsx_openings(program) {
             let Some(comp_key) = project.resolve_component_key(&opening.name, file, &local_imports)
