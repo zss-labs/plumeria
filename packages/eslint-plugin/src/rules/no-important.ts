@@ -6,6 +6,7 @@ import type { Rule } from 'eslint';
 import type { Node, ObjectExpression } from 'estree';
 import { importedFromCore, variableOf } from '../util/coreImport';
 import { staticValueResolver } from '../util/staticValue';
+import { resolveStyleProp } from '../util/style-prop';
 import { styleObjectFromValue } from '../util/styleObject';
 
 const isSpace = (c: number): boolean =>
@@ -93,13 +94,15 @@ export const noImportant: Rule.RuleModule = {
       description: 'Disallow !important in Plumeria style values.',
     },
     messages: {
-      noImportant: '!important is not supported in Plumeria. Remove it.',
+      noImportant:
+        '!important is not supported in Plumeria. Remove it. To override a style, compose the overriding one to its right in {{ styleProp }} or css.use(): the right-most style wins.',
     },
     schema: [],
   },
 
   create(context) {
     const staticValue = staticValueResolver(context);
+    const styleProp = resolveStyleProp(context);
 
     const check = (node: ObjectExpression) => {
       for (const prop of node.properties) {
@@ -114,7 +117,11 @@ export const noImportant: Rule.RuleModule = {
         }
         const value = staticValue(prop.value);
         if (typeof value === 'string' && hasImportant(value)) {
-          context.report({ node: prop.value, messageId: 'noImportant' });
+          context.report({
+            node: prop.value,
+            messageId: 'noImportant',
+            data: { styleProp },
+          });
         }
       }
     };
