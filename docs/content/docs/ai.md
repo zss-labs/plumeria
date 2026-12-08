@@ -863,19 +863,11 @@ module.exports = {
 
 - **CSS property value validation** — invalid values are caught at lint time.
 - **Unused style detection** — unused styles are flagged automatically.
-- **Property order and formatting** — `sort-properties` and `format-properties` set one canonical order and one property per line. The build lint skips these two rules only, so property order and line layout need no care while writing; `plumeria-lint --fix` settles them before committing. Every other warning, `no-order-dependent-overlap` included, still stops the build.
+- **Property order and formatting** — `sort-properties` and `format-properties` set one canonical order and one property per line. The build lint skips these two rules and `expand-border-shorthands` only, so property order, line layout and border expansion need no care while writing; `plumeria-lint --fix` settles them before committing. Every other warning, `no-order-dependent-overlap` included, still stops the build.
 
 Follow the plugin's rules as documented in its `README.md`.
 
-**Border shorthands.** Never write `border`, `borderBlock`, `borderInline`, `borderTop`, `borderRight`, `borderBottom`, `borderLeft`, `borderBlockStart`, `borderBlockEnd`, `borderInlineStart` or `borderInlineEnd`. A border shorthand always sets a width, a style and a color at once, even when the value names only one of them, and `expand-border-shorthands` rejects it. Write the three declarations it stands for instead — `borderColor`, `borderStyle`, `borderWidth`, or the per-side forms such as `borderTopColor`, `borderTopStyle`, `borderTopWidth`. For example, `border: 'none'` becomes:
-
-```ts
-borderColor: 'currentColor',
-borderStyle: 'none',
-borderWidth: 'medium',
-```
-
-The per-side forms expand into their own three longhands, and the axis forms (`borderBlock`, `borderInline`) expand the same way into `borderBlockColor`, `borderBlockStyle`, `borderBlockWidth` and their `borderInline` counterparts. For example, `borderTop: '1px solid #d1d5db'` becomes:
+**Border shorthands.** Never write `borderBlock`, `borderInline`, `borderTop`, `borderRight`, `borderBottom`, `borderLeft`, `borderBlockStart`, `borderBlockEnd`, `borderInlineStart` or `borderInlineEnd`. A border shorthand always sets a width, a style and a color at once, even when the value names only one of them, and `expand-border-shorthands` rejects it. Write the three declarations it stands for instead — the per-side forms such as `borderTopColor`, `borderTopStyle`, `borderTopWidth`, and for the axis forms `borderBlockColor`, `borderBlockStyle`, `borderBlockWidth` and their `borderInline` counterparts. `border` itself is fine: it contains every other border shorthand. For example, `borderTop: '1px solid #d1d5db'` becomes:
 
 ```ts
 borderTopColor: '#d1d5db',
