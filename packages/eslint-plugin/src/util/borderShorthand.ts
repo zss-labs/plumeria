@@ -1,5 +1,4 @@
 export const BORDER_BUNDLES = [
-  'border',
   'border-block',
   'border-inline',
   'border-top',
