@@ -3123,6 +3123,50 @@ function runScan(scanCwd: string, styleProp: string): Tables {
         return { style: resolved.style, hasVars };
       };
 
+      let constAliases: Map<
+        string,
+        { context: number; init: Expression }
+      > | null = null;
+      const styleAlias = (ident: Identifier): Expression | null => {
+        if (!constAliases) {
+          constAliases = new Map();
+          for (const item of ast.body) {
+            const declaration =
+              item.type === 'ExportDeclaration' ? item.declaration : item;
+            if (
+              declaration.type !== 'VariableDeclaration' ||
+              declaration.kind !== 'const'
+            )
+              continue;
+            for (const declarator of declaration.declarations) {
+              if (declarator.id.type === 'Identifier' && declarator.init)
+                constAliases.set(declarator.id.value, {
+                  context: (declarator.id as Identifier & { ctxt: number })
+                    .ctxt,
+                  init: declarator.init,
+                });
+            }
+          }
+        }
+        const alias = constAliases.get(ident.value);
+        if (
+          !alias ||
+          alias.context !== (ident as Identifier & { ctxt: number }).ctxt
+        )
+          return null;
+        const target = unwrapExpression(alias.init);
+        if (
+          target.type !== 'MemberExpression' ||
+          target.object.type !== 'Identifier'
+        )
+          return null;
+        const object = target.object.value;
+        return localCreateHashTable[object] ||
+          localTables.createHashTable[`${filePath}-${object}`]
+          ? target
+          : null;
+      };
+
       const resolveCallStylePropInScan = (
         expr: Expression,
       ): {
@@ -3131,6 +3175,10 @@ function runScan(scanCwd: string, styleProp: string): Tables {
         hasVars?: boolean;
       } | null => {
         expr = unwrapExpression(expr);
+        if (expr.type === 'Identifier') {
+          const alias = styleAlias(expr);
+          return alias ? resolveCallStylePropInScan(alias) : null;
+        }
         if (expr.type === 'ArrayExpression') {
           let mergedStyle: CSSObject = {};
           const classList: string[] = [];
@@ -3282,7 +3330,8 @@ function runScan(scanCwd: string, styleProp: string): Tables {
           Identifier({ node }) {
             if (
               localCreateHashTable[node.value] ||
-              localTables.createHashTable[`${filePath}-${node.value}`]
+              localTables.createHashTable[`${filePath}-${node.value}`] ||
+              styleAlias(node)
             )
               found = true;
           },
