@@ -197,9 +197,9 @@ export const noOrderDependentOverlap: Rule.RuleModule = {
       state:
         "'{{ first }}' and '{{ second }}' can match at the same time and both set '{{ property }}', but neither outranks the other, so the result depends on the order they are written. Declare '{{ compound }}' if the intersection has a value of its own, or split them into separate styles and compose them in the order that should win.",
       composedProperty:
-        "'{{ first }}' in '{{ left }}' and '{{ second }}' in '{{ right }}' overlap, but neither property outranks the other. Composed here, the order the bundler emits them decides, not the order of this array.",
+        "'{{ first }}' in '{{ left }}' and '{{ second }}' in '{{ right }}' overlap, but neither property outranks the other. Composed here, the order the bundler emits them decides, not the order they are written here.",
       composedCondition:
-        "'{{ first }}' in '{{ left }}' and '{{ second }}' in '{{ right }}' can match at the same time, and neither contains the other. Composed here, the order the bundler emits them decides which one sets '{{ property }}' where both match, not the order of this array.",
+        "'{{ first }}' in '{{ left }}' and '{{ second }}' in '{{ right }}' can match at the same time, and neither contains the other. Composed here, the order the bundler emits them decides which one sets '{{ property }}' where both match, not the order they are written here.",
       keep: "Keep '{{ keep }}'",
       swap: "Write '{{ narrow }}' after '{{ broad }}'",
     },
@@ -510,6 +510,28 @@ export const noOrderDependentOverlap: Rule.RuleModule = {
         }
       },
       CallExpression(node) {
+        const callee = node.callee;
+        const imported = (identifier: any) =>
+          findVariable(sourceCode.getScope(identifier), identifier.name)
+            ?.defs[0]?.type === 'ImportBinding';
+        const isUse =
+          callee.type === 'MemberExpression'
+            ? callee.object.type === 'Identifier' &&
+              plumeriaAliases[callee.object.name] === 'NAMESPACE' &&
+              imported(callee.object) &&
+              !callee.computed &&
+              callee.property.type === 'Identifier' &&
+              callee.property.name === 'use'
+            : callee.type === 'Identifier' &&
+              plumeriaAliases[callee.name] === 'use' &&
+              imported(callee);
+        if (isUse) {
+          const elements = node.arguments.filter(
+            (argument) => argument.type !== 'SpreadElement',
+          );
+          if (elements.length >= 2) checkComposition(elements);
+          return;
+        }
         let isCssProperties = false;
         let isPositionTry = false;
         if (node.callee.type === 'MemberExpression') {
