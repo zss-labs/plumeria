@@ -3439,7 +3439,9 @@ fn collect_relay_candidates<'b, 'a>(e: E<'b, 'a>, out: &mut Vec<E<'b, 'a>>) {
                     | Expression::PrivateFieldExpression(_)
                     | Expression::ArrayExpression(_)
                     | Expression::CallExpression(_)
-            ) {
+            ) || matches!(it, Expression::Identifier(_))
+                && !self.out.iter().any(|seen| seen.start() == it.span().start)
+            {
                 self.out.push(E::new(super::context::extend(it)));
             }
             walk::walk_expression(self, it);
