@@ -327,12 +327,14 @@ when two received props are composed, the styles one call passes together are
 checked.
 </Callout>
 
-### Removing the first two entirely
+### Avoiding border crossings and property aliases
 
-Two rules take the room away instead of reporting it.
 `expand-border-shorthands` splits a border shorthand such as `borderTop` or
 `borderBlock` into its width, style and color, which turns a crossing pair into
-a shorthand and a longhand; `border` itself stays as written. It is in
+a shorthand and a longhand; `border` itself stays as written. When
+`cornerTopShape` and `cornerRightShape` overlap, neither declaration tells the
+linter which shape should win. `no-order-dependent-overlap` reports the conflict,
+and you choose the shape for the top-right corner. The expansion rule is in
 `recommended` as a warning. The build turns it off; when
 `no-order-dependent-overlap` reports a conflict, the build fails. Writing one
 spelling of a property and not the other
