@@ -167,10 +167,12 @@ places the narrower one last whatever the source says, so the declarations read
 the wrong way round. The swap is offered as a suggestion rather than a fix.
 
 Styles composed in one styling prop, such as `sx={[shared.edge, styles.box]}`,
-are compared with each other too, including styles imported from another
-module. Two names of one property, two shorthands that cross, and two
-conditions that cross are reported at the array: split across styles, the order
-the bundler emits them decides, not the order of the array. The styles are read
+or in one `css.use()` call are compared with each other too, including styles
+imported from another module. A style a component receives through a prop, as
+in `sx={[styles.base, sx]}`, is compared with every style its callers pass. Two
+names of one property, two shorthands that cross, and two conditions that cross
+are reported at the array or the call: split across styles, the order the
+bundler emits them decides, not the order they are written. The styles are read
 from the files on disk, so an unsaved edit is checked once it is saved.
 
 Accepts `{ styleProp }`; see [Configuring the styling prop](#configuring-the-styling-prop).
