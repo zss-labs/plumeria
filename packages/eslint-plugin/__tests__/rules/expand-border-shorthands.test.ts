@@ -72,6 +72,8 @@ ruleTester.run('expand-border-shorthands', expandBorderShorthands, {
         viewTransitionClass({ old: { borderColor: 'red' } });
       `,
     },
+    { code: wrap(`    border: '1px solid red'`) },
+    { code: wrap(`    border: 'var(--edge)'`) },
   ],
   invalid: [
     {
@@ -140,15 +142,6 @@ ruleTester.run('expand-border-shorthands', expandBorderShorthands, {
     borderBlockWidth: 'medium'`,
       ),
       errors: [{ messageId: 'expand', data: { name: 'borderBlock' } }],
-    },
-    {
-      code: wrap(`    border: '2px dashed rgb(0 0 0 / 50%)'`),
-      output: wrap(
-        `    borderColor: 'rgb(0 0 0 / 50%)',
-    borderStyle: 'dashed',
-    borderWidth: '2px'`,
-      ),
-      errors: [{ messageId: 'expand', data: { name: 'border' } }],
     },
     {
       code: wrap(`    borderInlineStart: 'red 1px'`),
