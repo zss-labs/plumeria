@@ -1,6 +1,7 @@
 {
   "extends": ["./oxlint.json"],
   "rules": {
+    "@plumeria/expand-border-shorthands": "off",
     "@plumeria/sort-properties": "off",
     "@plumeria/format-properties": "off"
   }
