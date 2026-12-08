@@ -35,7 +35,7 @@ export default [
 ];
 ```
 
-優先順位を決められないプロパティの組は86組です。うち30組は枠線の一括指定を含む交差、56組は同じプロパティの別名です。推奨設定の `expand-border-shorthands` で30組をなくし、名前をそろえる任意ルールで残りをなくせます。
+詳細度で優先順位を決められない組は、一つのスタイルか一つの合成の中で出会えば、どれも `no-order-dependent-overlap` が報告します。
 
 ## expand-border-shorthands [#expand-border-shorthands]
 
