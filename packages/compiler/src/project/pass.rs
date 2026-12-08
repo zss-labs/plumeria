@@ -599,6 +599,22 @@ struct Resolved {
     has_vars: bool,
 }
 
+struct CallSite {
+    start: u32,
+    guards: Vec<(u32, u32, bool)>,
+}
+
+impl CallSite {
+    fn guarded(&self, test: E<'_, '_>, truthy: bool) -> CallSite {
+        let mut guards = self.guards.clone();
+        guards.push((test.span().start, test.span().end, truthy));
+        CallSite {
+            start: self.start,
+            guards,
+        }
+    }
+}
+
 struct JsxContext<'p, 'b, 'a> {
     file: &'p str,
     aliases: Aliases,
@@ -1076,18 +1092,44 @@ impl<'p, 'b, 'a> JsxContext<'p, 'b, 'a> {
         node: E<'b, 'a>,
         prop_name: &str,
         comp_key: &str,
+        site: &CallSite,
         table: &mut PropsTable,
     ) -> EvalResult<()> {
         match node.kind() {
             K::Conditional(cond) => {
-                self.register_styles(E::new(&cond.consequent), prop_name, comp_key, table)?;
-                return self.register_styles(E::new(&cond.alternate), prop_name, comp_key, table);
+                let test = E::new(&cond.test);
+                self.register_styles(
+                    E::new(&cond.consequent),
+                    prop_name,
+                    comp_key,
+                    &site.guarded(test, true),
+                    table,
+                )?;
+                return self.register_styles(
+                    E::new(&cond.alternate),
+                    prop_name,
+                    comp_key,
+                    &site.guarded(test, false),
+                    table,
+                );
             }
-            K::Binary(_, op, right) if op.is_and() => {
-                return self.register_styles(right, prop_name, comp_key, table);
+            K::Binary(left, op, right) if op.is_and() => {
+                return self.register_styles(
+                    right,
+                    prop_name,
+                    comp_key,
+                    &site.guarded(left, true),
+                    table,
+                );
             }
             K::Paren(paren) => {
-                return self.register_styles(E::new(&paren.expression), prop_name, comp_key, table);
+                return self.register_styles(
+                    E::new(&paren.expression),
+                    prop_name,
+                    comp_key,
+                    site,
+                    table,
+                );
             }
             K::Array(array) => {
                 let expr = node.expr().unwrap();
@@ -1124,6 +1166,8 @@ impl<'p, 'b, 'a> JsxContext<'p, 'b, 'a> {
                         key: hash_str(&class_string),
                         style: alternative.style,
                         span_start: node.start(),
+                        site: site.start,
+                        guards: site.guards.clone(),
                         file: self.file.to_string(),
                         has_vars,
                         conditions: Some(alternative.conditions),
@@ -1160,6 +1204,8 @@ impl<'p, 'b, 'a> JsxContext<'p, 'b, 'a> {
                             key: hash_str(&class_string),
                             style: alternative.style,
                             span_start: node.start(),
+                            site: site.start,
+                            guards: site.guards.clone(),
                             file: self.file.to_string(),
                             has_vars: false,
                             conditions: Some(alternative.conditions),
@@ -1181,6 +1227,8 @@ impl<'p, 'b, 'a> JsxContext<'p, 'b, 'a> {
                 key: hash_str(&resolved.class_string),
                 style: resolved.style,
                 span_start: node.start(),
+                site: site.start,
+                guards: site.guards.clone(),
                 file: self.file.to_string(),
                 has_vars: resolved.has_vars,
                 conditions: None,
@@ -1347,6 +1395,10 @@ pub fn jsx_phase<'b, 'a>(
                     E::new(expr),
                     name.name.as_str(),
                     &comp_key,
+                    &CallSite {
+                        start: opening.span.start,
+                        guards: Vec::new(),
+                    },
                     &mut local_props,
                 )?;
             }
