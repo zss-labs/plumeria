@@ -285,7 +285,7 @@ export const noOrderDependentOverlap: Rule.RuleModule = {
       style: StyleValue;
       guards: Guard[];
       choices: Choice[];
-      received?: boolean;
+      site?: string;
     };
 
     const apart = (left: Composed, right: Composed) =>
@@ -361,19 +361,26 @@ export const noOrderDependentOverlap: Rule.RuleModule = {
         table[`${realPathOf(filename)}-${received.component}`]?.[
           received.prop
         ] ?? [];
-      return entries.flatMap((entry) =>
-        entry.styleObj !== null && typeof entry.styleObj === 'object'
-          ? [
-              {
-                label: `${received.prop} from ${path.relative(context.cwd, entry.filePath ?? '')}`,
-                style: entry.styleObj as StyleValue,
-                guards,
-                choices: [],
-                received: true,
-              },
-            ]
-          : [],
-      );
+      return entries.flatMap((entry) => {
+        if (entry.styleObj === null || typeof entry.styleObj !== 'object')
+          return [];
+        const site = `${entry.filePath}:${entry.site}`;
+        return [
+          {
+            label: `${received.prop} from ${path.relative(context.cwd, entry.filePath ?? '')}`,
+            style: entry.styleObj as StyleValue,
+            guards: [
+              ...guards,
+              ...(entry.guards ?? []).map((guard) => ({
+                test: `${site}:${guard.name}`,
+                negated: guard.negated,
+              })),
+            ],
+            choices: [],
+            site,
+          },
+        ];
+      });
     };
 
     const stylesOf = (node: any, guards: Guard[] = []): Composed[] => {
@@ -451,7 +458,7 @@ export const noOrderDependentOverlap: Rule.RuleModule = {
         for (let j = i + 1; j < composed.length; j++) {
           for (const left of composed[i]) {
             for (const right of composed[j]) {
-              if (left.received && right.received) continue;
+              if (left.site && right.site && left.site !== right.site) continue;
               if (apart(left, right)) continue;
               const overlap = composedOverlap(
                 left.declarations,
