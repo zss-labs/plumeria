@@ -13,7 +13,7 @@ import { GitHubUser } from 'component/GitHubUser'
 
 ## `border` no longer stops the build
 
-`expand-border-shorthands` no longer expands `border`, and the build lint no longer runs the rule, so `border: '1px solid red'` builds as written. `border` contains every other border shorthand, so it never crosses one.
+`expand-border-shorthands` no longer expands `border`, and the build lint no longer runs the rule, so `border: '1px solid red'` builds as written.
 
 The recommended config still warns on `borderTop`, `borderBlock` and the other border bundles, and `plumeria-lint --fix` expands them when the value can be split. A crossing that changes the result still stops the build through `no-order-dependent-overlap`.
 
@@ -37,7 +37,7 @@ Only the lint follows props. In the local benchmark, scan, transform and compile
 
 ## `borderImage` now takes precedence over `border`
 
-The shorthand table now records that `border` resets `border-image`, so `borderImage` and its longhands take precedence over `border` regardless of order. Their class specificity changes.
+The shorthand table now records that `border` resets `border-image`, so `borderImage` and its longhands take precedence over `border` regardless of order. If you wrote `border` after `borderImage` to clear the image, `borderImage` now wins.
 
 ## Styles stored in a `const` reach the component
 
@@ -46,7 +46,7 @@ const other = s.b;
 <Button sx={[s.a, other]} />;
 ```
 
-`other` compiled to `className`, so `Button` never received it. It now passes through `sx`, like `s.b` written in place.
+Before 22.7, `other` compiled to `className`, so `Button` never received it. It now passes through `sx`, like `s.b` written in place.
 
 ---
 
