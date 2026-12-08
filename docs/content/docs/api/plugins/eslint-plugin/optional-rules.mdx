@@ -52,13 +52,10 @@ export default [
 ];
 ```
 
-Eighty-six pairs exist that nothing ranks: 30 are crossings, every one
-containing a border bundle, and 56 are the same property under two names.
-`expand-border-shorthands`, in `recommended`, removes the 30, and a spelling
-rule — either direction — removes the 56 (the twelve axis pairs with
-`{ sizes: true }`), so adding one leaves zero. Both are fixable or offer a
-rename, so adopting them on an existing codebase is mostly a matter of running
-the fixer once and reading the leftovers.
+Every pair that specificity cannot rank is reported by
+`no-order-dependent-overlap` when it meets in one style or one composition. A spelling rule is fixable or
+offers a rename, so adopting one on an existing codebase is mostly a matter of
+running the fixer once and reading the leftovers.
 
 ## expand-border-shorthands
 
