@@ -62,10 +62,11 @@ the fixer once and reading the leftovers.
 
 ## expand-border-shorthands
 
-`border`, `borderBlock`, `borderInline` and the eight edge forms each set a
-width, a style and a color at once. Every pair that specificity cannot rank
-contains one of those eleven, so writing out the three declarations they stand
-for is what removes the shape.
+`borderBlock`, `borderInline` and the eight edge forms each set a width, a
+style and a color at once. Every crossing among the border shorthands contains
+one of those ten, so writing out the three declarations they stand for is what
+removes the shape. `border` contains every other border shorthand, so it is
+left as written.
 
 ```js
 borderTop: '1px solid red'
