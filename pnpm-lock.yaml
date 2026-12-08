@@ -364,8 +364,8 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.15.0(jiti@2.7.0)(supports-color@8.1.1))
       '@plumeria/compiler-wasm32-wasi':
-        specifier: ^22.2.2
-        version: 22.2.2(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
+        specifier: ^22.7.0
+        version: 22.7.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
       '@plumeria/core':
         specifier: workspace:^
         version: link:../packages/core
@@ -4077,8 +4077,8 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  '@plumeria/compiler-wasm32-wasi@22.2.2':
-    resolution: {integrity: sha512-zcHU5riy0N+0WfazuUzqM2wxSE5bxi7XySrHHGvMgBvoGRjhdAgZlQu48R6jVwb2qfFd6MfbOsfw9vA0H8QGgA==}
+  '@plumeria/compiler-wasm32-wasi@22.7.0':
+    resolution: {integrity: sha512-wf1+tIuPxZKM2U5EUtZzMhLCy/cg3EWx0IMU4MjtZo483oQS+5bchXC1inMDj9e20DBto/jICGgxI7DYdOyBBA==}
     engines: {node: '>=14.0.0'}
     cpu: [wasm32]
 
@@ -6713,6 +6713,11 @@ packages:
 
   '@volar/typescript@2.4.28':
     resolution: {integrity: sha512-Ja6yvWrbis2QtN4ClAKreeUZPVYMARDYZl9LMEv1iQ1QdepB6wn0jTRxA9MftYmYa4DQ4k/DaSZpFPUfxl8giw==}
+    peerDependencies:
+      typescript: '*'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
 
   '@vue/compiler-core@3.5.35':
     resolution: {integrity: sha512-BUmHaR1J+O+CKZ9uJucdVTEr1LHsdyvv7vG3eNRhK3CczEHeMd/LtsHAuD7PbrxvI2envCY2v7HI1vC1aBRzKw==}
@@ -6881,7 +6886,6 @@ packages:
 
   ansi-html-community@0.0.8:
     resolution: {integrity: sha512-1APHAyr3+PCamwNw3bXCPp4HFLONZt/yIH0sZp0/469KWNTEy+qN5jQ3GVX6DMZ1UXAi34yVwtTeaG/HpBuuzw==}
-    engines: {'0': node >= 0.8.0}
     hasBin: true
 
   ansi-regex@5.0.1:
@@ -14855,7 +14859,7 @@ snapshots:
     dependencies:
       playwright: 1.60.0
 
-  '@plumeria/compiler-wasm32-wasi@22.2.2(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)':
+  '@plumeria/compiler-wasm32-wasi@22.7.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)':
     dependencies:
       '@napi-rs/wasm-runtime': 1.2.4(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
     transitivePeerDependencies:
@@ -17223,11 +17227,13 @@ snapshots:
 
   '@volar/source-map@2.4.28': {}
 
-  '@volar/typescript@2.4.28':
+  '@volar/typescript@2.4.28(typescript@6.0.3)':
     dependencies:
       '@volar/language-core': 2.4.28
       path-browserify: 1.0.1
       vscode-uri: 3.1.0
+    optionalDependencies:
+      typescript: 6.0.3
 
   '@vue/compiler-core@3.5.35':
     dependencies:
@@ -17825,7 +17831,7 @@ snapshots:
     dependencies:
       ansi-align: 3.0.1
       camelcase: 7.0.1
-      chalk: 5.6.2
+      chalk: 5.0.1
       cli-boxes: 3.0.0
       string-width: 5.1.2
       type-fest: 2.19.0
@@ -23793,7 +23799,7 @@ snapshots:
 
   vue-tsc@3.3.3(typescript@6.0.3):
     dependencies:
-      '@volar/typescript': 2.4.28
+      '@volar/typescript': 2.4.28(typescript@6.0.3)
       '@vue/language-core': 3.3.3
       typescript: 6.0.3
 
