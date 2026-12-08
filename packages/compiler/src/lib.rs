@@ -228,6 +228,8 @@ pub fn optimizer(css_code: String) -> Result<String> {
 #[napi(object)]
 pub struct PropEntry {
     pub key: String,
+    pub style_obj: Option<serde_json::Value>,
+    pub file_path: Option<String>,
 }
 
 #[napi(object)]
@@ -239,7 +241,12 @@ pub struct ScanSummary {
 }
 
 #[napi(js_name = "scanAll")]
-pub fn scan_all(cwd: Option<String>, style_prop: Option<String>) -> Result<ScanSummary> {
+pub fn scan_all(
+    cwd: Option<String>,
+    style_prop: Option<String>,
+    include_prop_styles: Option<bool>,
+) -> Result<ScanSummary> {
+    let include_prop_styles = include_prop_styles.unwrap_or(false);
     let cwd = current_dir(cwd)?;
     let style_prop = style_prop.as_deref().unwrap_or(DEFAULT_STYLE_PROP);
     styled::set_style_prop(style_prop);
@@ -273,6 +280,9 @@ pub fn scan_all(cwd: Option<String>, style_prop: Option<String>) -> Result<ScanS
                                 .iter()
                                 .map(|entry| PropEntry {
                                     key: entry.key.clone(),
+                                    style_obj: include_prop_styles
+                                        .then(|| object_to_json(&entry.style)),
+                                    file_path: include_prop_styles.then(|| entry.file.clone()),
                                 })
                                 .collect(),
                         )
@@ -378,13 +388,17 @@ fn to_json(value: &js::Value) -> serde_json::Value {
             .unwrap_or(serde_json::Value::Null),
         js::Value::Bool(flag) => serde_json::Value::Bool(*flag),
         js::Value::Null => serde_json::Value::Null,
-        js::Value::Obj(object) => serde_json::Value::Object(
-            object
-                .iter()
-                .map(|(key, value)| (key.to_string(), to_json(value)))
-                .collect(),
-        ),
+        js::Value::Obj(object) => object_to_json(object),
     }
+}
+
+fn object_to_json(object: &js::Object) -> serde_json::Value {
+    serde_json::Value::Object(
+        object
+            .iter()
+            .map(|(key, value)| (key.to_string(), to_json(value)))
+            .collect(),
+    )
 }
 
 #[napi(js_name = "styledComponents")]
