@@ -1,5 +1,11 @@
 # @plumeria/compiler
 
+## 22.7.1
+
+### Patch Changes
+
+- d79fcfa: Bump version to 22.7.1
+
 ## 22.7.0
 
 ### Minor Changes

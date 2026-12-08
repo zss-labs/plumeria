@@ -1,3 +1,11 @@
+## 22.7.1
+
+### Patch Changes
+
+- d79fcfa: - Fix: Tell how to resolve composed overlaps in no-order-dependent-overlap.
+- Updated dependencies [d79fcfa]
+  - @plumeria/compiler@22.7.1
+
 ## 22.7.0
 
 ### Minor Changes

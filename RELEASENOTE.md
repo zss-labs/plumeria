@@ -1,5 +1,9 @@
 # Release Notes
 
+## 22.7.1 (Dec 8, 2026)
+
+- Fix: Tell how to resolve composed overlaps in no-order-dependent-overlap.
+
 ## 22.7.0 (Dec 8, 2026)
 
 - Feat: Compare styles composed in one css.use() call in no-order-dependent-overlap.
