@@ -1,3 +1,11 @@
+## 22.7.2
+
+### Patch Changes
+
+- 9504c48: - Fix: Tell how to override a style without !important in no-important.
+- Updated dependencies [9504c48]
+  - @plumeria/compiler@22.7.2
+
 ## 22.7.1
 
 ### Patch Changes

@@ -1,5 +1,9 @@
 # Release Notes
 
+## 22.7.2 (Dec 8, 2026)
+
+- Fix: Tell how to override a style without !important in no-important.
+
 ## 22.7.1 (Dec 8, 2026)
 
 - Fix: Tell how to resolve composed overlaps in no-order-dependent-overlap.
