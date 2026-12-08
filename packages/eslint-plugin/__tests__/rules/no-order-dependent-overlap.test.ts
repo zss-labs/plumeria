@@ -1329,6 +1329,32 @@ export const toggle = () => {
 `,
 );
 
+const keyed = receiver('Keyed', `{}`, `({ a, b }) => <div sx={[a, b]} />`);
+compositionFile(
+  'KeyedPage',
+  `import * as css from '@plumeria/core';
+import { Keyed } from './Keyed';
+const left = css.create({ on: { paddingTop: 4 }, off: { marginTop: 0 } });
+const right = css.create({ off: { paddingBlockStart: 10 }, on: { marginTop: 8 } });
+export const Pick = ({ k }) => <Keyed a={left[k]} b={right[k]} />;
+`,
+);
+
+const keyedSame = receiver(
+  'KeyedSame',
+  `{}`,
+  `({ a, b }) => <div sx={[a, b]} />`,
+);
+compositionFile(
+  'KeyedSamePage',
+  `import * as css from '@plumeria/core';
+import { KeyedSame } from './KeyedSame';
+const left = css.create({ on: { paddingTop: 4 }, off: { marginTop: 0 } });
+const right = css.create({ off: { marginTop: 8 }, on: { paddingBlockStart: 10 } });
+export const Pick = ({ k }) => <KeyedSame a={left[k]} b={right[k]} />;
+`,
+);
+
 const mutable = receiver('Mutable', `{}`, `({ a, b }) => <div sx={[a, b]} />`);
 compositionFile(
   'MutablePage',
@@ -1351,6 +1377,7 @@ composedTester.run(
       uncalled,
       pair,
       exclusive,
+      keyed,
       compositionFile(
         'UnresolvedReceiver',
         `
@@ -1369,6 +1396,7 @@ composedTester.run(
       { ...member, errors: [{ messageId: 'composedProperty' }] },
       { ...together, errors: [{ messageId: 'composedProperty' }] },
       { ...mutable, errors: [{ messageId: 'composedProperty' }] },
+      { ...keyedSame, errors: [{ messageId: 'composedProperty' }] },
     ],
   },
 );
