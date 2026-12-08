@@ -1347,3 +1347,56 @@ describe('received styles with optional scan metadata', () => {
     invalid: [{ ...view, errors: [{ messageId: 'composedProperty' }] }],
   });
 });
+
+const useFile = (name: string, call: string, imports = '') =>
+  compositionFile(
+    name,
+    `import * as css from '@plumeria/core';
+${imports}import { shared } from './shared';
+const styles = css.create({ box: { paddingBlockStart: 10 }, same: { paddingTop: 10 } });
+export const App = ({ active }) => <div className={${call}} />;
+`,
+  );
+
+composedTester.run(
+  'no-order-dependent-overlap css.use',
+  noOrderDependentOverlap,
+  {
+    valid: [
+      useFile('UseSame', 'css.use(shared.edge, styles.same)'),
+      useFile('UseSingle', 'css.use(shared.edge)'),
+      useFile(
+        'UseExclusive',
+        'css.use(active && shared.edge, !active && styles.box)',
+      ),
+      compositionFile(
+        'UseShadowed',
+        `import * as css from '@plumeria/core';
+import { use } from '@plumeria/core';
+import { shared } from './shared';
+const styles = css.create({ box: { paddingBlockStart: 10 } });
+export function runUse(use) {
+  return use(shared.edge, styles.box);
+}
+export function runCss(css) {
+  return css.use(shared.edge, styles.box);
+}
+`,
+      ),
+    ],
+    invalid: [
+      {
+        ...useFile('UseAlias', 'css.use(shared.edge, styles.box)'),
+        errors: [{ messageId: 'composedProperty' }],
+      },
+      {
+        ...useFile(
+          'UseNamed',
+          'use(shared.edge, styles.box)',
+          `import { use } from '@plumeria/core';\n`,
+        ),
+        errors: [{ messageId: 'composedProperty' }],
+      },
+    ],
+  },
+);
