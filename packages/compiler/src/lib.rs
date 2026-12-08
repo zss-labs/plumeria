@@ -232,12 +232,19 @@ pub struct PropEntry {
     pub file_path: Option<String>,
     pub site: Option<u32>,
     pub guards: Option<Vec<PropGuard>>,
+    pub choices: Option<Vec<PropChoice>>,
 }
 
 #[napi(object)]
 pub struct PropGuard {
     pub name: String,
     pub negated: bool,
+}
+
+#[napi(object)]
+pub struct PropChoice {
+    pub name: String,
+    pub value: String,
 }
 
 #[napi(object)]
@@ -281,12 +288,15 @@ pub fn scan_all(
             .values()
             .flat_map(|props| props.values().flatten())
         {
-            let mut spans = guard_spans_of(entry).peekable();
+            let mut spans = guard_spans_of(entry)
+                .map(|(start, end, _)| (start, end))
+                .chain(choice_spans_of(entry).map(|(start, end, _)| (start, end)))
+                .peekable();
             if spans.peek().is_some() {
                 guard_spans
                     .entry(entry.file.clone())
                     .or_default()
-                    .extend(spans.map(|(start, end, _)| (start, end)));
+                    .extend(spans);
             }
         }
     }
@@ -322,6 +332,18 @@ pub fn scan_all(
                                                 Some(PropGuard {
                                                     name: name.clone(),
                                                     negated: truthy == *inverted,
+                                                })
+                                            })
+                                            .collect()
+                                    }),
+                                    choices: include_prop_styles.then(|| {
+                                        let found = resolved.get(&entry.file);
+                                        choice_spans_of(entry)
+                                            .filter_map(|(start, end, value)| {
+                                                let (name, inverted) = found?.get(&(start, end))?;
+                                                (!inverted).then(|| PropChoice {
+                                                    name: name.clone(),
+                                                    value: value.to_string(),
                                                 })
                                             })
                                             .collect()
@@ -444,6 +466,14 @@ fn guard_spans_of(entry: &project::TableEntry) -> impl Iterator<Item = (u32, u32
             .filter(|condition| condition.keyed.is_none())
             .map(|condition| (condition.test.0, condition.test.1, condition.truthy)),
     )
+}
+
+fn choice_spans_of(entry: &project::TableEntry) -> impl Iterator<Item = (u32, u32, &str)> + '_ {
+    entry.conditions.iter().flatten().filter_map(|condition| {
+        let keyed = condition.keyed.as_ref()?;
+        let option = keyed.options.get(keyed.option?)?;
+        Some((condition.test.0, condition.test.1, option.as_str()))
+    })
 }
 
 fn stable_guards_of(
