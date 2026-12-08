@@ -197,9 +197,9 @@ export const noOrderDependentOverlap: Rule.RuleModule = {
       state:
         "'{{ first }}' and '{{ second }}' can match at the same time and both set '{{ property }}', but neither outranks the other, so the result depends on the order they are written. Declare '{{ compound }}' if the intersection has a value of its own, or split them into separate styles and compose them in the order that should win.",
       composedProperty:
-        "'{{ first }}' in '{{ left }}' and '{{ second }}' in '{{ right }}' overlap, but neither property outranks the other. Composed here, the order the bundler emits them decides, not the order they are written here.",
+        "'{{ first }}' in '{{ left }}' and '{{ second }}' in '{{ right }}' overlap, but neither property outranks the other. Composed here, the order the bundler emits them decides, not the written order. Use the same property on both sides, or one that contains the other.",
       composedCondition:
-        "'{{ first }}' in '{{ left }}' and '{{ second }}' in '{{ right }}' can match at the same time, and neither contains the other. Composed here, the order the bundler emits them decides which one sets '{{ property }}' where both match, not the order they are written here.",
+        "'{{ first }}' in '{{ left }}' and '{{ second }}' in '{{ right }}' can match at the same time, and neither contains the other. Composed here, the order the bundler emits them decides which one sets '{{ property }}' where both match, not the written order. Split them into ranges that do not overlap, or give the overlap a condition of its own.",
       keep: "Keep '{{ keep }}'",
       swap: "Write '{{ narrow }}' after '{{ broad }}'",
     },
