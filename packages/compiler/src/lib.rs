@@ -230,6 +230,14 @@ pub struct PropEntry {
     pub key: String,
     pub style_obj: Option<serde_json::Value>,
     pub file_path: Option<String>,
+    pub site: Option<u32>,
+    pub guards: Option<Vec<PropGuard>>,
+}
+
+#[napi(object)]
+pub struct PropGuard {
+    pub name: String,
+    pub negated: bool,
 }
 
 #[napi(object)]
@@ -264,6 +272,28 @@ pub fn scan_all(
         .iter()
         .map(|(hash, object)| (hash.clone(), to_json(object)))
         .collect();
+    let mut guard_spans: std::collections::HashMap<String, rustc_hash::FxHashSet<(u32, u32)>> =
+        std::collections::HashMap::new();
+    if include_prop_styles {
+        for entry in project
+            .tables
+            .component_props
+            .values()
+            .flat_map(|props| props.values().flatten())
+        {
+            let mut spans = guard_spans_of(entry).peekable();
+            if spans.peek().is_some() {
+                guard_spans
+                    .entry(entry.file.clone())
+                    .or_default()
+                    .extend(spans.map(|(start, end, _)| (start, end)));
+            }
+        }
+    }
+    let resolved: std::collections::HashMap<_, _> = guard_spans
+        .iter()
+        .map(|(file, spans)| (file.clone(), stable_guards_of(file, spans)))
+        .collect();
     let component_props_table = project
         .tables
         .component_props
@@ -283,6 +313,19 @@ pub fn scan_all(
                                     style_obj: include_prop_styles
                                         .then(|| object_to_json(&entry.style)),
                                     file_path: include_prop_styles.then(|| entry.file.clone()),
+                                    site: include_prop_styles.then_some(entry.site),
+                                    guards: include_prop_styles.then(|| {
+                                        let found = resolved.get(&entry.file);
+                                        guard_spans_of(entry)
+                                            .filter_map(|(start, end, truthy)| {
+                                                let (name, inverted) = found?.get(&(start, end))?;
+                                                Some(PropGuard {
+                                                    name: name.clone(),
+                                                    negated: truthy == *inverted,
+                                                })
+                                            })
+                                            .collect()
+                                    }),
                                 })
                                 .collect(),
                         )
@@ -389,6 +432,31 @@ fn to_json(value: &js::Value) -> serde_json::Value {
         js::Value::Bool(flag) => serde_json::Value::Bool(*flag),
         js::Value::Null => serde_json::Value::Null,
         js::Value::Obj(object) => object_to_json(object),
+    }
+}
+
+fn guard_spans_of(entry: &project::TableEntry) -> impl Iterator<Item = (u32, u32, bool)> + '_ {
+    entry.guards.iter().copied().chain(
+        entry
+            .conditions
+            .iter()
+            .flatten()
+            .filter(|condition| condition.keyed.is_none())
+            .map(|condition| (condition.test.0, condition.test.1, condition.truthy)),
+    )
+}
+
+fn stable_guards_of(
+    file: &str,
+    spans: &rustc_hash::FxHashSet<(u32, u32)>,
+) -> rustc_hash::FxHashMap<(u32, u32), (String, bool)> {
+    let Ok(source) = std::fs::read_to_string(file) else {
+        return Default::default();
+    };
+    let allocator = oxc_allocator::Allocator::default();
+    match syntax::parse::parse_file_program(&allocator, &source, file) {
+        Ok(program) => syntax::visit::stable_guards(&program, spans),
+        Err(_) => Default::default(),
     }
 }
 
