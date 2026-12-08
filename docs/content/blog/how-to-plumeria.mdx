@@ -75,23 +75,23 @@ What this protects is the gap between writing a style and finding out it is wron
 
 Some mistakes are valid code. A selector that reaches through a combinator, two styles that set the same property under two different names, a style relayed through a prop the compiler cannot follow — all of these compile. They just stop meaning what they look like they mean.
 
-That is what the [ESLint plugin](/docs/api/plugins/eslint-plugin) is for, and why `recommended` turns every rule on. A few examples of what it reports:
+That is what the [ESLint plugin](/docs/api/plugins/eslint-plugin) is for, and why these checks are in the `recommended` config. A few examples of what it reports:
 
 - `no-combinator` — a descendant or sibling selector, which would make a style depend on markup the compiler cannot see.
 - `no-order-dependent-overlap` — two styles whose winner would depend on source order, because neither contains the other.
 - `no-unresolved-composition` — `css.use()` results glued together with `+` or `clsx`, which skips the merge and lets two classes for one property reach an element.
 - `no-unknown-css-properties` — a property the browser will silently ignore.
 
-In the editor a rule is advice. In the build it is not. The [Next.js plugin](/docs/api/plugins/next-plugin) and the [unplugin](/docs/api/plugins/unplugin) run the same `recommended` rules beside a production build with `--deny-warnings`, and stop the build when anything is reported. A warning that would be scrolled past in a terminal is a build that does not ship.
+The [Next.js plugin](/docs/api/plugins/next-plugin) and the [unplugin](/docs/api/plugins/unplugin) lint production builds by default. They use Plumeria's build lint config independently of your editor settings. With `--deny-warnings`, any warning or error from an enabled build rule stops the build.
 
-It is on by default, and the set of rules is fixed. Your own lint config does not change it. That is deliberate: what the editor marks is exactly what stops the build, no more and no less, so neither can surprise you about the other.
+The recommended editor config also warns about property order (`sort-properties`), formatting (`format-properties`), and border shorthands it suggests expanding (`expand-border-shorthands`). Build lint disables all three. For example, `borderTop` on its own can trigger an editor warning. If it overlaps with `borderBlockWidth` and the result depends on source order, `no-order-dependent-overlap` reports the conflict and stops the build.
 
 That is where the cascade's last loose ends are tied. [Specificity](/docs/specificity#what-source-order-still-decides) lists four pairs that containment cannot rank:
 
 | Pair | What settles it |
 | :-- | :-- |
 | The same property under two names, `paddingTop` and `paddingBlockStart` | `no-order-dependent-overlap` reads them as one property and stops the build |
-| Two shorthands that cross, `borderTop` and `borderBlockWidth` | `expand-border-shorthands` stops the build, and `--fix` expands the shorthand into longhands specificity can rank |
+| Two shorthands that cross, `borderTop` and `borderBlockWidth` | `no-order-dependent-overlap` stops the build. `expand-border-shorthands` warns in the editor, and `--fix` expands the shorthand into longhands specificity can rank |
 | Two conditions that overlap without containing each other | `no-order-dependent-overlap` stops the build |
 | Two states that match at once, `:hover` and `:focus` | Composed as two styles, the compiler gives the right one an extra `:not(#\#)`, so the array order decides by specificity. Written inside one style, `no-order-dependent-overlap` stops the build |
 
