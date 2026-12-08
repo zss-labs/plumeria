@@ -1,5 +1,16 @@
 # @plumeria/turbopack-loader
 
+## 22.7.0
+
+### Minor Changes
+
+- ff9b990: Bump version to 22.7.0
+
+### Patch Changes
+
+- Updated dependencies [ff9b990]
+  - @plumeria/compiler@22.7.0
+
 ## 22.6.1
 
 ### Patch Changes
