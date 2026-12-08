@@ -376,7 +376,10 @@ export const noOrderDependentOverlap: Rule.RuleModule = {
                 negated: guard.negated,
               })),
             ],
-            choices: [],
+            choices: (entry.choices ?? []).map((choice) => ({
+              key: `${site}:${choice.name}`,
+              value: choice.value,
+            })),
             site,
           },
         ];
