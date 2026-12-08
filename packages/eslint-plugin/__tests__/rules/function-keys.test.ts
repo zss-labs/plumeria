@@ -77,10 +77,10 @@ rejects(
 rejects(
   'expand-border-shorthands',
   expandBorderShorthands,
-  `{ border: '1px solid red' }`,
-  `import * as css from '@plumeria/core'; css.create({ dynamic: value => ({ borderColor: 'red',
-                                                                         borderStyle: 'solid',
-                                                                         borderWidth: '1px' }) });`,
+  `{ borderTop: '1px solid red' }`,
+  `import * as css from '@plumeria/core'; css.create({ dynamic: value => ({ borderTopColor: 'red',
+                                                                         borderTopStyle: 'solid',
+                                                                         borderTopWidth: '1px' }) });`,
 );
 rejects(
   'sort-properties',
