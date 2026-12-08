@@ -19,7 +19,7 @@ export const scanTables = (cwd: string, styleProp: string) => {
     recentScan.key !== key ||
     now - recentScan.at > SCAN_REUSE_MS
   ) {
-    const summary = scanAll(cwd, styleProp);
+    const summary = scanAll(cwd, styleProp, true);
     recentScan = {
       key,
       at: now,
