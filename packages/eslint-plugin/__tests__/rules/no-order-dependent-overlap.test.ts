@@ -1318,6 +1318,14 @@ export const Indexed = ({ active }) => {
   cache[active ? 'on' : 'off'] = 1;
   return <Exclusive a={active && styles.top} b={!active && styles.blockStart} />;
 };
+export const Shadowed = ({ active }) => (
+  <Exclusive a={active && styles.top} b={!active && styles.blockStart} />
+);
+export const toggle = () => {
+  let active = false;
+  active = true;
+  return active;
+};
 `,
 );
 
