@@ -39,7 +39,7 @@ export default [
 
 ## expand-border-shorthands [#expand-border-shorthands]
 
-`border`、`borderBlock`、`borderInline` と八種類の辺別の一括指定は、太さ・種類・色を一度に設定します。順位を決められない交差には必ずこの11種類のいずれかがあるため、三つの個別指定に分ければ交差を避けられます。
+`borderBlock`、`borderInline` と八種類の辺別の一括指定は、太さ・種類・色を一度に設定します。枠線の一括指定どうしの交差には必ずこの10種類のいずれかがあるため、三つの個別指定に分ければ交差を避けられます。`border` は他の枠線の一括指定をすべて含むため、そのまま残します。
 
 ```js
 borderTop: '1px solid red'
