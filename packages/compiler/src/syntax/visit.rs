@@ -212,3 +212,38 @@ pub fn stable_guards(
     scan.visit_program(program);
     scan.guards
 }
+
+pub fn const_aliases<'b, 'a>(
+    program: &'b Program<'a>,
+) -> rustc_hash::FxHashMap<&'b str, (&'b BindingIdentifier<'a>, &'b Expression<'a>)> {
+    crate::eval::consts::top_level_variable_declarations(program)
+        .filter(|declaration| declaration.kind == VariableDeclarationKind::Const)
+        .flat_map(|declaration| &declaration.declarations)
+        .filter_map(|declarator| {
+            let BindingPattern::BindingIdentifier(id) = &declarator.id else {
+                return None;
+            };
+            Some((id.name.as_str(), (&**id, declarator.init.as_ref()?)))
+        })
+        .collect()
+}
+
+pub fn any_identifier_reference(
+    expr: &Expression,
+    test: &dyn Fn(&IdentifierReference) -> bool,
+) -> bool {
+    struct Any<'f> {
+        test: &'f dyn Fn(&IdentifierReference) -> bool,
+        found: bool,
+    }
+    impl<'a> Visit<'a> for Any<'_> {
+        fn visit_identifier_reference(&mut self, it: &IdentifierReference<'a>) {
+            if !self.found && (self.test)(it) {
+                self.found = true;
+            }
+        }
+    }
+    let mut any = Any { test, found: false };
+    any.visit_expression(expr);
+    any.found
+}
