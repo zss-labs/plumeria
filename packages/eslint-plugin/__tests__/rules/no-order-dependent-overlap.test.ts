@@ -3,6 +3,12 @@ import * as path from 'path';
 import { RuleTester } from 'eslint';
 import { noOrderDependentOverlap } from '../../src/rules/no-order-dependent-overlap';
 
+import { scanTables } from '../../src/util/scan';
+
+jest.mock('../../src/util/scan', () => ({
+  scanTables: jest.fn(jest.requireActual('../../src/util/scan').scanTables),
+}));
+
 const DIR = fs.mkdtempSync(path.join(__dirname, 'fixture-'));
 afterAll(() => fs.rmSync(DIR, { recursive: true, force: true }));
 fs.writeFileSync(
@@ -1216,3 +1222,128 @@ composedTester.run(
     ],
   },
 );
+
+const receiver = (name: string, local: string, jsx: string) =>
+  compositionFile(
+    name,
+    `import * as css from '@plumeria/core';
+const styles = css.create(${local});
+export const ${name} = ${jsx};
+`,
+  );
+
+const caller = (name: string, callee: string, local: string) =>
+  compositionFile(
+    name,
+    `import * as css from '@plumeria/core';
+import { ${callee} } from './${callee}';
+const styles = css.create(${local});
+export const ${name} = () => <${callee} sx={styles.edge} />;
+`,
+  );
+
+const destructured = receiver(
+  'Destructured',
+  `{ base: { paddingBlockStart: 10 } }`,
+  `({ sx }) => <button sx={[styles.base, sx]} />`,
+);
+caller('DestructuredPage', 'Destructured', `{ edge: { paddingTop: 4 } }`);
+
+const member = receiver(
+  'Member',
+  `{ base: { paddingBlockStart: 10 } }`,
+  `(props) => <button sx={[styles.base, props.sx]} />`,
+);
+caller('MemberPage', 'Member', `{ edge: { paddingTop: 4 } }`);
+
+const sameName = receiver(
+  'SameName',
+  `{ base: { paddingTop: 10 } }`,
+  `({ sx }) => <button sx={[styles.base, sx]} />`,
+);
+caller('SameNamePage', 'SameName', `{ edge: { paddingTop: 4 } }`);
+
+const uncalled = receiver(
+  'Uncalled',
+  `{ base: { paddingBlockStart: 10 } }`,
+  `({ sx }) => <button sx={[styles.base, sx]} />`,
+);
+
+const pair = receiver('Pair', `{}`, `({ a, b }) => <div sx={[a, b]} />`);
+compositionFile(
+  'PairPage',
+  `import * as css from '@plumeria/core';
+import { Pair } from './Pair';
+const styles = css.create({ top: { paddingTop: 4 }, blockStart: { paddingBlockStart: 10 } });
+export const First = () => <Pair a={styles.top} />;
+export const Second = () => <Pair b={styles.blockStart} />;
+`,
+);
+
+composedTester.run(
+  'no-order-dependent-overlap received styles',
+  noOrderDependentOverlap,
+  {
+    valid: [
+      sameName,
+      uncalled,
+      pair,
+      compositionFile(
+        'UnresolvedReceiver',
+        `
+        export function View({ nested: { edge }, 1: numeric, ...rest }) {
+          const child = (props) => <div sx={[props.sx, edge]} />;
+          return <div sx={[rest, numeric, child().sx]} />;
+        }
+        export function Other(props) {
+          return <div sx={[props, props['sx']]} />;
+        }
+      `,
+      ),
+    ],
+    invalid: [
+      { ...destructured, errors: [{ messageId: 'composedProperty' }] },
+      { ...member, errors: [{ messageId: 'composedProperty' }] },
+    ],
+  },
+);
+
+describe('received styles with optional scan metadata', () => {
+  const view = receiver(
+    'PartialMetadata',
+    `{ base: { paddingTop: 4 } }`,
+    `({ sx }) => <div sx={[sx, styles.base]} />`,
+  );
+
+  beforeAll(() => {
+    const actual = jest.requireActual<typeof import('../../src/util/scan')>(
+      '../../src/util/scan',
+    );
+    jest.mocked(scanTables).mockImplementation((cwd, styleProp) => {
+      const tables = actual.scanTables(cwd, styleProp);
+      return {
+        ...tables,
+        componentPropsTable: {
+          ...tables.componentPropsTable,
+          [fs.realpathSync(view.filename) + '-PartialMetadata']: {
+            sx: [
+              { key: 'unknown' },
+              { key: 'edge', styleObj: { paddingBlockStart: 8 } },
+            ],
+          },
+        },
+      };
+    });
+  });
+
+  afterAll(() => {
+    jest
+      .mocked(scanTables)
+      .mockImplementation(jest.requireActual('../../src/util/scan').scanTables);
+  });
+
+  composedTester.run('no-order-dependent-overlap', noOrderDependentOverlap, {
+    valid: [],
+    invalid: [{ ...view, errors: [{ messageId: 'composedProperty' }] }],
+  });
+});
