@@ -26,6 +26,8 @@ pub struct TableEntry {
     pub key: String,
     pub style: Object,
     pub span_start: u32,
+    pub site: u32,
+    pub guards: Vec<(u32, u32, bool)>,
     pub file: String,
     pub has_vars: bool,
     pub conditions: Option<Vec<Condition>>,
