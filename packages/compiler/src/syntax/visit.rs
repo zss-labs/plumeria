@@ -164,59 +164,51 @@ pub fn stable_guards(
     program: &Program,
     spans: &rustc_hash::FxHashSet<(u32, u32)>,
 ) -> rustc_hash::FxHashMap<(u32, u32), (String, bool)> {
-    fn guard_of(expr: &Expression) -> Option<(String, bool)> {
-        match expr {
-            Expression::Identifier(ident) => Some((ident.name.to_string(), false)),
-            Expression::ParenthesizedExpression(paren) => guard_of(&paren.expression),
-            Expression::UnaryExpression(unary) if unary.operator == UnaryOperator::LogicalNot => {
-                guard_of(&unary.argument).map(|(name, negated)| (name, !negated))
-            }
-            _ => None,
-        }
-    }
     struct Scan<'s> {
         spans: &'s rustc_hash::FxHashSet<(u32, u32)>,
+        scoping: &'s oxc_semantic::Scoping,
         guards: rustc_hash::FxHashMap<(u32, u32), (String, bool)>,
-        written: rustc_hash::FxHashSet<String>,
+    }
+    impl Scan<'_> {
+        fn guard_of(&self, expr: &Expression) -> Option<(String, bool)> {
+            match expr {
+                Expression::Identifier(ident) => {
+                    let symbol = self
+                        .scoping
+                        .get_reference(ident.reference_id.get()?)
+                        .symbol_id()?;
+                    let stable = !self.scoping.symbol_flags(symbol).is_import()
+                        && !self.scoping.symbol_is_mutated(symbol);
+                    stable.then(|| (ident.name.to_string(), false))
+                }
+                Expression::ParenthesizedExpression(paren) => self.guard_of(&paren.expression),
+                Expression::UnaryExpression(unary)
+                    if unary.operator == UnaryOperator::LogicalNot =>
+                {
+                    self.guard_of(&unary.argument)
+                        .map(|(name, negated)| (name, !negated))
+                }
+                _ => None,
+            }
+        }
     }
     impl<'a> Visit<'a> for Scan<'_> {
         fn visit_expression(&mut self, it: &Expression<'a>) {
             let span = (it.span().start, it.span().end);
             if self.spans.contains(&span)
-                && let Some(guard) = guard_of(it)
+                && let Some(guard) = self.guard_of(it)
             {
                 self.guards.insert(span, guard);
             }
             walk::walk_expression(self, it);
         }
-        fn visit_simple_assignment_target(&mut self, it: &SimpleAssignmentTarget<'a>) {
-            if let SimpleAssignmentTarget::AssignmentTargetIdentifier(ident) = it {
-                self.written.insert(ident.name.to_string());
-            }
-            walk::walk_simple_assignment_target(self, it);
-        }
-        fn visit_assignment_target_property_identifier(
-            &mut self,
-            it: &AssignmentTargetPropertyIdentifier<'a>,
-        ) {
-            self.written.insert(it.binding.name.to_string());
-            walk::walk_assignment_target_property_identifier(self, it);
-        }
-        fn visit_import_declaration(&mut self, it: &ImportDeclaration<'a>) {
-            for specifier in it.specifiers.iter().flatten() {
-                self.written.insert(specifier.local().name.to_string());
-            }
-        }
     }
+    let semantic = oxc_semantic::SemanticBuilder::new().build(program).semantic;
     let mut scan = Scan {
         spans,
+        scoping: semantic.scoping(),
         guards: rustc_hash::FxHashMap::default(),
-        written: rustc_hash::FxHashSet::default(),
     };
     scan.visit_program(program);
-    let written = scan.written;
     scan.guards
-        .into_iter()
-        .filter(|(_, (name, _))| !written.contains(name))
-        .collect()
 }
