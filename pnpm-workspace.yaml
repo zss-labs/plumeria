@@ -31,5 +31,6 @@ minimumReleaseAge: 0
 overrides:
   '@vercel/og>sharp': '-'
 
-onlyBuiltDependencies:
-  - '@swc/core'
+permissions:
+  solid-js:
+    skills: false
