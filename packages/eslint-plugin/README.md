@@ -172,7 +172,10 @@ the wrong way round. The swap is offered as a suggestion rather than a fix.
 Styles composed in one styling prop, such as `sx={[shared.edge, styles.box]}`,
 or in one `css.use()` call are compared with each other too, including styles
 imported from another module. A style a component receives through a prop, as
-in `sx={[styles.base, sx]}`, is compared with every style its callers pass. Two
+in `sx={[styles.base, sx]}`, is compared too. When two received props are
+composed, the styles one call passes together are checked, except two the
+caller keeps apart: `active && a` against `!active && b`, or `left[k]` against
+`right[k]`, where a stable `k` selects the same property name on both sides. Two
 names of one property, two shorthands that cross, and two conditions that cross
 are reported at the array or the call: split across styles, the order the
 bundler emits them decides, not the order they are written. The styles are read
