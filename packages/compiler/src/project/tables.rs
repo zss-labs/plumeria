@@ -32,13 +32,15 @@ pub struct TableEntry {
     pub has_vars: bool,
     pub conditions: Option<Vec<Condition>>,
     pub dynamic_calls: Option<Vec<(u32, u32)>>,
+    pub slot: Option<u32>,
 }
 
 impl TableEntry {
-    pub fn identity(&self) -> (String, u32, String, Option<Vec<Condition>>) {
+    pub fn identity(&self) -> (String, u32, Option<u32>, String, Option<Vec<Condition>>) {
         (
             self.file.clone(),
             self.span_start,
+            self.slot,
             self.key.clone(),
             self.conditions.clone(),
         )
