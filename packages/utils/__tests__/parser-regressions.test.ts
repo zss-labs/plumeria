@@ -345,7 +345,7 @@ it('uses complete path segments and the current working directory for scanning',
         cwd.mockReturnValue(root);
         scanAll();
         expect(globSync).toHaveBeenLastCalledWith(
-          path.join(root, '**/*.{js,jsx,ts,tsx}'),
+          '**/*.{js,jsx,ts,tsx}',
           expect.objectContaining({ cwd: root }),
         );
       }
