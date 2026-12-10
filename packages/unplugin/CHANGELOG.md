@@ -1,5 +1,15 @@
 # @plumeria/unplugin
 
+## 22.7.3
+
+### Patch Changes
+
+- aa45302: Bump version to 22.7.3
+- Updated dependencies [aa45302]
+- Updated dependencies [aa45302]
+  - @plumeria/eslint-plugin@22.7.3
+  - @plumeria/compiler@22.7.3
+
 ## 22.7.2
 
 ### Patch Changes
