@@ -323,6 +323,36 @@ const relayParts = (value: string): [string, string] | undefined => {
   return [value.slice(7, end + 1), value.slice(end + 9, -2)];
 };
 
+const valueLiterals = (
+  value: string,
+): { pieces: string[]; literals: string[] } | undefined => {
+  const pieces: string[] = [];
+  const literals: string[] = [];
+  let from = 0;
+  let index = 0;
+  while (index < value.length) {
+    const char = value[index];
+    if (char === '`' || char === '/') return undefined;
+    if (char !== '"' && char !== "'") {
+      index++;
+      continue;
+    }
+    let end = index + 1;
+    while (end < value.length && value[end] !== char)
+      end += value[end] === '\\' ? 2 : 1;
+    if (end >= value.length) return undefined;
+    const before = value.slice(index - 2, index);
+    if (char === '"' && (before === ': ' || before === '? ')) {
+      pieces.push(value.slice(from, index));
+      literals.push(value.slice(index, end + 1));
+      from = end + 1;
+    }
+    index = end + 1;
+  }
+  pieces.push(value.slice(from));
+  return { pieces, literals };
+};
+
 const indexTree = (
   name: string,
   values: string[],
@@ -2115,6 +2145,44 @@ export const transformSource = async (
         `{ key: ${table}[${text}] ?? ${relays[relays.length - 1]![0]}, vars: ${vars} }`,
         false,
       ];
+    }
+    const shapes = [...branches.map(([value]) => value), fallback].map(
+      valueLiterals,
+    );
+    const shape = shapes[0];
+    const missing = shapes[shapes.length - 1];
+    if (
+      shape &&
+      missing &&
+      shapes.every(
+        (other) =>
+          other !== undefined &&
+          other.pieces.length === shape.pieces.length &&
+          other.pieces.every((piece, index) => piece === shape.pieces[index]),
+      )
+    ) {
+      const varying = shape.literals.map((literal, index) =>
+        shapes.some((other) => other!.literals[index] !== literal),
+      );
+      if (varying.some(Boolean) && reads.has(testKey)) {
+        let code = shape.pieces[0];
+        shape.literals.forEach((literal, index) => {
+          if (varying[index]) {
+            const table = cachedTable(
+              tableLiteral(
+                keyed.options.map((option, row) => [
+                  String(option),
+                  shapes[row]!.literals[index],
+                ]),
+              ),
+            );
+            const read = `${table}[${text}] ?? ${missing.literals[index]}`;
+            code += shape.pieces[index].endsWith('key: ') ? read : `(${read})`;
+          } else code += literal;
+          code += shape.pieces[index + 1];
+        });
+        return [code, false];
+      }
     }
     const name = freshKeyName(names);
     const table = cachedTable(
