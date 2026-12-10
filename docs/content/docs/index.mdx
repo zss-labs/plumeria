@@ -131,8 +131,8 @@ Plumeria is a compiler and a type-definition syntax. Static styles become class 
 - No runtime bundle
 - No runtime dependencies
 
-The only JavaScript left is a property lookup into an inline table of class strings.
-After the build, this lookup always runs in O(1) time.
+The only JavaScript left is a property lookup into a table of class strings.
+By default, each table is created on first use and reused within the module. Subsequent lookups take O(1) time on average.
 
 ## Ask an agent to write Plumeria
 
