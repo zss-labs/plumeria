@@ -47,10 +47,14 @@ const bridge = css.create({
     return found[1] ?? JSON.stringify(found[2]);
   };
 
-  const tableSizes = (expr: string) =>
-    (expr.match(/\{__proto__:null,(?:"[^"]*":"[^"]*",?)+\}/g) ?? []).map(
-      (table) => (table.match(/":"/g) ?? []).length,
-    );
+  const tableSizes = (expr: string) => {
+    const sizes = new Map<string, number>();
+    for (const [, name] of expr.matchAll(
+      /(?<!typeof )(__plumeria__\$\$\w+) === "/g,
+    ))
+      sizes.set(name, (sizes.get(name) ?? 0) + 1);
+    return [...sizes.values()];
+  };
 
   const norm = (value: string) =>
     value.trim().split(/\s+/).filter(Boolean).sort().join(' ');
@@ -181,7 +185,7 @@ export const A = ({ k }: any) => <div sx={v[k]} />;`,
         ),
       );
       const code = typeof result === 'string' ? result : (result?.code ?? '');
-      expect(code).toContain('["__proto__"]:"xq96bg3w"');
+      expect(code).toContain('=== "__proto__" ? "xq96bg3w"');
     });
 
     it.each([
