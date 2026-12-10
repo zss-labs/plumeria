@@ -21,6 +21,7 @@ import {
   deepMerge,
 } from '@plumeria/utils';
 import { implementations } from '../compiler-implementations';
+import { lookupVars } from '../compiler-implementations/lookup-vars';
 
 describe.each(implementations)('$name', ({ transformSource, optimizer }) => {
   const DIR = fs.realpathSync(
@@ -198,8 +199,9 @@ describe.each(implementations)('$name', ({ transformSource, optimizer }) => {
 
   const evaluate = (expr: string, vars: Record<string, unknown>) =>
     norm(
-      new Function(...VARS, `return (${expr});`)(...VARS.map((n) => vars[n])) ??
-        '',
+      new Function(...VARS, `${lookupVars(expr)}return (${expr});`)(
+        ...VARS.map((n) => vars[n]),
+      ) ?? '',
     );
 
   // ---------------------------------------------------------------------------
@@ -770,9 +772,10 @@ export const B = ({ k }: any) => <div sx={escaped[k]} />;
       ],
     ])('keeps %s in the lookup table', async (_label, decl, key) => {
       const expr = await compileKeys(decl);
-      const lookup = new Function('k', `return (${expr});`) as (
-        k: string,
-      ) => string;
+      const lookup = new Function(
+        'k',
+        `${lookupVars(expr)}return (${expr});`,
+      ) as (k: string) => string;
       expect(lookup(key)).toMatch(/^x[a-z0-9]+$/);
       expect(lookup('plain')).toMatch(/^x[a-z0-9]+$/);
       expect(lookup(key)).not.toBe(lookup('plain'));
