@@ -16,7 +16,11 @@ describe.each(implementations)('$name', ({ compileCSS, transformSource }) => {
   // of a class name, so the keys of the tables it is looked up in are subtracted.
   // Every fixture below renders its own components, so each key is in this output.
   const lookupKeys = (code: string) =>
-    new Set([...code.matchAll(/"([^"\\]*)"\s*:/g)].map((match) => match[1]));
+    new Set(
+      [...code.matchAll(/"([^"\\]*)"\s*:|===\s*"([^"\\]*)"/g)].map(
+        (match) => match[1] ?? match[2],
+      ),
+    );
 
   // Every class the transformed module can put on an element: the literal ones
   // and the values of the lookup tables a conditional compiles to.
