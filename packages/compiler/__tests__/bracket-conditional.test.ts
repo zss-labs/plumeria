@@ -3,6 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { DEFAULT_STYLE_PROP } from '@plumeria/utils';
 import { implementations } from '../compiler-implementations';
+import { lookupChain } from '../compiler-implementations/lookup-chain';
 
 describe.each(implementations)('$name', ({ transformSource }) => {
   const DIR = fs.realpathSync(
@@ -82,7 +83,11 @@ ${body}
         `export const A = ({ on, k }: { on: boolean; k: 'p1' | 'p3' }) => <div sx={on ? s[k] : s['p3']} />;`,
       );
       expect(out).toContain(
-        `{__proto__:null,"p1":"x3git8yv","p3":"xxcejlqg","#0":"xxcejlqg"}[((on) ? k : "#0")]`,
+        lookupChain('((on) ? k : "#0")', [
+          ['p1', 'x3git8yv'],
+          ['p3', 'xxcejlqg'],
+          ['#0', 'xxcejlqg'],
+        ]),
       );
     });
 
@@ -91,7 +96,10 @@ ${body}
         `export const A = ({ on, k }: { on: boolean; k: 'p1' | 'p3' }) => <div sx={on && s[k]} />;`,
       );
       expect(out).toContain(
-        `{__proto__:null,"p1":"x3git8yv","p3":"xxcejlqg"}[((on) ? k : "")]`,
+        lookupChain('((on) ? k : "")', [
+          ['p1', 'x3git8yv'],
+          ['p3', 'xxcejlqg'],
+        ]),
       );
     });
 
