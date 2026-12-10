@@ -1,5 +1,19 @@
 # @plumeria/unplugin
 
+## 22.7.4
+
+### Patch Changes
+
+- ed96d12: - Perf: Pass a style array to a component as one key per element instead of a key for every combination.
+  - Fix: Read a received style prop and its gate once per use when the prop holds an array.
+  - Fix: Expose the array slot of a prop entry to scanAll.
+  - Fix: Invalidate a receiver in Vite when the same key moves to another slot.
+  - Fix: Scan a project whose path passes through a directory named build, dist or node_modules.
+- Updated dependencies [ed96d12]
+- Updated dependencies [ed96d12]
+  - @plumeria/eslint-plugin@22.7.4
+  - @plumeria/compiler@22.7.4
+
 ## 22.7.3
 
 ### Patch Changes
