@@ -12,6 +12,7 @@ import {
   deepMerge,
 } from '@plumeria/utils';
 import { implementations } from '../compiler-implementations';
+import { lookupVars } from '../compiler-implementations/lookup-vars';
 
 describe.each(implementations)('$name', ({ transformSource }) => {
   const DIR = fs.realpathSync(
@@ -186,11 +187,12 @@ export const CalledPlain = ({ next }: { next: () => string }) => (
   /** Every carrier the parent hands out, in source order. */
   const carriersOf = (code: string, flag = true) =>
     [...code.matchAll(/styleArray=\{([\s\S]*?)\}\s*\/>/g)].map((match) =>
-      new Function('color', 'n', 'flag', `return (${match[1]});`)(
-        'red',
-        8,
-        flag,
-      ),
+      new Function(
+        'color',
+        'n',
+        'flag',
+        `${lookupVars(match[1])}return (${match[1]});`,
+      )('red', 8, flag),
     );
 
   /** What each styled element the file renders resolves to. */
@@ -202,7 +204,11 @@ export const CalledPlain = ({ next }: { next: () => string }) => (
     ].map((match) => ({
       className: norm(
         match[1]
-          ? new Function('color', 'n', `return (${match[1]});`)('red', 8)
+          ? new Function(
+              'color',
+              'n',
+              `${lookupVars(match[1])}return (${match[1]});`,
+            )('red', 8)
           : match[2],
       ),
       style: new Function('color', 'n', `return (${match[3] ?? '{}'});`)(
@@ -220,10 +226,11 @@ export const CalledPlain = ({ next }: { next: () => string }) => (
     return (styleArray: unknown, on = true): Rendered => ({
       className: norm(
         match[1]
-          ? new Function('styleArray', 'on', `return (${match[1]});`)(
-              styleArray,
-              on,
-            )
+          ? new Function(
+              'styleArray',
+              'on',
+              `${lookupVars(match[1])}return (${match[1]});`,
+            )(styleArray, on)
           : match[2],
       ),
       style: new Function('styleArray', 'on', `return ({${match[3] ?? ''}});`)(
