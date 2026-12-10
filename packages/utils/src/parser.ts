@@ -55,6 +55,7 @@ import type {
   JSXExpression,
   ArrowFunctionExpression,
   FunctionExpression,
+  ArrayExpression,
 } from '@swc/core';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -2142,6 +2143,7 @@ const propEntryKey = (entry: TableEntry) =>
   JSON.stringify([
     entry.filePath,
     entry.spanStart,
+    entry.slot,
     entry.key,
     entry.conditions,
   ]);
@@ -3428,6 +3430,25 @@ function runScan(scanCwd: string, styleProp: string): Tables {
         Record<string, TableEntry[]>
       > = {};
 
+      const arraySlots = (
+        node: ArrayExpression,
+      ): (PropAlternative & { slot: number })[] | null => {
+        const slots: PropAlternative[][] = [];
+        for (const element of node.elements) {
+          if (!element) continue;
+          if (element.spread) return null;
+          const choices = propAlternatives(element.expression);
+          if (!choices) return null;
+          if (choices.some((choice) => choice.dynamicCalls.length > 0))
+            return null;
+          slots.push(choices);
+        }
+        if (slots.length < 2) return null;
+        return slots.flatMap((choices, slot) =>
+          choices.map((choice) => ({ ...choice, slot })),
+        );
+      };
+
       const registerStyles = (
         node: Expression,
         propName: string,
@@ -3449,7 +3470,8 @@ function runScan(scanCwd: string, styleProp: string): Tables {
         }
 
         if (node.type === 'ArrayExpression') {
-          const alternatives = propAlternatives(node);
+          const alternatives: (PropAlternative & { slot?: number })[] | null =
+            arraySlots(node) ?? propAlternatives(node);
           if (!alternatives) {
             if (!containsStyleReference(node)) return;
             if (node.elements.some((element) => element?.spread))
@@ -3478,6 +3500,9 @@ function runScan(scanCwd: string, styleProp: string): Tables {
               conditions: alternative.conditions,
               dynamicCalls: alternative.dynamicCalls,
               hasVars: alternative.dynamicCalls.length > 0,
+              ...(alternative.slot === undefined
+                ? {}
+                : { slot: alternative.slot }),
             });
           }
           return;
