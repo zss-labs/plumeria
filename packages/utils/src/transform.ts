@@ -316,6 +316,8 @@ const tableLiteral = (entries: Array<[string, string]>, closed = false) =>
     )
     .join(',')}}`;
 
+const INDEX = `${PREFIX}i`;
+
 const relayParts = (value: string): [string, string] | undefined => {
   if (!value.startsWith('{ key: "') || !value.endsWith(' }')) return undefined;
   const end = value.indexOf('"', 8);
@@ -2184,7 +2186,8 @@ export const transformSource = async (
         return [code, false];
       }
     }
-    const name = freshKeyName(names);
+    const shared = !assign && declSites.has(MODULE_SITE);
+    const name = shared ? INDEX : freshKeyName(names);
     const table = cachedTable(
       tableLiteral(
         keyed.options.map((option, index) => [String(option), String(index)]),
@@ -2195,10 +2198,9 @@ export const transformSource = async (
       branches.map(([value]) => value),
       fallback,
     );
-    if (assign) {
-      keys.push(name);
+    if (assign) keys.push(name);
+    if (assign || shared)
       return [`(${name} = ${table}[${text}], ${body})`, false];
-    }
     return [`((${name}) => ${body})(${table}[${text}])`, false];
   };
 
@@ -5007,6 +5009,8 @@ export const transformSource = async (
   const usedTables = [...tableNames.values()].filter((name) =>
     replacements.some(({ content }) => content.includes(`(${name} || `)),
   );
+  if (replacements.some(({ content }) => content.includes(`(${INDEX} = `)))
+    usedTables.push(INDEX);
   if (usedTables.length) declareTemps(MODULE_SITE, usedTables);
 
   for (const [site, names] of siteTemps) {
