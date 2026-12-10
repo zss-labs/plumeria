@@ -283,7 +283,7 @@ describe.each(implementations)('$name', ({ transformSource, compileCSS }) => {
     `;
       const consumer = path.join(directory, `fixture-${count}.tsx`);
       const result = await run(source, { scan: [library, consumer] });
-      expect(result.code).toContain('[kind]');
+      expect(result.code).toContain('= (kind)');
     });
 
     it('rejects an imported dynamic function key passed to use', async () => {
