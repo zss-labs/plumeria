@@ -765,7 +765,7 @@ export const A = () => <div style={style} sx={[flags.on && styles.track(1, read(
         components
           .split('\n')
           .find((text) => text.includes(`const ${name} = `))!;
-      expect(line('Badge')).toContain(`{__proto__:null,"${key}":`);
+      expect(line('Badge')).toContain(`=== "${key}" ?`);
       expect(line('Title')).toContain('className="');
     };
 
