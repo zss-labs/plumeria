@@ -40,19 +40,20 @@ export const EXTENSION_PATTERN =
   /* istanbul ignore next */ /\.(ts|tsx|js|jsx)$/;
 
 const PROJECT_INCLUDE = ['**/*.{js,jsx,ts,tsx}'];
-const PROJECT_EXCLUDE = ['**/node_modules/**', '**/dist/**'];
+const PROJECT_EXCLUDE = ['**/node_modules/**', 'dist/**', 'build/**'];
 
 const listFiles = (cwd: string): string[] =>
   globFiles(PROJECT_INCLUDE, PROJECT_EXCLUDE, cwd);
 
 const collectedUnder = (dir: string, file: string): boolean => {
   const relative = path.relative(dir, file).replace(/\\/g, '/');
+  const segments = relative.split('/');
   return (
     !relative.startsWith('..') &&
     !path.isAbsolute(relative) &&
-    !relative
-      .split('/')
-      .some((segment) => segment === 'node_modules' || segment === 'dist')
+    !segments.includes('node_modules') &&
+    segments[0] !== 'dist' &&
+    segments[0] !== 'build'
   );
 };
 
