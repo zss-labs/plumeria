@@ -949,6 +949,21 @@ export const A = ({ n, on }: any) => <Card cardStyle={[on && s.a, s.fn(n)]} />;`
       expect(read(Symbol('k0'))).toBe('');
     });
 
+    const reader = (code: string, name: string, params: string) => {
+      const modules = code.match(/^var [^;]+;/m)?.[0] ?? '';
+      const line = code
+        .split('\n')
+        .find((l) => l.startsWith(`export const ${name} = `))!;
+      const locals = line.match(/\{ (let [^;]+;)/)?.[1] ?? '';
+      const value = line.slice(
+        line.indexOf('cardStyle={') + 'cardStyle={'.length,
+        line.lastIndexOf('} />'),
+      );
+      return new Function(
+        `${modules} return (${params}) => { ${locals} return ${value}; };`,
+      )();
+    };
+
     const relay = (options: string[], passed: string) =>
       transform({
         'app.tsx':
@@ -976,17 +991,8 @@ export const A = ({ n, on }: any) => <Card cardStyle={[on && s.a, s.fn(n)]} />;`
         (_, i) => `k${i}: { width: ${i + 1} }`,
       );
       const { raw: code } = await relay(options, '[w[k], on && s.fn(n)]');
-      expect(code).toContain('=== void 0 ?');
-      const modules = code.match(/^var [^;]+;/m)![0];
-      const line = code.split('\n').find((l) => l.includes('<Card '))!;
-      const locals = line.match(/\{ (let [^;]+;)/)![1];
-      const value = line.slice(
-        line.indexOf('cardStyle={') + 'cardStyle={'.length,
-        line.lastIndexOf('} />'),
-      );
-      const read = new Function(
-        `${modules} return (k, n, on) => { ${locals} return ${value}; };`,
-      )();
+      expect(code).not.toContain('=== 0 ?');
+      const read = reader(code, 'A', 'k, n, on');
       const first = read('k0', 4, true);
       const last = read('k2047', 4, true);
       const missing = read('missing', 4, true);
@@ -996,6 +1002,40 @@ export const A = ({ n, on }: any) => <Card cardStyle={[on && s.a, s.fn(n)]} />;`
       const off = ['k0', 'k2047', 'missing'].map((k) => read(k, 4, false));
       expect(off.every((key) => typeof key === 'string')).toBe(true);
       expect(new Set(off).size).toBe(3);
+    });
+
+    it('splits the index of a nested keyed relay past 16 options', async () => {
+      const picks = ['k0', 'k19', 'k20', 'k39', 'missing'];
+      const options = Array.from(
+        { length: 40 },
+        (_, i) => `k${i}: { width: ${i + 1} }`,
+      );
+      const { raw: code } = await transform({
+        'app.tsx':
+          `import * as css from '@plumeria/core';\n` +
+          `const s = css.create({ fn: (n: number) => ({ height: n }) });\n` +
+          `const w = css.create({ ${options.join(', ')} });\n` +
+          `const u = css.create({ c: { color: 'red' }, d: { color: 'blue' } });\n` +
+          `const Card = ({ cardStyle }: { cardStyle: css.Style }) => <div sx={cardStyle} />;\n` +
+          `export const A = ({ k, j, n, on }: any) => <Card cardStyle={[w[k], u[j], on && s.fn(n)]} />;\n` +
+          picks
+            .flatMap((k) =>
+              ['c', 'd'].map(
+                (j) =>
+                  `export const ${k}_${j} = ({ n, on }: any) => <Card cardStyle={[${k === 'missing' ? '' : `w.${k}, `}u.${j}, on && s.fn(n)]} />;\n`,
+              ),
+            )
+            .join(''),
+      });
+      expect(code).toContain('=== void 0 ?');
+      expect(code).toMatch(/__plumeria__\$\$k0 < 20 \?/);
+      const read = reader(code, 'A', 'k, j, n, on');
+      for (const k of picks)
+        for (const j of ['c', 'd'])
+          for (const on of [true, false])
+            expect(read(k, j, 4, on)).toEqual(
+              reader(code, `${k}_${j}`, 'n, on')(4, on),
+            );
     });
   });
 });
