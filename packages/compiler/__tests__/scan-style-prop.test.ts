@@ -73,6 +73,6 @@ export const Uses = () => <Boxed classStyle={styles.a} />;`,
     const { code } = await transform(receiver, 'classStyle');
 
     expect(code).not.toContain('className=""');
-    expect(code).toContain('[classStyle]');
+    expect(code).toContain('= (classStyle)');
   });
 });
