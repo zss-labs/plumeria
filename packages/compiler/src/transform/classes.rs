@@ -3449,7 +3449,12 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                 return (code, false);
             }
         }
-        let name = self.fresh(names);
+        let shared = !assign && self.decl_sites.contains_key(&super::hoist::MODULE_SITE);
+        let name = if shared {
+            format!("{PREFIX}i")
+        } else {
+            self.fresh(names)
+        };
         let entries: Vec<(String, String)> = keyed
             .options
             .iter()
@@ -3461,6 +3466,8 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
         let body = index_chain(&name, &values, &fallback);
         if assign {
             keys.push(name.clone());
+        }
+        if assign || shared {
             return (format!("({name} = {table}[{text}], {body})"), false);
         }
         (format!("(({name}) => {body})({table}[{text}])"), false)
