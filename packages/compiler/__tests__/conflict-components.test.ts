@@ -3,6 +3,7 @@ import * as os from 'os';
 import * as path from 'path';
 import { DEFAULT_STYLE_PROP } from '@plumeria/utils';
 import { implementations } from '../compiler-implementations';
+import { lookupVars } from '../compiler-implementations/lookup-vars';
 
 describe.each(implementations)('$name', ({ transformSource }) => {
   const DIR = fs.realpathSync(
@@ -57,7 +58,7 @@ const bridge = css.create({
 
   const evaluate = (expr: string, vars: Record<string, unknown>) => {
     const names = Object.keys(vars);
-    const fn = new Function(...names, `return (${expr});`);
+    const fn = new Function(...names, `${lookupVars(expr)}return (${expr});`);
     return norm(fn(...names.map((n) => vars[n])));
   };
 
