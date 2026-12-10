@@ -793,8 +793,8 @@ const t = css.create({ __plumeria__$$0: { color: 'red' }, b: { color: 'blue' }, 
 export const A = ({ getKey }) => <div sx={[t[getKey()], t[getKey()]]} />;`,
         'generated-key.tsx',
       );
-      expect(code).toContain('"__plumeria__$$0":"xq96bg3w"');
-      expect(code).not.toContain('"__plumeria__$$a0":');
+      expect(code).toContain('=== "__plumeria__$$0" ? "xq96bg3w"');
+      expect(code).not.toContain('=== "__plumeria__$$a0"');
     });
 
     it('leaves an attribute that reads between sx and style in place', async () => {
