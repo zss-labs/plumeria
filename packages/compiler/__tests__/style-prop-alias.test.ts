@@ -1,3 +1,4 @@
+import { transformSync } from '@swc/core';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -60,20 +61,82 @@ export const Labeled = () => <Button labels={[label]} />;
   it('passes a const alias of a style to a component through sx', async () => {
     const code = await run('Page.tsx');
     expect(code).not.toContain('<Button className=');
-    expect(code.match(/<Button sx=\{"\w+"\}/g)).toHaveLength(3);
+    expect(code.match(/<Button sx=\{"\w+"\}/g)).toHaveLength(2);
+    expect(code).toMatch(/<Button sx=\{\["\w+", "\w+"\]\}/);
   });
 
   it('registers the aliased style in the scan', () => {
     const summary = scanAll(DIR, DEFAULT_STYLE_PROP) as {
-      componentPropsTable: Record<string, Record<string, unknown[]>>;
+      componentPropsTable: Record<string, Record<string, { slot?: number }[]>>;
     };
     const entries =
       summary.componentPropsTable[`${at('Button.tsx')}-Button`]?.sx ?? [];
-    expect(entries).toHaveLength(3);
+    expect(entries.map((entry) => entry.slot)).toEqual([
+      0,
+      1,
+      undefined,
+      undefined,
+    ]);
   });
 
   it('leaves a const alias of a plain member in another prop alone', async () => {
     const code = await run('Page.tsx');
     expect(code).toContain('labels={[label]}');
   });
+});
+
+it('emits the same per-slot keys for independent bracket choices in Rust and TS', async () => {
+  const cwd = fs.realpathSync(
+    fs.mkdtempSync(path.join(os.tmpdir(), 'plumeria-slots-')),
+  );
+  const filePath = path.join(cwd, 'Page.tsx');
+  const source = `import * as css from '@plumeria/core';
+    const colors = css.create({ a: { color: 'red' }, b: { color: 'blue' } });
+    const sizes = css.create({ a: { width: 1 }, b: { width: 2 } });
+    const Box = ({ sx }) => <div sx={sx} />;
+    export const Page = ({ x, y }) => <Box sx={[colors[x], sizes[y]]} />;`;
+  try {
+    fs.writeFileSync(filePath, source);
+    const outputs = [];
+    for (const impl of implementations) {
+      const { code } = await impl.transformSource({
+        source,
+        moduleId: filePath,
+        filePath,
+        root: cwd,
+        cwd,
+        styleProp: DEFAULT_STYLE_PROP,
+        isDev: false,
+        addDependency: () => {},
+      });
+      const { code: js } = transformSync(code, {
+        jsc: {
+          parser: { syntax: 'typescript', tsx: true },
+          target: 'es2022',
+          transform: { react: { runtime: 'classic', pragma: 'h' } },
+        },
+        module: { type: 'commonjs' },
+      });
+      const exports = {} as {
+        Page: (props: { x: string; y: string }) => unknown;
+      };
+      new Function('exports', 'require', 'h', js)(
+        exports,
+        () => ({}),
+        (type: unknown, props: { sx: string[] }) =>
+          typeof type === 'function' ? [props.sx, type(props)] : props,
+      );
+      const results = ['a', 'b', 'missing'].flatMap((x) =>
+        ['a', 'b', 'missing'].map((y) => exports.Page({ x, y })),
+      );
+      outputs.push(results);
+    }
+    expect(outputs[0]).toEqual(outputs[1]);
+    expect(outputs[0][0]).toEqual([
+      [expect.any(String), expect.any(String)],
+      { className: expect.any(String) },
+    ]);
+  } finally {
+    fs.rmSync(cwd, { recursive: true, force: true });
+  }
 });
