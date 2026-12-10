@@ -74,15 +74,15 @@ describe.each(implementations)('$name', ({ transformSource }) => {
       },
       module: { type: 'commonjs' },
     });
-    const exports: Record<string, () => Element> = {};
+    const exports: Record<string, (props: object) => Element> = {};
     type Element = { type: unknown; props: Record<string, unknown> };
     const h = (type: unknown, props: Record<string, unknown> | null) => ({
       type,
       props: props ?? {},
     });
     new Function('exports', 'require', 'h', js)(exports, () => ({}), h);
-    const element = (name: string) => {
-      let node = exports[name]();
+    const element = (name: string, props = {}) => {
+      let node = exports[name](props);
       while (typeof node.type === 'function')
         node = (node.type as (props: object) => Element)(node.props);
       return {
@@ -95,6 +95,132 @@ describe.each(implementations)('$name', ({ transformSource }) => {
     };
     return Object.assign(element, { exports: exports as any });
   };
+
+  it('reads a receiver prop getter once across array slots', async () => {
+    const element = render(
+      await run(`
+      import * as css from '@plumeria/core';
+      const s = css.create({ a: { color: 'red' }, b: { width: 2 } });
+      export const Box = (props) => <div sx={props.styles} />;
+      export const Caller = () => <Box styles={[s.a, s.b]} />;
+      export const Direct = () => <div sx={[s.a, s.b]} />;
+    `),
+    );
+    const keys = element.exports.Caller().props.styles;
+    expect(keys).toEqual([expect.any(String), expect.any(String)]);
+    const read = jest.fn().mockReturnValueOnce(keys);
+    const actual = element('Box', {
+      get styles() {
+        return read();
+      },
+    });
+    expect(read).toHaveBeenCalledTimes(1);
+    expect(actual).toEqual(element('Direct'));
+  });
+
+  it('evaluates a receiver gate once for the entire style array', async () => {
+    const element = render(
+      await run(`
+      import * as css from '@plumeria/core';
+      const styles = css.create({ a: { color: 'red' }, b: { width: 2 } });
+      const Box = ({ sx, gate }) => <div sx={gate() && sx} />;
+      export const App = ({ gate }) => <Box sx={[styles.a, styles.b]} gate={gate} />;
+      export const Direct = () => <div sx={[styles.a, styles.b]} />;
+    `),
+    );
+    const gate = jest.fn().mockReturnValueOnce(true).mockReturnValue(false);
+    const actual = element('App', { gate });
+    expect(gate).toHaveBeenCalledTimes(1);
+    expect(actual).toEqual(element('Direct'));
+  });
+
+  it('shares a receiver gate between single and array call sites', async () => {
+    const element = render(
+      await run(`
+      import * as css from '@plumeria/core';
+      const styles = css.create({ a: { color: 'red' }, b: { width: 2 } });
+      const Box = ({ sx, gate }) => <div sx={gate() && sx} />;
+      export const App = ({ gate }) => <Box sx={[styles.a, styles.b]} gate={gate} />;
+      export const Single = ({ gate }) => <Box sx={styles.a} gate={gate} />;
+      export const Direct = () => <div sx={[styles.a, styles.b]} />;
+    `),
+    );
+    const gate = jest.fn().mockReturnValueOnce(true).mockReturnValue(false);
+    const actual = element('App', { gate });
+    expect(gate).toHaveBeenCalledTimes(1);
+    expect(actual).toEqual(element('Direct'));
+  });
+
+  it.each([2, 3])(
+    'evaluates a receiver gate written %i times once per place',
+    async (count) => {
+      const uses = Array.from({ length: count }, () => 'gate() && sx');
+      const element = render(
+        await run(`
+        import * as css from '@plumeria/core';
+        const styles = css.create({ a: { color: 'red' }, b: { width: 2 } });
+        const Box = ({ sx, gate }) => <div sx={[${uses.join(', ')}]} />;
+        export const App = ({ gate }) => <Box sx={[styles.a, styles.b]} gate={gate} />;
+        export const Direct = () => <div sx={[styles.a, styles.b]} />;
+      `),
+      );
+      const gate = jest.fn().mockReturnValue(true);
+      const actual = element('App', { gate });
+      expect(gate).toHaveBeenCalledTimes(count);
+      expect(actual).toEqual(element('Direct'));
+    },
+  );
+
+  it.each(['element', 'styled', 'forward', 'use'] as const)(
+    'preserves direct array precedence through a %s receiver',
+    async (kind) => {
+      const base =
+        "{ color: 'black', ':hover': { color: 'black' }, '@media (min-width: 20px)': { color: 'black' } }";
+      const receiver = {
+        element:
+          'const Box = ({ sx = s.b, gate = true }) => <div sx={[s.base, gate && sx]} />;',
+        styled: `const Box = styled.div(${base});`,
+        forward:
+          'const Leaf = ({ sx }) => <div sx={[s.base, sx]} />; const Box = ({ sx }) => <Leaf sx={sx} />;',
+        use: 'const Box = ({ sx }) => <div className={css.use(s.base, sx)} />;',
+      }[kind];
+      const source = `
+        import * as css from '@plumeria/core';
+        ${kind === 'styled' ? head : ''}
+        const s = css.create({
+          base: ${base},
+          a: { color: 'red', ':hover': { color: 'red' }, '@media (min-width: 20px)': { color: 'red' }, padding: 4 },
+          b: { color: 'blue', ':hover': { color: 'blue' }, '@media (min-width: 20px)': { color: 'blue' } },
+        });
+        ${receiver}
+        export const ArrayCase = ({ on }) => <Box sx={[s.a, , on && s.b]} />;
+        export const Mixed = ({ on }) => <Box sx={on ? [s.a, s.b] : s.a} />;
+        export const Single = () => <Box sx={s.a} />;
+        export const Default = () => <Box />;
+        export const Gated = () => <Box gate={false} sx={[s.a, s.b]} />;
+        export const Base = () => <div sx={s.base} />;
+        export const Fallback = () => <div sx={[s.base, s.b]} />;
+        export const Direct = ({ on }) => <div sx={[s.base, s.a, on && s.b]} />;
+      `;
+      if (kind === 'forward') {
+        await expect(run(source)).rejects.toThrow(
+          'cannot be passed on to <Leaf>',
+        );
+        return;
+      }
+      const element = render(await run(source));
+      for (const on of [true, false]) {
+        for (const name of ['Mixed', 'ArrayCase']) {
+          expect(element(name, { on })).toEqual(element('Direct', { on }));
+        }
+      }
+      expect(element('Single')).toEqual(element('Direct', { on: false }));
+      if (kind === 'element') {
+        expect(element('Gated')).toEqual(element('Base'));
+        expect(element('Default')).toEqual(element('Fallback'));
+      }
+    },
+  );
 
   it('merges parent, child and call-site styles in that order', async () => {
     const reference = render(
