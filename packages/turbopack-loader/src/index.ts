@@ -75,7 +75,12 @@ export const devGenerationsPath = (cwd: string) =>
   );
 
 const DEFAULT_INCLUDE = ['**/*.{js,jsx,ts,tsx}'];
-const DEFAULT_EXCLUDE = ['**/node_modules/**', '**/dist/**', '**/.next/**'];
+const DEFAULT_EXCLUDE = [
+  '**/node_modules/**',
+  'dist/**',
+  'build/**',
+  '**/.next/**',
+];
 const BROAD_NODE_MODULES = new Set(['**/node_modules/**', 'node_modules/**']);
 
 export function compileStylesheet(options: LoaderOptions, cwd: string) {
@@ -90,20 +95,20 @@ export function compileStylesheet(options: LoaderOptions, cwd: string) {
     include: options.include ?? DEFAULT_INCLUDE,
     exclude: options.exclude ?? DEFAULT_EXCLUDE,
   });
-  const include = packagesOf(cwd).flatMap((pkg) =>
-    pkg.sourceDirs.map(
-      (dir) =>
-        `${path.relative(cwd, dir).replace(/\\/g, '/')}/**/*.{js,jsx,ts,tsx}`,
-    ),
+  const roots = packagesOf(cwd).flatMap((pkg) =>
+    pkg.sourceDirs.map((dir) => path.relative(cwd, dir).replace(/\\/g, '/')),
   );
-  if (include.length === 0) return css;
+  if (roots.length === 0) return css;
   return (
     compileCSS({
       ...shared,
-      include,
-      exclude: (options.exclude ?? []).filter(
-        (pattern) => !BROAD_NODE_MODULES.has(pattern),
-      ),
+      include: roots.map((root) => `${root}/**/*.{js,jsx,ts,tsx}`),
+      exclude: [
+        ...(options.exclude ?? []).filter(
+          (pattern) => !BROAD_NODE_MODULES.has(pattern),
+        ),
+        ...roots.flatMap((root) => [`${root}/dist/**`, `${root}/build/**`]),
+      ],
     }) +
     '\n' +
     css
