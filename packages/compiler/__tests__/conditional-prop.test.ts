@@ -12,6 +12,7 @@ import {
   deepMerge,
 } from '@plumeria/utils';
 import { implementations } from '../compiler-implementations';
+import { lookupVars } from '../compiler-implementations/lookup-vars';
 
 describe.each(implementations)('$name', ({ transformSource }) => {
   const DIR = fs.realpathSync(
@@ -108,10 +109,11 @@ export const Parent = () => (
     if (!expr) throw new Error(`no className in:\n${code}`);
     return (styleArray: unknown, cond: unknown) =>
       norm(
-        new Function('styleArray', 'cond', `return (${expr});`)(
-          styleArray,
-          cond,
-        ) ?? '',
+        new Function(
+          'styleArray',
+          'cond',
+          `${lookupVars(expr)}return (${expr});`,
+        )(styleArray, cond) ?? '',
       );
   };
 
