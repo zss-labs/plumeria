@@ -572,6 +572,7 @@ struct PropPossibility {
     key: String,
     style: Object,
     has_vars: bool,
+    slot: Option<u32>,
 }
 
 pub(super) struct Builder {
@@ -583,6 +584,7 @@ pub(super) struct Builder {
     base_chunks: Vec<(i64, Object)>,
     base_style: Object,
     is_style_prop: bool,
+    slot_sources: FxHashMap<u32, (u32, String, Option<u32>)>,
 }
 
 impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
@@ -1143,6 +1145,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
             base_chunks: Vec::new(),
             base_style: Object::new(),
             is_style_prop,
+            slot_sources: FxHashMap::default(),
         };
         let mut is_optimizable = true;
 
@@ -1232,6 +1235,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
             prop_var_spreads,
             base_chunks,
             base_style,
+            slot_sources,
             ..
         } = builder;
 
@@ -1308,7 +1312,19 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                 })
         {
             let mut bound_groups: FxHashMap<u32, String> = FxHashMap::default();
+            let mut bound_slots: FxHashMap<u32, String> = FxHashMap::default();
             for (c, source) in conditionals.iter_mut().zip(test_sources) {
+                if let Some((id, shared, slot)) = c.group_id.and_then(|group| slot_sources.get(&group)) {
+                    let param = bound_slots.entry(*id).or_insert_with(|| {
+                        bound.push(shared.clone());
+                        format!("{PREFIX}{}", bound.len() - 1)
+                    });
+                    c.test_lhs = Some(match slot {
+                        Some(index) => format!("({param}?.[{index}] ?? \"\")"),
+                        None => param.clone(),
+                    });
+                    continue;
+                }
                 let name = c
                     .group_id
                     .and_then(|group| bound_groups.get(&group).cloned());
@@ -2244,6 +2260,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                     key: key.clone(),
                     style,
                     has_vars: false,
+                    slot: None,
                 });
                 possibilities = Some(list);
                 let span = fallback.span();
@@ -2295,39 +2312,61 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
         } else {
             source.clone()
         };
-        let test_lhs = if gates.is_empty() {
-            token
-        } else {
-            format!("(({}) ? {token} : \"\")", gates.join(" && "))
-        };
-        builder.group_id_counter += 1;
-        let group_id = builder.group_id_counter;
-        let current_order = builder.source_order;
-        builder.source_order += 1;
-
-        let mut seen: FxHashSet<String> = FxHashSet::default();
-        let push_option = |builder: &mut Builder, value_name: String, style: Object| {
-            builder.conditionals.push(Conditional {
-                can_skip_test: false,
-                test: expr.span(),
-                test_string: Some(format!("{test_lhs} === {}", quote(&value_name))),
-                test_lhs: Some(test_lhs.clone()),
-                truthy: style,
-                falsy: Object::new(),
-                group_id: Some(group_id),
-                value_name: Some(value_name),
-                order: current_order,
-                closed: false,
-            });
-        };
-        for entry in possibilities {
-            if !seen.insert(entry.key.clone()) {
-                continue;
+        let mut slots: Vec<Option<u32>> = possibilities.iter().map(|entry| entry.slot).collect();
+        slots.sort_unstable();
+        slots.dedup();
+        let share = (slots.len() > 1 && (!gates.is_empty() || !is_identifier(&token))).then(|| {
+            let shared = if gates.is_empty() {
+                token.clone()
+            } else {
+                format!("(({}) ? {token} : \"\")", gates.join(" && "))
+            };
+            (builder.group_id_counter + 1, shared)
+        });
+        for slot in slots {
+            let test_lhs = match slot {
+                Some(index) => format!("{token}?.[{index}]"),
+                None => token.clone(),
+            };
+            let test_lhs = if gates.is_empty() {
+                test_lhs
+            } else {
+                format!("(({}) ? {test_lhs} : \"\")", gates.join(" && "))
+            };
+            builder.group_id_counter += 1;
+            let group_id = builder.group_id_counter;
+            let current_order = builder.source_order;
+            builder.source_order += 1;
+            if let Some((id, shared)) = &share {
+                builder
+                    .slot_sources
+                    .insert(group_id, (*id, shared.clone(), slot));
             }
-            push_option(builder, entry.key, entry.style);
-        }
-        if !gates.is_empty() {
-            push_option(builder, String::new(), Object::new());
+
+            let mut seen: FxHashSet<&str> = FxHashSet::default();
+            let push_option = |builder: &mut Builder, value_name: String, style: Object| {
+                builder.conditionals.push(Conditional {
+                    can_skip_test: false,
+                    test: expr.span(),
+                    test_string: Some(format!("{test_lhs} === {}", quote(&value_name))),
+                    test_lhs: Some(test_lhs.clone()),
+                    truthy: style,
+                    falsy: Object::new(),
+                    group_id: Some(group_id),
+                    value_name: Some(value_name),
+                    order: current_order,
+                    closed: false,
+                });
+            };
+            for entry in possibilities.iter().filter(|entry| entry.slot == slot) {
+                if !seen.insert(&entry.key) {
+                    continue;
+                }
+                push_option(builder, entry.key.clone(), entry.style.clone());
+            }
+            if !gates.is_empty() {
+                push_option(builder, String::new(), Object::new());
+            }
         }
         Ok(true)
     }
@@ -3231,9 +3270,29 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
         })
         .flatten()
         .unwrap_or_default();
-        let body = self
-            .decide(&rows, &plan.reads, &calls, &inline, &mut names, &mut keys, plan.assign)
-            .0;
+        let mut slots: Vec<u32> = entries.iter().filter_map(|entry| entry.slot).collect();
+        slots.sort_unstable();
+        slots.dedup();
+        let body = if slots.is_empty() {
+            self.decide(&rows, &plan.reads, &calls, &inline, &mut names, &mut keys, plan.assign)
+                .0
+        } else {
+            let mut parts: Vec<String> = Vec::new();
+            for slot in &slots {
+                let rows: Vec<Row> = rows
+                    .iter()
+                    .zip(entries)
+                    .filter(|(_, entry)| entry.slot == Some(*slot))
+                    .map(|(row, _)| row.clone())
+                    .collect();
+                let reads = &plan.reads;
+                parts.push(
+                    self.decide(&rows, reads, &calls, &inline, &mut names, &mut keys, plan.assign)
+                        .0,
+                );
+            }
+            format!("[{}]", parts.join(", "))
+        };
         if let Some(site) = site
             && plan.assign
         {
@@ -3535,6 +3594,7 @@ fn to_possibility(entry: &TableEntry) -> PropPossibility {
         key: entry.key.clone(),
         style: entry.style.clone(),
         has_vars: entry.has_vars,
+        slot: entry.slot,
     }
 }
 
