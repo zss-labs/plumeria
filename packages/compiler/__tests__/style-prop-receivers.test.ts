@@ -208,17 +208,17 @@ export const Unseen = () => <Alone sx={styles.b} />;`,
 
       // one entry per style reaching it, whatever the prop is called
       expect(declarationOf(code, 'Alone')).toMatch(
-        /className=\{\(\{__proto__:null,("\w+":"[\w ]+",?)+\}\[sx\] \|\| ""\)\}/,
+        /className=\{\([\w$]+ = \(sx\), .*(=== "\w+" \? "[\w ]+" : .*)+""\)\}/,
       );
       expect(declarationOf(code, 'Renamed')).toMatch(
-        /\[styleArray\] \|\| "xbief8v4"/,
+        /= \(styleArray\), .*: "xbief8v4"\)/,
       );
     });
 
     it('includes the component base in the lookup values and fallback', async () => {
       const code = await compile(RECEIVERS);
       expect(declarationOf(code, 'Merged')).toMatch(
-        /"\w+":"xbief8v4 [\w ]+".*\] \|\| "xbief8v4"/,
+        /=== "\w+" \? "xbief8v4 [\w ]+".*: "xbief8v4"\)/,
       );
     });
 
@@ -233,7 +233,7 @@ export const Unseen = () => <Alone sx={styles.b} />;`,
       const start = code.indexOf(marker);
       const next = code.indexOf('\nexport ', start + 1);
       expect(code.slice(start, next === -1 ? undefined : next)).toMatch(
-        /\[sx\] \|\| "xbief8v4"\)/,
+        /= \(sx\), .*: "xbief8v4"\)/,
       );
     });
   });
@@ -286,7 +286,7 @@ export const Unseen = () => <Alone sx={styles.b} />;`,
 
     it('builds a table where the wrapped component applies the prop', async () => {
       const code = await compile(COMPARED);
-      expect(code.match(/\[sx\] \|\| "xbief8v4"\)/g)).toHaveLength(3);
+      expect(code.match(/= \(sx\), .*?: "xbief8v4"\)/g)).toHaveLength(3);
     });
 
     // memo(Plain) is Plain, so a style passed to it is read as one passed to
@@ -330,8 +330,8 @@ export const Unseen = () => <Alone sx={styles.b} />;`,
           /sx=\{"\w+"\}/,
         );
         const fallback = name === 'UseAlone' ? '' : 'xbief8v4';
-        expect(declarationOf(await compile(VIA_USE), name)).toContain(
-          `[sx] || "${fallback}"`,
+        expect(declarationOf(await compile(VIA_USE), name)).toMatch(
+          new RegExp(`= \\(sx\\), .*: "${fallback}"\\)`),
         );
       },
     );
@@ -339,7 +339,9 @@ export const Unseen = () => <Alone sx={styles.b} />;`,
     it('folds the base into each css.use lookup value', async () => {
       const code = await compile(VIA_USE);
       for (const name of ['UseWithBase', 'UseListed']) {
-        expect(declarationOf(code, name)).toMatch(/"\w+":"xbief8v4 \w+"/);
+        expect(declarationOf(code, name)).toMatch(
+          /=== "\w+" \? "xbief8v4 \w+"/,
+        );
       }
     });
 
@@ -358,7 +360,7 @@ export const Unseen = () => <Alone sx={styles.b} />;`,
 
       const receivers = await compile(RECEIVERS);
       expect(declarationOf(receivers, 'Merged')).toContain(
-        '[((sx && sx.key) || sx)]',
+        '= (((sx && sx.key) || sx))',
       );
       expect(declarationOf(receivers, 'Merged')).toContain(
         'style={{ ...(sx && sx.vars) }}',
