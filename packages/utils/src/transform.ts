@@ -56,6 +56,7 @@ import {
   collectDeclSites,
   collectSiteScopes,
   insertions,
+  reservedNames,
   usesReservedName,
 } from './hoist';
 import type { DeclSite } from './hoist';
@@ -323,14 +324,6 @@ const classTernary = (part: string) => {
   if (truthy === undefined) return undefined;
   return { test: left.slice(0, question), truthy, falsy };
 };
-
-const lookupTable = (entries: Array<[string, string]>, closed = false) =>
-  `{${closed ? '' : '__proto__:null,'}${entries
-    .map(
-      ([key, value]) =>
-        `${key === '__proto__' ? '["__proto__"]' : JSON.stringify(key)}:${value}`,
-    )
-    .join(',')}}`;
 
 const distinctEntries = (
   all: Array<[string, string]>,
@@ -1070,10 +1063,17 @@ export const transformSource = async (
       if (!unique || !declared.includes(temp)) declared.push(temp);
   };
 
-  const moduleTemp = (): string | null => {
-    if (!declSites.has(MODULE_SITE)) return null;
-    declareTemps(MODULE_SITE, [`${PREFIX}l`]);
-    return `${PREFIX}l`;
+  let lookupName: string | undefined;
+  let lookupPending = false;
+  const moduleTemp = (): string => {
+    if (lookupName === undefined) {
+      const taken = declSites.size ? new Set<string>() : reservedNames(ast);
+      lookupName = `${PREFIX}l`;
+      while (taken.has(lookupName)) lookupName += '_';
+    }
+    if (declSites.has(MODULE_SITE)) declareTemps(MODULE_SITE, [lookupName]);
+    else lookupPending = true;
+    return lookupName;
   };
 
   const argNames = (from: number, to: number) =>
@@ -2078,40 +2078,21 @@ export const transformSource = async (
     );
     const [fallback] = branches.pop()!;
     const temp = assign ? freshKeyName(names) : moduleTemp();
-    if (temp !== null) {
-      if (assign) keys.push(temp);
-      const entries = keyed.options.map((option, index): [string, string] => [
-        String(option),
-        branches[index][0],
-      ]);
-      return [
-        comparisonChain(
-          temp,
-          text,
-          distinctEntries(entries, fallback),
-          fallback,
-          false,
-        ),
+    if (assign) keys.push(temp);
+    const entries = keyed.options.map((option, index): [string, string] => [
+      String(option),
+      branches[index][0],
+    ]);
+    return [
+      comparisonChain(
+        temp,
+        text,
+        distinctEntries(entries, fallback),
+        fallback,
         false,
-      ];
-    }
-    if (branches.every(([, fixed]) => fixed)) {
-      const table = lookupTable(
-        keyed.options.map((option, index) => [
-          String(option),
-          branches[index][0],
-        ]),
-      );
-      return [`(${table}[${text}] ?? ${fallback})`, false];
-    }
-    const name = freshKeyName(names);
-    const table = lookupTable(
-      keyed.options.map((option, index) => [String(option), String(index)]),
-    );
-    let body = fallback;
-    for (let index = branches.length - 1; index >= 0; index--)
-      body = `(${name} === ${index} ? ${branches[index][0]} : ${body})`;
-    return [`((${name}) => ${body})(${table}[${text}])`, false];
+      ),
+      false,
+    ];
   };
 
   const componentParamNames = new Set<string>();
@@ -3371,7 +3352,7 @@ export const transformSource = async (
     });
     const stateWeights = getStateWeights(stateSources);
 
-    const lookupTemp = (key: string, closed = false): string | null => {
+    const lookupTemp = (key: string, closed = false): string => {
       if (closed && isIdentifierSource(key) && !key.startsWith(PREFIX))
         return key;
       if (argBase !== null) return `${PREFIX}a${argBase++}`;
@@ -3382,18 +3363,17 @@ export const transformSource = async (
       key: string,
       fallback: string,
       closed: boolean,
-      op: '||' | '??',
-      reuse?: string | null,
-    ): { code: string; temp?: string | null } => {
-      const entries = distinctEntries(all, fallback);
-      const temp = reuse === undefined ? lookupTemp(key, closed) : reuse;
-      if (temp === null)
-        return {
-          code: `(${lookupTable(entries, closed)}[${key}] ${op} ${fallback})`,
-          temp,
-        };
+      reuse?: string,
+    ): { code: string; temp: string } => {
+      const temp = reuse ?? lookupTemp(key, closed);
       return {
-        code: comparisonChain(temp, key, entries, fallback, closed),
+        code: comparisonChain(
+          temp,
+          key,
+          distinctEntries(all, fallback),
+          fallback,
+          closed,
+        ),
         temp,
       };
     };
@@ -3569,7 +3549,7 @@ export const transformSource = async (
       entries: Array<[string, string]>;
       common: string;
       closed: boolean;
-      temp?: string | null;
+      temp: string;
     }> = [];
     const indepVarGroups: Record<number, StyleConditional[]> = {};
     indepConditionals.forEach((c) => {
@@ -3599,7 +3579,6 @@ export const transformSource = async (
           commonTestExpr,
           '""',
           closed,
-          '||',
         );
         lookups.push({
           at: classParts.length,
@@ -3811,7 +3790,6 @@ export const transformSource = async (
               key,
               expr,
               closed,
-              '??',
             ).code;
           }
         });
@@ -3876,7 +3854,6 @@ export const transformSource = async (
           lookup.common,
           withClass(),
           lookup.closed,
-          '||',
           lookup.temp,
         ).code,
       );
@@ -4957,6 +4934,14 @@ export const transformSource = async (
     const declared = declSites.get(site);
     if (!declared || !names.length) continue;
     for (const [at, content] of insertions(declared, names, sourceBuffer))
+      replacements.push({ start: at, end: at, content });
+  }
+
+  if (lookupPending && lookupName) {
+    const site = collectDeclSites(ast, source, baseByteOffset).get(
+      MODULE_SITE,
+    )!;
+    for (const [at, content] of insertions(site, [lookupName], sourceBuffer))
       replacements.push({ start: at, end: at, content });
   }
 
