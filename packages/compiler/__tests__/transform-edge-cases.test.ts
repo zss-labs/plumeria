@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { implementations } from '../compiler-implementations';
+import { inlineLookups } from '../compiler-implementations/lookup-vars';
 
 describe.each(implementations)('$name', ({ transformSource, compileCSS }) => {
   const DIR = fs.realpathSync(
@@ -34,7 +35,8 @@ const s = css.create({
       isDev: false,
     });
     return {
-      code,
+      code: inlineLookups(code),
+      raw: code,
       css: compileCSS({ include: ['**/*.{ts,tsx}'], exclude: [], cwd }),
     };
   };
@@ -891,6 +893,109 @@ export const A = ({ n, on }: any) => <Card cardStyle={[on && s.a, s.fn(n)]} />;`
       expect(code).toContain(
         `((on) ? "${RED}" : ({__proto__:null,"c":"xpv3i5c8","x":"xpv3i5c8","y":"x3git8yv"}[k] ?? ""))`,
       );
+    });
+  });
+
+  describe('transform: lookup tables built once per module', () => {
+    const className = (code: string) => {
+      const line = code.split('\n').find((l) => l.includes('className={'))!;
+      return line.slice(
+        line.indexOf('className={') + 'className={'.length,
+        line.lastIndexOf('} />'),
+      );
+    };
+
+    it('shares one module variable between identical tables', async () => {
+      const { raw: code } = await app(
+        `export const A = ({ k }: any) => <div sx={s[k]} />;\n` +
+          `export const B = ({ k }: any) => <div sx={s[k]} />;`,
+      );
+      expect(code.match(/var __plumeria__\$\$m0;/g)).toHaveLength(1);
+      expect(
+        code.match(/\(__plumeria__\$\$m0 \|\| \(__plumeria__\$\$m0 = \{/g),
+      ).toHaveLength(2);
+      expect(code).not.toContain('__plumeria__$$m1');
+    });
+
+    it('keeps the table inline when the source holds a generated name', async () => {
+      const { raw: code } = await app(
+        `export const __plumeria__$$m0 = 1;\n` +
+          `export const A = ({ k }: any) => <div sx={s[k]} />;`,
+      );
+      expect(code).not.toContain('var __plumeria__$$m0');
+      expect(code).toContain('({__proto__:null,');
+    });
+
+    it('reads a table with 2,048 options', async () => {
+      const options = Array.from(
+        { length: 2048 },
+        (_, i) => `k${i}: { width: ${i + 1} }`,
+      );
+      const { raw: code } = await transform({
+        'app.tsx':
+          `import * as css from '@plumeria/core';\n` +
+          `const w = css.create({ ${options.join(', ')} });\n` +
+          `export const A = ({ k }: any) => <div sx={w[k]} />;`,
+      });
+      const read = new Function(
+        `${code.match(/^var [^;]+;/m)![0]} return (k) => ${className(code)};`,
+      )();
+      const first = read('k0');
+      const last = read('k2047');
+      expect(first).toMatch(/^x\w+$/);
+      expect(last).toMatch(/^x\w+$/);
+      expect(first).not.toBe(last);
+      expect(read('missing')).toBe('');
+      expect(read(Symbol('k0'))).toBe('');
+    });
+
+    const relay = (options: string[], passed: string) =>
+      transform({
+        'app.tsx':
+          `import * as css from '@plumeria/core';\n` +
+          `const s = css.create({ fn: (n: number) => ({ height: n }) });\n` +
+          `const w = css.create({ ${options.join(', ')} });\n` +
+          `const Card = ({ cardStyle }: { cardStyle: css.Style }) => <div sx={cardStyle} />;\n` +
+          `export const A = ({ k, n, on }: any) => <Card cardStyle={${passed}} />;`,
+      });
+
+    it('relays shared variables with a key from one table', async () => {
+      const { raw: code } = await relay(
+        [`a: { width: 1 }`, `b: { width: 2 }`],
+        '[s.fn(n), w[k]]',
+      );
+      expect(code).toMatch(
+        /\{ key: \(__plumeria__\$\$m\d+ \|\| \(__plumeria__\$\$m\d+ = \{__proto__:null,"a":"\w+","b":"\w+"\}\)\)\[__plumeria__\$\$t\d+\] \?\? "\w+", vars: \{ \.\.\.__plumeria__\$\$v0 \} \}/,
+      );
+      expect(code).not.toContain('=== 0 ?');
+    });
+
+    it('relays a keyed style with 2,048 options', async () => {
+      const options = Array.from(
+        { length: 2048 },
+        (_, i) => `k${i}: { width: ${i + 1} }`,
+      );
+      const { raw: code } = await relay(options, '[w[k], on && s.fn(n)]');
+      expect(code).toContain('=== void 0 ?');
+      const modules = code.match(/^var [^;]+;/m)![0];
+      const line = code.split('\n').find((l) => l.includes('<Card '))!;
+      const locals = line.match(/\{ (let [^;]+;)/)![1];
+      const value = line.slice(
+        line.indexOf('cardStyle={') + 'cardStyle={'.length,
+        line.lastIndexOf('} />'),
+      );
+      const read = new Function(
+        `${modules} return (k, n, on) => { ${locals} return ${value}; };`,
+      )();
+      const first = read('k0', 4, true);
+      const last = read('k2047', 4, true);
+      const missing = read('missing', 4, true);
+      for (const style of [first, last, missing])
+        expect(Object.values(style.vars)).toEqual(['4px']);
+      expect(new Set([first.key, last.key, missing.key]).size).toBe(3);
+      const off = ['k0', 'k2047', 'missing'].map((k) => read(k, 4, false));
+      expect(off.every((key) => typeof key === 'string')).toBe(true);
+      expect(new Set(off).size).toBe(3);
     });
   });
 });
