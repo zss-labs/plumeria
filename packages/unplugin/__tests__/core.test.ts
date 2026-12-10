@@ -362,7 +362,7 @@ it('filters the project files through include and exclude patterns of either kin
   expect(plugin.__plumeriaInternal.projectCss()).toBe('.project {}');
   expect(mockGlobFiles).toHaveBeenCalledWith(
     ['**/*.{js,jsx,ts,tsx}'],
-    ['**/node_modules/**', '**/dist/**'],
+    ['**/node_modules/**', 'dist/**', 'build/**'],
     '/project',
   );
   expect(mockCompileCSS).toHaveBeenCalledWith({
