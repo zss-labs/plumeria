@@ -64,7 +64,7 @@ function attachViteHooks(plugin: any, options?: VitePluginOptions) {
       snap[compKey] = {};
       for (const propName of Object.keys(table[compKey])) {
         snap[compKey][propName] = table[compKey][propName]
-          .map((e) => e.key)
+          .map((e) => JSON.stringify([e.slot, e.key]))
           .sort()
           .join(',');
       }
