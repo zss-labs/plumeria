@@ -138,6 +138,7 @@ pub struct Transformer<'t, 'p, 'b, 'a> {
     pub temp_next: FxHashMap<u32, usize>,
     pub arg_base: std::cell::Cell<Option<usize>>,
     pub helpers: std::cell::RefCell<IndexMap<(String, String), String, FxBuildHasher>>,
+    pub lookup_names: std::cell::RefCell<IndexMap<String, String, FxBuildHasher>>,
     pub removable_attrs: FxHashSet<(u32, u32)>,
 }
 
@@ -171,6 +172,19 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
             .or_insert_with(|| format!("{}f{next}", hoist::PREFIX))
             .clone();
         format!("{name}({args})")
+    }
+
+    pub fn cached_table(&self, table: String) -> String {
+        if !self.decl_sites.contains_key(&hoist::MODULE_SITE) {
+            return table;
+        }
+        let mut names = self.lookup_names.borrow_mut();
+        let next = names.len();
+        let name = names
+            .entry(table.clone())
+            .or_insert_with(|| format!("{}m{next}", hoist::PREFIX))
+            .clone();
+        format!("({name} || ({name} = {table}))")
     }
 
     pub fn text(&self, span: Span) -> String {
@@ -492,6 +506,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
             temp_next: FxHashMap::default(),
             arg_base: std::cell::Cell::new(None),
             helpers: std::cell::RefCell::new(IndexMap::default()),
+            lookup_names: std::cell::RefCell::new(IndexMap::default()),
             removable_attrs: FxHashSet::default(),
         }
     }
@@ -945,6 +960,22 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                     content: format!("{helpers}\n"),
                 });
             }
+        }
+
+        let used: Vec<String> = self
+            .lookup_names
+            .take()
+            .into_values()
+            .filter(|name| {
+                let read = format!("({name} || ");
+                self.replacements.iter().any(|r| r.content.contains(&read))
+            })
+            .collect();
+        if !used.is_empty() {
+            self.site_temps
+                .entry(hoist::MODULE_SITE)
+                .or_default()
+                .extend(used);
         }
 
         for (site, names) in std::mem::take(&mut self.site_temps) {
