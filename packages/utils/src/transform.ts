@@ -324,6 +324,43 @@ const classTernary = (part: string) => {
   return { test: left.slice(0, question), truthy, falsy };
 };
 
+const lookupTable = (entries: Array<[string, string]>, closed = false) =>
+  `{${closed ? '' : '__proto__:null,'}${entries
+    .map(
+      ([key, value]) =>
+        `${key === '__proto__' ? '["__proto__"]' : JSON.stringify(key)}:${value}`,
+    )
+    .join(',')}}`;
+
+const distinctEntries = (
+  all: Array<[string, string]>,
+  fallback: string,
+): Array<[string, string]> => {
+  const distinct = all.filter(([, value]) => value !== fallback);
+  return distinct.length ? distinct : all;
+};
+
+const comparisonChain = (
+  temp: string,
+  key: string,
+  entries: Array<[string, string]>,
+  fallback: string,
+  closed: boolean,
+) => {
+  const head =
+    temp === key
+      ? ''
+      : closed
+        ? `${temp} = (${key}), `
+        : `${temp} = (${key}), typeof ${temp} === "symbol" || (${temp} = \`\${${temp}}\`), `;
+  const chain = entries.reduceRight(
+    (rest, [option, value], index) =>
+      `${temp} === ${JSON.stringify(option)} ? ${value} : ${index === entries.length - 1 ? rest : `(${rest})`}`,
+    fallback,
+  );
+  return `(${head}${chain})`;
+};
+
 const runsNoCode = (value: string) =>
   value.startsWith('(typeof (') ||
   (value.length >= 2 && value.startsWith('"') && value.endsWith('"')) ||
@@ -1031,6 +1068,12 @@ export const transformSource = async (
     if (!declared) siteTemps.set(site, (declared = []));
     for (const temp of temps)
       if (!unique || !declared.includes(temp)) declared.push(temp);
+  };
+
+  const moduleTemp = (): string | null => {
+    if (!declSites.has(MODULE_SITE)) return null;
+    declareTemps(MODULE_SITE, [`${PREFIX}l`]);
+    return `${PREFIX}l`;
   };
 
   const argNames = (from: number, to: number) =>
@@ -2034,33 +2077,41 @@ export const transformSource = async (
         ),
     );
     const [fallback] = branches.pop()!;
-    if (branches.every(([, fixed]) => fixed)) {
-      const pairs = keyed.options.map(
-        (option, index) => `${JSON.stringify(option)}:${branches[index][0]}`,
-      );
+    const temp = assign ? freshKeyName(names) : moduleTemp();
+    if (temp !== null) {
+      if (assign) keys.push(temp);
+      const entries = keyed.options.map((option, index): [string, string] => [
+        String(option),
+        branches[index][0],
+      ]);
       return [
-        `({__proto__:null,${pairs.join(',')}}[${text}] ?? ${fallback})`,
+        comparisonChain(
+          temp,
+          text,
+          distinctEntries(entries, fallback),
+          fallback,
+          false,
+        ),
         false,
       ];
     }
+    if (branches.every(([, fixed]) => fixed)) {
+      const table = lookupTable(
+        keyed.options.map((option, index) => [
+          String(option),
+          branches[index][0],
+        ]),
+      );
+      return [`(${table}[${text}] ?? ${fallback})`, false];
+    }
     const name = freshKeyName(names);
-    const pairs = keyed.options.map(
-      (option, index) => `${JSON.stringify(option)}:${index}`,
+    const table = lookupTable(
+      keyed.options.map((option, index) => [String(option), String(index)]),
     );
     let body = fallback;
     for (let index = branches.length - 1; index >= 0; index--)
       body = `(${name} === ${index} ? ${branches[index][0]} : ${body})`;
-    if (assign) {
-      keys.push(name);
-      return [
-        `(${name} = {__proto__:null,${pairs.join(',')}}[${text}], ${body})`,
-        false,
-      ];
-    }
-    return [
-      `((${name}) => ${body})({__proto__:null,${pairs.join(',')}}[${text}])`,
-      false,
-    ];
+    return [`((${name}) => ${body})(${table}[${text}])`, false];
   };
 
   const componentParamNames = new Set<string>();
@@ -3320,20 +3371,11 @@ export const transformSource = async (
     });
     const stateWeights = getStateWeights(stateSources);
 
-    const lookupTable = (entries: Array<[string, string]>, closed = false) =>
-      `{${closed ? '' : '__proto__:null,'}${entries
-        .map(
-          ([key, value]) =>
-            `${key === '__proto__' ? '["__proto__"]' : JSON.stringify(key)}:${value}`,
-        )
-        .join(',')}}`;
     const lookupTemp = (key: string, closed = false): string | null => {
       if (closed && isIdentifierSource(key) && !key.startsWith(PREFIX))
         return key;
       if (argBase !== null) return `${PREFIX}a${argBase++}`;
-      if (!declSites.has(MODULE_SITE)) return null;
-      declareTemps(MODULE_SITE, [`${PREFIX}l`]);
-      return `${PREFIX}l`;
+      return moduleTemp();
     };
     const lookupChain = (
       all: Array<[string, string]>,
@@ -3343,26 +3385,17 @@ export const transformSource = async (
       op: '||' | '??',
       reuse?: string | null,
     ): { code: string; temp?: string | null } => {
-      const distinct = all.filter(([, value]) => value !== fallback);
-      const entries = distinct.length ? distinct : all;
+      const entries = distinctEntries(all, fallback);
       const temp = reuse === undefined ? lookupTemp(key, closed) : reuse;
       if (temp === null)
         return {
           code: `(${lookupTable(entries, closed)}[${key}] ${op} ${fallback})`,
           temp,
         };
-      const head =
-        temp === key
-          ? ''
-          : closed
-            ? `${temp} = (${key}), `
-            : `${temp} = (${key}), typeof ${temp} === "symbol" || (${temp} = \`\${${temp}}\`), `;
-      const chain = entries.reduceRight(
-        (rest, [option, value], index) =>
-          `${temp} === ${JSON.stringify(option)} ? ${value} : ${index === entries.length - 1 ? rest : `(${rest})`}`,
-        fallback,
-      );
-      return { code: `(${head}${chain})`, temp };
+      return {
+        code: comparisonChain(temp, key, entries, fallback, closed),
+        temp,
+      };
     };
     const generated = [...(elementReads?.values() ?? [])];
     const stableTests: string[] = [];
