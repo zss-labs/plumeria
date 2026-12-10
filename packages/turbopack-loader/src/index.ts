@@ -107,7 +107,11 @@ export function compileStylesheet(options: LoaderOptions, cwd: string) {
         ...(options.exclude ?? []).filter(
           (pattern) => !BROAD_NODE_MODULES.has(pattern),
         ),
-        ...roots.flatMap((root) => [`${root}/dist/**`, `${root}/build/**`]),
+        ...roots.flatMap((root) => [
+          `${root}/**/node_modules/**`,
+          `${root}/dist/**`,
+          `${root}/build/**`,
+        ]),
       ],
     }) +
     '\n' +
