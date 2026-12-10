@@ -2247,11 +2247,13 @@ function runScan(scanCwd: string, styleProp: string): Tables {
   ];
   const files = [
     ...new Set([
-      ...rs.globSync(path.join(root, '**/*.{js,jsx,ts,tsx}'), {
-        exclude,
-        cwd: root,
-        sort: true,
-      }),
+      ...rs
+        .globSync('**/*.{js,jsx,ts,tsx}', {
+          exclude,
+          cwd: root,
+          sort: true,
+        })
+        .map((file) => path.resolve(root, file)),
       ...getSourcePackages()
         .flatMap(sourceDirsOf)
         .flatMap((dir) =>
