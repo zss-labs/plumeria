@@ -227,6 +227,7 @@ pub fn optimizer(css_code: String) -> Result<String> {
 
 #[napi(object)]
 pub struct PropEntry {
+    pub slot: Option<u32>,
     pub key: String,
     pub style_obj: Option<serde_json::Value>,
     pub file_path: Option<String>,
@@ -319,6 +320,7 @@ pub fn scan_all(
                             entries
                                 .iter()
                                 .map(|entry| PropEntry {
+                                    slot: entry.slot,
                                     key: entry.key.clone(),
                                     style_obj: include_prop_styles
                                         .then(|| object_to_json(&entry.style)),
