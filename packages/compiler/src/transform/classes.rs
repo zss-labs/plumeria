@@ -390,21 +390,6 @@ fn inline_params(text: &str, bound: &[String]) -> String {
     out
 }
 
-fn lookup_table(entries: &[(String, String)], closed: bool) -> String {
-    let body: Vec<String> = entries
-        .iter()
-        .map(|(key, value)| {
-            let key = if key == "__proto__" {
-                "[\"__proto__\"]".to_string()
-            } else {
-                quote(key)
-            };
-            format!("{key}:{value}")
-        })
-        .collect();
-    let prototype = if closed { "" } else { "__proto__:null," };
-    format!("{{{prototype}{}}}", body.join(","))
-}
 
 fn distinct_entries(all: &[(String, String)], fallback: &str) -> Vec<(String, String)> {
     let distinct: Vec<(String, String)> =
@@ -1390,8 +1375,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
             class_parts.push(format!("({test} ? {truthy} : {falsy})"));
         }
         #[allow(clippy::type_complexity)]
-        let mut lookups: Vec<(usize, Vec<(String, String)>, String, bool, Option<Option<String>>)> =
-            Vec::new();
+        let mut lookups: Vec<(usize, Vec<(String, String)>, String, bool, String)> = Vec::new();
         let mut indep_groups: BTreeMap<u32, Vec<&Conditional>> = BTreeMap::new();
         for c in &independent {
             if let Some(group_id) = c.group_id {
@@ -1419,7 +1403,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                     .map(|(k, v)| (k.to_string(), quote(&v.to_js_string())))
                     .collect();
                 let closed = options[0].closed;
-                let (code, temp) = self.lookup_chain(&entries, &common, "\"\"", closed, "||", None);
+                let (code, temp) = self.lookup_chain(&entries, &common, "\"\"", closed, None);
                 lookups.push((
                     class_parts.len(),
                     lookup
@@ -1609,7 +1593,6 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                                     &dimension.test_expr,
                                     &expr,
                                     dimension.closed,
-                                    "??",
                                     None,
                                 )
                                 .0;
@@ -1700,7 +1683,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                 .collect();
             let fallback = with(None);
             let (common, closed, temp) = (common.clone(), *closed, temp.clone());
-            class_parts = vec![self.lookup_chain(&folded, &common, &fallback, closed, "||", temp).0];
+            class_parts = vec![self.lookup_chain(&folded, &common, &fallback, closed, Some(temp)).0];
         }
 
         class_parts.extend(dynamic_class_parts);
@@ -3232,12 +3215,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
             return Ok(true);
         }
         if !keys.is_empty() {
-            let declared = self.site_temps.entry(MODULE_SITE).or_default();
-            for key in keys {
-                if !declared.contains(&key) {
-                    declared.push(key);
-                }
-            }
+            self.module_temp();
         }
         let content = if plan.params.is_empty() {
             body
@@ -3335,45 +3313,16 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
             branches.push(self.decide(&rows, reads, calls, inline, names, keys, assign));
         }
         let (fallback, _) = branches.pop().unwrap();
-        let temp = if assign {
-            Some(self.fresh(names))
-        } else if self.decl_sites.contains_key(&MODULE_SITE) {
-            Some(format!("{PREFIX}l"))
-        } else {
-            None
-        };
-        if let Some(temp) = temp {
-            keys.push(temp.clone());
-            let entries: Vec<(String, String)> = keyed
-                .options
-                .iter()
-                .zip(&branches)
-                .map(|(option, (value, _))| (option.to_string(), value.clone()))
-                .collect();
-            let entries = distinct_entries(&entries, &fallback);
-            return (comparison_chain(&temp, &text, &entries, &fallback, false), false);
-        }
-        if branches.iter().all(|(_, fixed)| *fixed) {
-            let entries: Vec<(String, String)> = keyed
-                .options
-                .iter()
-                .zip(&branches)
-                .map(|(option, (value, _))| (option.to_string(), value.clone()))
-                .collect();
-            return (format!("({}[{text}] ?? {fallback})", lookup_table(&entries, false)), false);
-        }
-        let name = self.fresh(names);
+        let temp = if assign { self.fresh(names) } else { self.lookup_name.clone() };
+        keys.push(temp.clone());
         let entries: Vec<(String, String)> = keyed
             .options
             .iter()
-            .enumerate()
-            .map(|(index, option)| (option.to_string(), index.to_string()))
+            .zip(&branches)
+            .map(|(option, (value, _))| (option.to_string(), value.clone()))
             .collect();
-        let mut body = fallback;
-        for (index, (value, _)) in branches.iter().enumerate().rev() {
-            body = format!("({name} === {index} ? {value} : {body})");
-        }
-        (format!("(({name}) => {body})({}[{text}])", lookup_table(&entries, false)), false)
+        let entries = distinct_entries(&entries, &fallback);
+        (comparison_chain(&temp, &text, &entries, &fallback, false), false)
     }
 
     fn read_once(&self, source: &str, body: impl Fn(&str) -> String) -> String {
@@ -3389,23 +3338,28 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
         self.invoke(&value, &body(&value), source)
     }
 
-    fn lookup_temp(&mut self, key: &str, closed: bool) -> Option<String> {
+    fn module_temp(&mut self) -> String {
+        let name = self.lookup_name.clone();
+        if self.decl_sites.contains_key(&MODULE_SITE) {
+            let declared = self.site_temps.entry(MODULE_SITE).or_default();
+            if !declared.contains(&name) {
+                declared.push(name.clone());
+            }
+        } else {
+            self.lookup_pending.set(true);
+        }
+        name
+    }
+
+    fn lookup_temp(&mut self, key: &str, closed: bool) -> String {
         if closed && is_identifier(key) && !key.starts_with(PREFIX) {
-            return Some(key.to_string());
+            return key.to_string();
         }
         if let Some(base) = self.arg_base.get() {
             self.arg_base.set(Some(base + 1));
-            return Some(format!("{PREFIX}a{base}"));
+            return format!("{PREFIX}a{base}");
         }
-        if !self.decl_sites.contains_key(&MODULE_SITE) {
-            return None;
-        }
-        let name = format!("{PREFIX}l");
-        let declared = self.site_temps.entry(MODULE_SITE).or_default();
-        if !declared.contains(&name) {
-            declared.push(name.clone());
-        }
-        Some(name)
+        self.module_temp()
     }
 
     fn lookup_chain(
@@ -3414,21 +3368,14 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
         key: &str,
         fallback: &str,
         closed: bool,
-        op: &str,
-        reuse: Option<Option<String>>,
-    ) -> (String, Option<Option<String>>) {
+        reuse: Option<String>,
+    ) -> (String, String) {
         let entries = distinct_entries(all, fallback);
         let temp = match reuse {
             Some(temp) => temp,
             None => self.lookup_temp(key, closed),
         };
-        let Some(name) = temp.clone() else {
-            return (
-                format!("({}[{key}] {op} {fallback})", lookup_table(&entries, closed)),
-                Some(None),
-            );
-        };
-        (comparison_chain(&name, key, &entries, fallback, closed), Some(temp))
+        (comparison_chain(&temp, key, &entries, fallback, closed), temp)
     }
 
     fn fresh(&self, names: &mut usize) -> String {
