@@ -8,6 +8,7 @@ import {
   deepMerge,
 } from '@plumeria/utils';
 import { implementations } from '../compiler-implementations';
+import { lookupVars } from '../compiler-implementations/lookup-vars';
 
 describe.each(implementations)('$name', ({ transformSource }) => {
   const DIR = fs.realpathSync(
@@ -184,7 +185,11 @@ export const ShapesParent = ({ on }: { on?: boolean }) => (
       const expr = extractJsxExpr(code, 'className');
 
       const render = (value: unknown) =>
-        norm(new Function('styleArray', `return (${expr});`)(value) ?? '');
+        norm(
+          new Function('styleArray', `${lookupVars(expr)}return (${expr});`)(
+            value,
+          ) ?? '',
+        );
       const valueOf = (source: string, on: boolean) =>
         new Function('on', `return ${source};`)(on);
 
@@ -208,7 +213,11 @@ export const ShapesParent = ({ on }: { on?: boolean }) => (
         const expr = extractJsxExpr(code, 'className');
 
         const render = (value: unknown) =>
-          norm(new Function('styleArray', `return (${expr});`)(value) ?? '');
+          norm(
+            new Function('styleArray', `${lookupVars(expr)}return (${expr});`)(
+              value,
+            ) ?? '',
+          );
         const valueOf = (source: string, on: boolean) =>
           new Function('on', `return ${source};`)(on);
 
@@ -223,7 +232,11 @@ export const ShapesParent = ({ on }: { on?: boolean }) => (
         const expr = extractJsxExpr(code, 'className');
 
         const render = (value: unknown) =>
-          norm(new Function('styleArray', `return (${expr});`)(value) ?? '');
+          norm(
+            new Function('styleArray', `${lookupVars(expr)}return (${expr});`)(
+              value,
+            ) ?? '',
+          );
         const valueOf = (source: string, on: boolean) =>
           new Function('on', `return ${source};`)(on);
 
@@ -237,7 +250,11 @@ export const ShapesParent = ({ on }: { on?: boolean }) => (
         const expr = extractJsxExpr(code, 'className');
 
         const render = (value: unknown) =>
-          norm(new Function('styleArray', `return (${expr});`)(value) ?? '');
+          norm(
+            new Function('styleArray', `${lookupVars(expr)}return (${expr});`)(
+              value,
+            ) ?? '',
+          );
         const valueOf = (source: string, on: boolean) =>
           new Function('on', `return ${source};`)(on);
 
@@ -251,7 +268,11 @@ export const ShapesParent = ({ on }: { on?: boolean }) => (
         const expr = extractJsxExpr(code, 'className');
 
         const render = (value: unknown) =>
-          norm(new Function('styleArray', `return (${expr});`)(value) ?? '');
+          norm(
+            new Function('styleArray', `${lookupVars(expr)}return (${expr});`)(
+              value,
+            ) ?? '',
+          );
         const valueOf = (source: string, on: boolean) =>
           new Function('on', `return ${source};`)(on);
 
