@@ -1,5 +1,11 @@
 # @plumeria/migrate
 
+## 22.7.5
+
+### Patch Changes
+
+- 927afdd: Bump version to 22.7.5
+
 ## 22.7.4
 
 ### Patch Changes

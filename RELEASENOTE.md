@@ -1,5 +1,15 @@
 # Release Notes
 
+## 22.7.5 (Dec 10, 2026)
+
+- Fix: Skip build and dist only at the project root, so source files in nested build and dist directories are scanned.
+
+- Fix: Collect the shared stylesheet in Vite and Next.js by the same rule as the scan.
+
+- Fix: Match the scan exclusions against paths inside the project in the TypeScript implementation too.
+
+- Fix: Add a custom exclude to the default exclusions in the Turbopack loader instead of replacing them.
+
 ## 22.7.4 (Dec 10, 2026)
 
 - Perf: Pass a style array to a component as one key per element instead of a key for every combination.

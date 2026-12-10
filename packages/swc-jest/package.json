@@ -1,6 +1,6 @@
 {
   "name": "@plumeria/swc-jest",
-  "version": "22.7.4",
+  "version": "22.7.5",
   "description": "Plumeria Jest transformer on @swc/jest",
   "author": "zss-labs",
   "license": "MIT",
