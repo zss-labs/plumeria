@@ -227,6 +227,17 @@ export const A = ({ n }: any) => <Card cardStyle={s.fn(n)} />;`,
       );
     });
 
+    it('compares in a fresh module variable when the source holds a generated name', async () => {
+      const { code } = await app(
+        String.raw`export const __plumeria__$$\u006c = 1;` +
+          `\nconst t = css.create({ x: { color: 'blue' } });\n` +
+          `export const A = ({ k }: any) => <div sx={t[k]} />;`,
+      );
+      expect(code).toContain('var __plumeria__$$l_;');
+      expect(code).toContain('(__plumeria__$$l_ = (k), ');
+      expect(code).not.toContain('__proto__:null');
+    });
+
     it('reads through parentheses', async () => {
       const { code } = await app(
         `export const A = ({ on }: any) => <div sx={[(on && s.a), (s.b)]} />;`,
