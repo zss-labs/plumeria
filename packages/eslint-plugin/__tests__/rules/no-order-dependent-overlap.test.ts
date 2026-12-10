@@ -1368,6 +1368,34 @@ export const Reset = () => (
 `,
 );
 
+const slotted = receiver(
+  'Slotted',
+  `{ base: { paddingBlockStart: 10 } }`,
+  `({ sx }) => <button sx={[styles.base, sx]} />`,
+);
+compositionFile(
+  'SlottedPage',
+  `import * as css from '@plumeria/core';
+import { Slotted } from './Slotted';
+const styles = css.create({ tone: { color: 'red' }, top: { paddingTop: 4 } });
+export const Page = ({ active }) => <Slotted sx={[styles.tone, active && styles.top]} />;
+`,
+);
+
+const slottedApart = receiver(
+  'SlottedApart',
+  `{ base: { paddingBlockStart: 10 } }`,
+  `({ sx }) => <button sx={[styles.base, sx]} />`,
+);
+compositionFile(
+  'SlottedApartPage',
+  `import * as css from '@plumeria/core';
+import { SlottedApart } from './SlottedApart';
+const styles = css.create({ tone: { color: 'red' }, gap: { marginTop: 4 } });
+export const Page = ({ active }) => <SlottedApart sx={[styles.tone, active && styles.gap]} />;
+`,
+);
+
 composedTester.run(
   'no-order-dependent-overlap received styles',
   noOrderDependentOverlap,
@@ -1378,6 +1406,7 @@ composedTester.run(
       pair,
       exclusive,
       keyed,
+      slottedApart,
       compositionFile(
         'UnresolvedReceiver',
         `
@@ -1397,6 +1426,7 @@ composedTester.run(
       { ...together, errors: [{ messageId: 'composedProperty' }] },
       { ...mutable, errors: [{ messageId: 'composedProperty' }] },
       { ...keyedSame, errors: [{ messageId: 'composedProperty' }] },
+      { ...slotted, errors: [{ messageId: 'composedProperty' }] },
     ],
   },
 );
