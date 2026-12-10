@@ -398,6 +398,45 @@ fn relay_parts(value: &str) -> Option<(&str, &str)> {
     Some((&value[7..end + 1], &vars[..vars.len() - 2]))
 }
 
+struct ValueLiterals<'v> {
+    pieces: Vec<&'v str>,
+    literals: Vec<&'v str>,
+}
+
+fn value_literals(value: &str) -> Option<ValueLiterals<'_>> {
+    let bytes = value.as_bytes();
+    let mut pieces = Vec::new();
+    let mut literals = Vec::new();
+    let mut from = 0;
+    let mut index = 0;
+    while index < bytes.len() {
+        let quote = bytes[index];
+        if quote == b'`' || quote == b'/' {
+            return None;
+        }
+        if quote != b'"' && quote != b'\'' {
+            index += 1;
+            continue;
+        }
+        let mut end = index + 1;
+        while end < bytes.len() && bytes[end] != quote {
+            end += if bytes[end] == b'\\' { 2 } else { 1 };
+        }
+        if end >= bytes.len() {
+            return None;
+        }
+        let before = if index >= 2 { &bytes[index - 2..index] } else { &[][..] };
+        if quote == b'"' && (before == b": " || before == b"? ") {
+            pieces.push(&value[from..index]);
+            literals.push(&value[index..end + 1]);
+            from = end + 1;
+        }
+        index = end + 1;
+    }
+    pieces.push(&value[from..]);
+    Some(ValueLiterals { pieces, literals })
+}
+
 fn index_tree(name: &str, values: &[&str], from: usize, to: usize) -> String {
     if to - from > 16 {
         let mid = (from + to) >> 1;
@@ -3365,6 +3404,50 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                 format!("{{ key: {table}[{text}] ?? {missing}, vars: {vars} }}"),
                 false,
             );
+        }
+        let shapes: Option<Vec<ValueLiterals>> = branches
+            .iter()
+            .map(|(value, _)| value.as_str())
+            .chain([fallback.as_str()])
+            .map(value_literals)
+            .collect();
+        if let Some(shapes) = shapes
+            && shapes.iter().all(|other| other.pieces == shapes[0].pieces)
+        {
+            let shape = &shapes[0];
+            let missing = &shapes[shapes.len() - 1];
+            let varying: Vec<bool> = shape
+                .literals
+                .iter()
+                .enumerate()
+                .map(|(index, literal)| shapes.iter().any(|other| other.literals[index] != *literal))
+                .collect();
+            if varying.contains(&true) && reads.contains_key(&test) {
+                let mut code = shape.pieces[0].to_string();
+                for (index, literal) in shape.literals.iter().enumerate() {
+                    if varying[index] {
+                        let entries: Vec<(String, String)> = keyed
+                            .options
+                            .iter()
+                            .zip(&shapes)
+                            .map(|(option, other)| {
+                                (option.clone(), other.literals[index].to_string())
+                            })
+                            .collect();
+                        let table = self.cached_table(lookup_table(&entries, false));
+                        let read = format!("{table}[{text}] ?? {}", missing.literals[index]);
+                        if shape.pieces[index].ends_with("key: ") {
+                            code += &read;
+                        } else {
+                            code += &format!("({read})");
+                        }
+                    } else {
+                        code += literal;
+                    }
+                    code += shape.pieces[index + 1];
+                }
+                return (code, false);
+            }
         }
         let name = self.fresh(names);
         let entries: Vec<(String, String)> = keyed
