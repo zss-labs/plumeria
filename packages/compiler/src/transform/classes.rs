@@ -6,7 +6,7 @@ use oxc_span::{GetSpan, Span};
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 
 use super::context::StaticStack;
-use super::hoist::PREFIX;
+use super::hoist::{MODULE_SITE, PREFIX};
 use super::{Replacement, StyleKind, TResult, Transformer, is_static_arg_value};
 use crate::engine::hash::hash_str;
 use crate::engine::{apply_css_unit, camel_to_kebab_case};
@@ -1361,7 +1361,9 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
             let test = c.test_string.clone().unwrap_or_else(|| self.text(c.test));
             class_parts.push(format!("({test} ? {truthy} : {falsy})"));
         }
-        let mut lookups: Vec<(usize, Vec<(String, String)>, String, bool)> = Vec::new();
+        #[allow(clippy::type_complexity)]
+        let mut lookups: Vec<(usize, Vec<(String, String)>, String, bool, Option<Option<String>>)> =
+            Vec::new();
         let mut indep_groups: BTreeMap<u32, Vec<&Conditional>> = BTreeMap::new();
         for c in &independent {
             if let Some(group_id) = c.group_id {
@@ -1388,6 +1390,8 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                     .iter()
                     .map(|(k, v)| (k.to_string(), quote(&v.to_js_string())))
                     .collect();
+                let closed = options[0].closed;
+                let (code, temp) = self.lookup_chain(&entries, &common, "\"\"", closed, "||", None);
                 lookups.push((
                     class_parts.len(),
                     lookup
@@ -1395,12 +1399,10 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                         .map(|(k, v)| (k.to_string(), v.to_js_string()))
                         .collect(),
                     common.clone(),
-                    options[0].closed,
+                    closed,
+                    temp,
                 ));
-                class_parts.push(format!(
-                    "({}[{common}] || \"\")",
-                    lookup_table(&entries, options[0].closed)
-                ));
+                class_parts.push(code);
             }
         }
 
@@ -1573,11 +1575,16 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                                     (dimension.options[*o].0.clone(), class_name.clone())
                                 })
                                 .collect();
-                            expr = format!(
-                                "({}[{}] ?? {expr})",
-                                lookup_table(&entries, dimension.closed),
-                                dimension.test_expr
-                            );
+                            expr = self
+                                .lookup_chain(
+                                    &entries,
+                                    &dimension.test_expr,
+                                    &expr,
+                                    dimension.closed,
+                                    "??",
+                                    None,
+                                )
+                                .0;
                         }
                     }
                 }
@@ -1606,7 +1613,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                     .iter()
                     .all(|use_| !skippable.contains(&format!("{PREFIX}{use_}")));
             if inline {
-                for (_, _, common, _) in &mut lookups {
+                for (_, _, common, _, _) in &mut lookups {
                     *common = inline_params(common, &bound);
                 }
                 class_parts.extend(parts.iter().map(|part| inline_params(part, &bound)));
@@ -1635,7 +1642,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
             }
         }
 
-        if let [(at, entries, common, closed)] = lookups.as_slice()
+        if let [(at, entries, common, closed, temp)] = lookups.as_slice()
             && dynamic_class_parts.is_empty()
             && class_parts
                 .iter()
@@ -1663,11 +1670,9 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                 .iter()
                 .map(|(key, class)| (key.clone(), with(Some(class))))
                 .collect();
-            class_parts = vec![format!(
-                "({}[{common}] || {})",
-                lookup_table(&folded, *closed),
-                with(None)
-            )];
+            let fallback = with(None);
+            let (common, closed, temp) = (common.clone(), *closed, temp.clone());
+            class_parts = vec![self.lookup_chain(&folded, &common, &fallback, closed, "||", temp).0];
         }
 
         class_parts.extend(dynamic_class_parts);
@@ -3350,6 +3355,62 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
         }
         let value = format!("{PREFIX}a");
         self.invoke(&value, &body(&value), source)
+    }
+
+    fn lookup_temp(&mut self, key: &str, closed: bool) -> Option<String> {
+        if closed && is_identifier(key) && !key.starts_with(PREFIX) {
+            return Some(key.to_string());
+        }
+        if let Some(base) = self.arg_base.get() {
+            self.arg_base.set(Some(base + 1));
+            return Some(format!("{PREFIX}a{base}"));
+        }
+        if !self.decl_sites.contains_key(&MODULE_SITE) {
+            return None;
+        }
+        let name = format!("{PREFIX}l");
+        let declared = self.site_temps.entry(MODULE_SITE).or_default();
+        if !declared.contains(&name) {
+            declared.push(name.clone());
+        }
+        Some(name)
+    }
+
+    fn lookup_chain(
+        &mut self,
+        all: &[(String, String)],
+        key: &str,
+        fallback: &str,
+        closed: bool,
+        op: &str,
+        reuse: Option<Option<String>>,
+    ) -> (String, Option<Option<String>>) {
+        let distinct: Vec<(String, String)> =
+            all.iter().filter(|(_, value)| value != fallback).cloned().collect();
+        let entries = if distinct.is_empty() { all } else { &distinct };
+        let temp = match reuse {
+            Some(temp) => temp,
+            None => self.lookup_temp(key, closed),
+        };
+        let Some(name) = temp.clone() else {
+            return (
+                format!("({}[{key}] {op} {fallback})", lookup_table(entries, closed)),
+                Some(None),
+            );
+        };
+        let head = if name == key {
+            String::new()
+        } else if closed {
+            format!("{name} = ({key}), ")
+        } else {
+            format!("{name} = ({key}), typeof {name} === \"symbol\" || ({name} = `${{{name}}}`), ")
+        };
+        let mut chain = fallback.to_string();
+        for (index, (option, value)) in entries.iter().enumerate().rev() {
+            let rest = if index == entries.len() - 1 { chain } else { format!("({chain})") };
+            chain = format!("{name} === {} ? {value} : {rest}", quote(option));
+        }
+        (format!("({head}{chain})"), Some(temp))
     }
 
     fn fresh(&self, names: &mut usize) -> String {
