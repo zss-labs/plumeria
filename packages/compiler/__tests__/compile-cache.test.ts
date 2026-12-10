@@ -66,6 +66,46 @@ describe.each(implementations)(
       expect(edited).toBe(reference());
     });
 
+    it('replaces slot assignments when a caller reorders its array', () => {
+      write(
+        'Box.tsx',
+        `import * as css from '@plumeria/core';
+        export const Box = ({ sx }) => <div sx={sx} />;`,
+      );
+      const caller = (
+        elements: string,
+      ) => `import * as css from '@plumeria/core';
+        import { Box } from './Box';
+        const s = css.create({ a: { color: 'red' }, b: { color: 'blue' } });
+        export const Page = () => <Box sx={[${elements}]} />;`;
+      const keys = () => {
+        const table = scanAll(dir, 'sx') as {
+          componentPropsTable: Record<
+            string,
+            { sx: { slot: number; key: string }[] }
+          >;
+        };
+        return table.componentPropsTable[path.join(dir, 'Box.tsx-Box')].sx.map(
+          ({ slot, key }) => [slot, key],
+        );
+      };
+      write('Page.tsx', caller('s.a, s.b'));
+      const first = compile();
+      const [[, a], [, b]] = keys();
+      write('Page.tsx', caller('s.b, s.a'));
+      expect(compile()).toBe(reference());
+      expect(keys()).toEqual([
+        [0, b],
+        [1, a],
+      ]);
+      write('Page.tsx', caller('s.a, s.a'));
+      expect(compile()).not.toBe(first);
+      expect(keys()).toEqual([
+        [0, a],
+        [1, a],
+      ]);
+    });
+
     it('does not reread unchanged files, including after an unrelated edit', () => {
       if (name !== 'ts') return; // Native reads are checked in the Rust unit tests.
       write('a.tsx', box('red'));
