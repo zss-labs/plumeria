@@ -139,6 +139,8 @@ pub struct Transformer<'t, 'p, 'b, 'a> {
     pub arg_base: std::cell::Cell<Option<usize>>,
     pub helpers: std::cell::RefCell<IndexMap<(String, String), String, FxBuildHasher>>,
     pub removable_attrs: FxHashSet<(u32, u32)>,
+    pub lookup_name: String,
+    pub lookup_pending: std::cell::Cell<bool>,
 }
 
 pub type TResult<T> = Result<T, String>;
@@ -493,6 +495,8 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
             arg_base: std::cell::Cell::new(None),
             helpers: std::cell::RefCell::new(IndexMap::default()),
             removable_attrs: FxHashSet::default(),
+            lookup_name: format!("{}l", hoist::PREFIX),
+            lookup_pending: std::cell::Cell::new(false),
         }
     }
 
@@ -507,6 +511,18 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                 .any(|name| reserved(name.as_str()));
         if !collides {
             self.decl_sites = hoist::collect_decl_sites(program);
+        } else {
+            let taken: FxHashSet<&str> = self
+                .scoping
+                .symbol_names()
+                .chain(self.scoping.root_unresolved_references().keys().map(|name| name.as_str()))
+                .filter(|name| reserved(name))
+                .collect();
+            let mut name = format!("{}l", hoist::PREFIX);
+            while taken.contains(name.as_str()) {
+                name.push('_');
+            }
+            self.lookup_name = name;
         }
         let stable_parameters = program.body.iter().any(Statement::is_module_declaration)
             && !self.scoping.root_scope_flags().contains_direct_eval();
@@ -952,6 +968,18 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                 continue;
             };
             for (at, content) in site.insertions(&names, self.source) {
+                self.replacements.push(Replacement {
+                    start: at,
+                    end: at,
+                    content,
+                });
+            }
+        }
+
+        if self.lookup_pending.get()
+            && let Some(site) = hoist::collect_decl_sites(self.program).get(&hoist::MODULE_SITE)
+        {
+            for (at, content) in site.insertions(std::slice::from_ref(&self.lookup_name), self.source) {
                 self.replacements.push(Replacement {
                     start: at,
                     end: at,
