@@ -68,9 +68,19 @@ Identical tables share one variable. The variable has no initializer, so a circu
 
 The table stays flat, however many keys it has. Writing the choice as nested comparisons instead was tried and dropped: at 2,048 keys, the nesting overflowed the parser. See [#723](https://github.com/zss-labs/plumeria/issues/723) / [#756](https://github.com/zss-labs/plumeria/issues/756) and [#758](https://github.com/zss-labs/plumeria/pull/758) / [#759](https://github.com/zss-labs/plumeria/pull/759).
 
+## Builds under a `build` directory
+
+Vercel now builds projects under `/vercel/build`, and the scan skipped any file with a `build` directory anywhere in its path, so a style defined in another file could not be resolved. 22.7.4 matches the skipped directories against paths inside the project only, and 22.7.5 skips `build` and `dist` only at the project root, so source files in `components/build` or `components/dist` are scanned too.
+
 ---
 
 ## Release notes
+
+## 22.7.5 (Dec 10, 2026)
+
+- Fix: Skip build and dist only at the project root, so source files in nested build and dist directories are scanned.
+- Fix: Collect the shared stylesheet in Vite and Next.js by the same rule as the scan.
+- Fix: Match the scan exclusions against paths inside the project in the TypeScript implementation too.
 
 ## 22.7.4 (Dec 10, 2026)
 
