@@ -393,8 +393,8 @@ impl Project {
         };
         let exclude = vec![
             "**/node_modules/**".to_string(),
-            "**/dist/**".to_string(),
-            "**/build/**".to_string(),
+            "dist/**".to_string(),
+            "build/**".to_string(),
             "**/.next/**".to_string(),
         ];
         let mut files: Vec<String> = glob_sync(
