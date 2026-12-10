@@ -159,6 +159,27 @@ export const collectSiteScopes = (
 
 const NAMES = new Set(['key', 'property', 'label', 'imported', 'exported']);
 
+const reservedIdentifier = (node: any, parent: any, field: string) =>
+  node.type === 'Identifier' &&
+  !(NAMES.has(field) && parent?.type !== 'AssignmentPatternProperty') &&
+  !(field === 'name' && parent?.type === 'JSXAttribute') &&
+  String(node.value).startsWith(PREFIX);
+
+export const reservedNames = (ast: Module): Set<string> => {
+  const names = new Set<string>();
+  const visit = (node: any, parent: any, field: string) => {
+    if (!node || typeof node !== 'object') return;
+    if (Array.isArray(node)) {
+      for (const child of node) visit(child, parent, field);
+      return;
+    }
+    if (reservedIdentifier(node, parent, field)) names.add(String(node.value));
+    for (const key in node) if (key !== 'span') visit(node[key], node, key);
+  };
+  visit(ast, null, '');
+  return names;
+};
+
 export const usesReservedName = (ast: Module): boolean => {
   let found = false;
   const visit = (node: any, parent: any, field: string) => {
@@ -167,12 +188,7 @@ export const usesReservedName = (ast: Module): boolean => {
       for (const child of node) visit(child, parent, field);
       return;
     }
-    if (
-      node.type === 'Identifier' &&
-      !(NAMES.has(field) && parent?.type !== 'AssignmentPatternProperty') &&
-      !(field === 'name' && parent?.type === 'JSXAttribute') &&
-      String(node.value).startsWith(PREFIX)
-    ) {
+    if (reservedIdentifier(node, parent, field)) {
       found = true;
       return;
     }
