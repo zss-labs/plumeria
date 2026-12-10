@@ -83,12 +83,17 @@ export const App = () => (
 The app's build compiles `Button` with every style the app hands it:
 
 ```js title="dist/assets/index.js"
+var __plumeria__$$m0;
 var Button = ({ children, sx }) =>
   jsx('button', {
     className:
       'xnuwkl3w xgxw0ba0 xxyshuu0 x1b4ohri ' +
-      ({ __proto__: null, xtnjr3r4: 'xf6gpzd8', xeu9eu7w: 'xqijxgfa' }[sx] ??
-        'xc4k1q4z'),
+      ((__plumeria__$$m0 ||
+        (__plumeria__$$m0 = {
+          __proto__: null,
+          xtnjr3r4: 'xf6gpzd8',
+          xeu9eu7w: 'xqijxgfa',
+        }))[sx] ?? 'xc4k1q4z'),
     children,
   });
 ```
