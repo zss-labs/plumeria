@@ -105,7 +105,9 @@ export const A = ({ v }) => <div sx={s[v]} />;
 ```
 
 ```jsx title="Output"
-export const A = ({ v }) => <div className={({__proto__:null,"base":"xymmdeuh","red":"xq96bg3w","blue":"xpv3i5c8"}[v] || "")} />;
+var __plumeria__$$m0;
+
+export const A = ({ v }) => <div className={((__plumeria__$$m0 || (__plumeria__$$m0 = {__proto__:null,"base":"xymmdeuh","red":"xq96bg3w","blue":"xpv3i5c8"}))[v] || "")} />;
 ```
 
 ## Function keys
@@ -343,6 +345,22 @@ export const A = ({ n, on }) => <Card cardStyle={[s.w(n), on && s.red]} />;
 ```
 
 ```jsx title="Output"
-const Card = ({ cardStyle }) => <div className={({__proto__:null,"xxsrw8jm":"xymmdeuh xl77b4e6 xq96bg3w","xqehy1ty":"xymmdeuh xl77b4e6"}[((cardStyle && cardStyle.key) || cardStyle)] || "xymmdeuh")} style={{ ...(cardStyle && cardStyle.vars) }} />;
+var __plumeria__$$m1;
+
+const Card = ({ cardStyle }) => <div className={((__plumeria__$$m1 || (__plumeria__$$m1 = {__proto__:null,"xxsrw8jm":"xymmdeuh xl77b4e6 xq96bg3w","xqehy1ty":"xymmdeuh xl77b4e6"}))[((cardStyle && cardStyle.key) || cardStyle)] || "xymmdeuh")} style={{ ...(cardStyle && cardStyle.vars) }} />;
 export const A = ({ n, on }) => <Card cardStyle={((on) ? { key: "xxsrw8jm", vars: { "--xkvwfgqc-n": (typeof (n) === 'number' ? (n) + 'px' : (n)) } } : { key: "xqehy1ty", vars: { "--xkvwfgqc-n": (typeof (n) === 'number' ? (n) + 'px' : (n)) } })} />;
+```
+
+### Passing a style selected with s[v]
+
+```tsx title="Input"
+const Card = ({ cardStyle }) => <div sx={[s.base, cardStyle]} />;
+export const A = ({ v, n }) => <Card cardStyle={[s[v], s.w(n)]} />;
+```
+
+```jsx title="Output"
+var __plumeria__$$m0, __plumeria__$$m1, __plumeria__$$m2;
+
+const Card = ({ cardStyle }) => { let __plumeria__$$a0; return <div className={(__plumeria__$$a0 = (((cardStyle && cardStyle.key) || cardStyle)), ((__plumeria__$$m0 || (__plumeria__$$m0 = {__proto__:null,"x5horo09":"xl77b4e6","x6fdjltk":"xq96bg3w xl77b4e6","xwxnolcz":"xpv3i5c8 xl77b4e6","xqehy1ty":"xl77b4e6"}))[__plumeria__$$a0] || "") + " " + ((__plumeria__$$m1 || (__plumeria__$$m1 = {__proto__:null,"x5horo09":"xymmdeuh"}))[__plumeria__$$a0] ?? "xymmdeuh"))} style={{ ...(cardStyle && cardStyle.vars) }} />; };
+export const A = ({ v, n }) => { let __plumeria__$$t0, __plumeria__$$v1; return <Card cardStyle={((__plumeria__$$t0 = (v)), (__plumeria__$$v1 = { "--xkvwfgqc-n": (typeof (n) === 'number' ? (n) + 'px' : (n)) }), { key: (__plumeria__$$m2 || (__plumeria__$$m2 = {__proto__:null,"base":"x5horo09","red":"x6fdjltk","blue":"xwxnolcz"}))[__plumeria__$$t0] ?? "xqehy1ty", vars: { ...__plumeria__$$v1 } })} />; };
 ```
