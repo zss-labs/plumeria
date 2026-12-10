@@ -308,6 +308,50 @@ const staticClass = (part: string): string | undefined => {
   return /["\\]/.test(inner) ? undefined : inner;
 };
 
+const tableLiteral = (entries: Array<[string, string]>, closed = false) =>
+  `{${closed ? '' : '__proto__:null,'}${entries
+    .map(
+      ([key, value]) =>
+        `${key === '__proto__' ? '["__proto__"]' : JSON.stringify(key)}:${value}`,
+    )
+    .join(',')}}`;
+
+const relayParts = (value: string): [string, string] | undefined => {
+  if (!value.startsWith('{ key: "') || !value.endsWith(' }')) return undefined;
+  const end = value.indexOf('"', 8);
+  if (end < 0 || !value.startsWith(', vars: ', end + 1)) return undefined;
+  return [value.slice(7, end + 1), value.slice(end + 9, -2)];
+};
+
+const indexTree = (
+  name: string,
+  values: string[],
+  from: number,
+  to: number,
+): string => {
+  if (to - from > 16) {
+    const mid = (from + to) >> 1;
+    return `(${name} < ${mid} ? ${indexTree(name, values, from, mid)} : ${indexTree(name, values, mid, to)})`;
+  }
+  let body = values[to - 1];
+  for (let index = to - 2; index >= from; index--)
+    body = `(${name} === ${index} ? ${values[index]} : ${body})`;
+  return body;
+};
+
+const indexChain = (
+  name: string,
+  values: string[],
+  fallback: string,
+): string => {
+  if (values.length > 16)
+    return `(${name} === void 0 ? ${fallback} : ${indexTree(name, values, 0, values.length)})`;
+  let body = fallback;
+  for (let index = values.length - 1; index >= 0; index--)
+    body = `(${name} === ${index} ? ${values[index]} : ${body})`;
+  return body;
+};
+
 const classTernary = (part: string) => {
   if (part.length < 2 || !part.startsWith('(') || !part.endsWith(')'))
     return undefined;
@@ -1031,6 +1075,15 @@ export const transformSource = async (
     if (!declared) siteTemps.set(site, (declared = []));
     for (const temp of temps)
       if (!unique || !declared.includes(temp)) declared.push(temp);
+  };
+
+  const tableNames = new Map<string, string>();
+  const cachedTable = (table: string): string => {
+    if (!declSites.has(MODULE_SITE)) return table;
+    let name = tableNames.get(table);
+    if (name === undefined)
+      tableNames.set(table, (name = `${PREFIX}m${tableNames.size}`));
+    return `(${name} || (${name} = ${table}))`;
   };
 
   const argNames = (from: number, to: number) =>
@@ -2035,32 +2088,50 @@ export const transformSource = async (
     );
     const [fallback] = branches.pop()!;
     if (branches.every(([, fixed]) => fixed)) {
-      const pairs = keyed.options.map(
-        (option, index) => `${JSON.stringify(option)}:${branches[index][0]}`,
+      const table = cachedTable(
+        tableLiteral(
+          keyed.options.map((option, index) => [
+            String(option),
+            branches[index][0],
+          ]),
+        ),
+      );
+      return [`(${table}[${text}] ?? ${fallback})`, false];
+    }
+    const relays = [...branches.map(([value]) => value), fallback].map(
+      relayParts,
+    );
+    const vars = relays[0]?.[1];
+    if (relays.every((parts) => parts !== undefined && parts[1] === vars)) {
+      const table = cachedTable(
+        tableLiteral(
+          keyed.options.map((option, index) => [
+            String(option),
+            relays[index]![0],
+          ]),
+        ),
       );
       return [
-        `({__proto__:null,${pairs.join(',')}}[${text}] ?? ${fallback})`,
+        `{ key: ${table}[${text}] ?? ${relays[relays.length - 1]![0]}, vars: ${vars} }`,
         false,
       ];
     }
     const name = freshKeyName(names);
-    const pairs = keyed.options.map(
-      (option, index) => `${JSON.stringify(option)}:${index}`,
+    const table = cachedTable(
+      tableLiteral(
+        keyed.options.map((option, index) => [String(option), String(index)]),
+      ),
     );
-    let body = fallback;
-    for (let index = branches.length - 1; index >= 0; index--)
-      body = `(${name} === ${index} ? ${branches[index][0]} : ${body})`;
+    const body = indexChain(
+      name,
+      branches.map(([value]) => value),
+      fallback,
+    );
     if (assign) {
       keys.push(name);
-      return [
-        `(${name} = {__proto__:null,${pairs.join(',')}}[${text}], ${body})`,
-        false,
-      ];
+      return [`(${name} = ${table}[${text}], ${body})`, false];
     }
-    return [
-      `((${name}) => ${body})({__proto__:null,${pairs.join(',')}}[${text}])`,
-      false,
-    ];
+    return [`((${name}) => ${body})(${table}[${text}])`, false];
   };
 
   const componentParamNames = new Set<string>();
@@ -3321,12 +3392,7 @@ export const transformSource = async (
     const stateWeights = getStateWeights(stateSources);
 
     const lookupTable = (entries: Array<[string, string]>, closed = false) =>
-      `{${closed ? '' : '__proto__:null,'}${entries
-        .map(
-          ([key, value]) =>
-            `${key === '__proto__' ? '["__proto__"]' : JSON.stringify(key)}:${value}`,
-        )
-        .join(',')}}`;
+      cachedTable(tableLiteral(entries, closed));
     const generated = [...(elementReads?.values() ?? [])];
     const stableTests: string[] = [];
     for (const c of conditionals) {
@@ -4869,6 +4935,11 @@ export const transformSource = async (
         )
         .join('')}\n`,
     });
+
+  const usedTables = [...tableNames.values()].filter((name) =>
+    replacements.some(({ content }) => content.includes(`(${name} || `)),
+  );
+  if (usedTables.length) declareTemps(MODULE_SITE, usedTables);
 
   for (const [site, names] of siteTemps) {
     const declared = declSites.get(site);
