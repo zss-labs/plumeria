@@ -2239,12 +2239,7 @@ function runScan(scanCwd: string, styleProp: string): Tables {
       ? cwd
       : segments.slice(0, dependencyDirectory).join(path.sep) ||
         path.parse(cwd).root;
-  const exclude = [
-    '**/node_modules/**',
-    '**/dist/**',
-    '**/build/**',
-    '**/.next/**',
-  ];
+  const exclude = ['**/node_modules/**', 'dist/**', 'build/**', '**/.next/**'];
   const files = [
     ...new Set([
       ...rs
