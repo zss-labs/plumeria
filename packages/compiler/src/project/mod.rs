@@ -391,25 +391,24 @@ impl Project {
                 }
             }
         };
-        let pattern = Path::new(&root)
-            .join("**/*.{js,jsx,ts,tsx}")
-            .to_string_lossy()
-            .into_owned();
         let exclude = vec![
             "**/node_modules/**".to_string(),
             "**/dist/**".to_string(),
             "**/build/**".to_string(),
             "**/.next/**".to_string(),
         ];
-        let mut files = glob_sync(
-            &[pattern],
+        let mut files: Vec<String> = glob_sync(
+            &["**/*.{js,jsx,ts,tsx}".to_string()],
             GlobOptions {
                 cwd: Path::new(&root),
                 exclude: &exclude,
                 expected_files: self.known_files.len(),
             },
         )
-        .unwrap_or_default();
+        .unwrap_or_default()
+        .into_iter()
+        .map(|file| Path::new(&root).join(file).to_string_lossy().into_owned())
+        .collect();
         let source_dirs: Vec<PathBuf> = self
             .resolver
             .source_packages()
