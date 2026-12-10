@@ -68,6 +68,24 @@ it.each(['**/node_modules/**', 'node_modules/**'])(
   },
 );
 
+it('keeps the default exclude when exclude is given', () => {
+  write(
+    path.join(DIR, 'dist', 'Leak.tsx'),
+    `import * as css from '@plumeria/core';
+const styles = css.create({ leak: { color: 'rgb(9, 9, 9)' } });
+export const Leak = () => <div sx={styles.leak} />;
+`,
+  );
+  try {
+    const css = compileStylesheet({ exclude: ['**/stories/**'] }, DIR);
+
+    expect(css).toContain('#010203');
+    expect(css).not.toContain('#090909');
+  } finally {
+    fs.rmSync(path.join(DIR, 'dist'), { recursive: true, force: true });
+  }
+});
+
 it('honors an explicit exclude that names a path inside node_modules', () => {
   const css = compileStylesheet(
     { exclude: ['**/node_modules/ui-kit/src/**/*.test.tsx'] },
