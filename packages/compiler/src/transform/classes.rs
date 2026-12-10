@@ -406,6 +406,34 @@ fn lookup_table(entries: &[(String, String)], closed: bool) -> String {
     format!("{{{prototype}{}}}", body.join(","))
 }
 
+fn distinct_entries(all: &[(String, String)], fallback: &str) -> Vec<(String, String)> {
+    let distinct: Vec<(String, String)> =
+        all.iter().filter(|(_, value)| value != fallback).cloned().collect();
+    if distinct.is_empty() { all.to_vec() } else { distinct }
+}
+
+fn comparison_chain(
+    name: &str,
+    key: &str,
+    entries: &[(String, String)],
+    fallback: &str,
+    closed: bool,
+) -> String {
+    let head = if name == key {
+        String::new()
+    } else if closed {
+        format!("{name} = ({key}), ")
+    } else {
+        format!("{name} = ({key}), typeof {name} === \"symbol\" || ({name} = `${{{name}}}`), ")
+    };
+    let mut chain = fallback.to_string();
+    for (index, (option, value)) in entries.iter().enumerate().rev() {
+        let rest = if index == entries.len() - 1 { chain } else { format!("({chain})") };
+        chain = format!("{name} === {} ? {value} : {rest}", quote(option));
+    }
+    format!("({head}{chain})")
+}
+
 fn leaf_paths(style: &Object, prefix: &mut Vec<String>, out: &mut Vec<Vec<String>>) {
     for (key, value) in style.iter() {
         prefix.push(key.to_string());
@@ -3203,6 +3231,14 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
             });
             return Ok(true);
         }
+        if !keys.is_empty() {
+            let declared = self.site_temps.entry(MODULE_SITE).or_default();
+            for key in keys {
+                if !declared.contains(&key) {
+                    declared.push(key);
+                }
+            }
+        }
         let content = if plan.params.is_empty() {
             body
         } else if let [row] = rows.as_slice()
@@ -3299,49 +3335,45 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
             branches.push(self.decide(&rows, reads, calls, inline, names, keys, assign));
         }
         let (fallback, _) = branches.pop().unwrap();
-        if branches.iter().all(|(_, fixed)| *fixed) {
-            let pairs: Vec<String> = keyed
+        let temp = if assign {
+            Some(self.fresh(names))
+        } else if self.decl_sites.contains_key(&MODULE_SITE) {
+            Some(format!("{PREFIX}l"))
+        } else {
+            None
+        };
+        if let Some(temp) = temp {
+            keys.push(temp.clone());
+            let entries: Vec<(String, String)> = keyed
                 .options
                 .iter()
                 .zip(&branches)
-                .map(|(option, (value, _))| format!("{}:{value}", quote(option)))
+                .map(|(option, (value, _))| (option.to_string(), value.clone()))
                 .collect();
-            return (
-                format!(
-                    "({{__proto__:null,{}}}[{text}] ?? {fallback})",
-                    pairs.join(",")
-                ),
-                false,
-            );
+            let entries = distinct_entries(&entries, &fallback);
+            return (comparison_chain(&temp, &text, &entries, &fallback, false), false);
+        }
+        if branches.iter().all(|(_, fixed)| *fixed) {
+            let entries: Vec<(String, String)> = keyed
+                .options
+                .iter()
+                .zip(&branches)
+                .map(|(option, (value, _))| (option.to_string(), value.clone()))
+                .collect();
+            return (format!("({}[{text}] ?? {fallback})", lookup_table(&entries, false)), false);
         }
         let name = self.fresh(names);
-        let pairs: Vec<String> = keyed
+        let entries: Vec<(String, String)> = keyed
             .options
             .iter()
             .enumerate()
-            .map(|(index, option)| format!("{}:{index}", quote(option)))
+            .map(|(index, option)| (option.to_string(), index.to_string()))
             .collect();
         let mut body = fallback;
         for (index, (value, _)) in branches.iter().enumerate().rev() {
             body = format!("({name} === {index} ? {value} : {body})");
         }
-        if assign {
-            keys.push(name.clone());
-            return (
-                format!(
-                    "({name} = {{__proto__:null,{}}}[{text}], {body})",
-                    pairs.join(",")
-                ),
-                false,
-            );
-        }
-        (
-            format!(
-                "(({name}) => {body})({{__proto__:null,{}}}[{text}])",
-                pairs.join(",")
-            ),
-            false,
-        )
+        (format!("(({name}) => {body})({}[{text}])", lookup_table(&entries, false)), false)
     }
 
     fn read_once(&self, source: &str, body: impl Fn(&str) -> String) -> String {
@@ -3385,32 +3417,18 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
         op: &str,
         reuse: Option<Option<String>>,
     ) -> (String, Option<Option<String>>) {
-        let distinct: Vec<(String, String)> =
-            all.iter().filter(|(_, value)| value != fallback).cloned().collect();
-        let entries = if distinct.is_empty() { all } else { &distinct };
+        let entries = distinct_entries(all, fallback);
         let temp = match reuse {
             Some(temp) => temp,
             None => self.lookup_temp(key, closed),
         };
         let Some(name) = temp.clone() else {
             return (
-                format!("({}[{key}] {op} {fallback})", lookup_table(entries, closed)),
+                format!("({}[{key}] {op} {fallback})", lookup_table(&entries, closed)),
                 Some(None),
             );
         };
-        let head = if name == key {
-            String::new()
-        } else if closed {
-            format!("{name} = ({key}), ")
-        } else {
-            format!("{name} = ({key}), typeof {name} === \"symbol\" || ({name} = `${{{name}}}`), ")
-        };
-        let mut chain = fallback.to_string();
-        for (index, (option, value)) in entries.iter().enumerate().rev() {
-            let rest = if index == entries.len() - 1 { chain } else { format!("({chain})") };
-            chain = format!("{name} === {} ? {value} : {rest}", quote(option));
-        }
-        (format!("({head}{chain})"), Some(temp))
+        (comparison_chain(&name, key, &entries, fallback, closed), Some(temp))
     }
 
     fn fresh(&self, names: &mut usize) -> String {
