@@ -3327,6 +3327,43 @@ export const transformSource = async (
             `${key === '__proto__' ? '["__proto__"]' : JSON.stringify(key)}:${value}`,
         )
         .join(',')}}`;
+    const lookupTemp = (key: string, closed = false): string | null => {
+      if (closed && isIdentifierSource(key) && !key.startsWith(PREFIX))
+        return key;
+      if (argBase !== null) return `${PREFIX}a${argBase++}`;
+      if (!declSites.has(MODULE_SITE)) return null;
+      declareTemps(MODULE_SITE, [`${PREFIX}l`]);
+      return `${PREFIX}l`;
+    };
+    const lookupChain = (
+      all: Array<[string, string]>,
+      key: string,
+      fallback: string,
+      closed: boolean,
+      op: '||' | '??',
+      reuse?: string | null,
+    ): { code: string; temp?: string | null } => {
+      const distinct = all.filter(([, value]) => value !== fallback);
+      const entries = distinct.length ? distinct : all;
+      const temp = reuse === undefined ? lookupTemp(key, closed) : reuse;
+      if (temp === null)
+        return {
+          code: `(${lookupTable(entries, closed)}[${key}] ${op} ${fallback})`,
+          temp,
+        };
+      const head =
+        temp === key
+          ? ''
+          : closed
+            ? `${temp} = (${key}), `
+            : `${temp} = (${key}), typeof ${temp} === "symbol" || (${temp} = \`\${${temp}}\`), `;
+      const chain = entries.reduceRight(
+        (rest, [option, value], index) =>
+          `${temp} === ${JSON.stringify(option)} ? ${value} : ${index === entries.length - 1 ? rest : `(${rest})`}`,
+        fallback,
+      );
+      return { code: `(${head}${chain})`, temp };
+    };
     const generated = [...(elementReads?.values() ?? [])];
     const stableTests: string[] = [];
     for (const c of conditionals) {
@@ -3499,6 +3536,7 @@ export const transformSource = async (
       entries: Array<[string, string]>;
       common: string;
       closed: boolean;
+      temp?: string | null;
     }> = [];
     const indepVarGroups: Record<number, StyleConditional[]> = {};
     indepConditionals.forEach((c) => {
@@ -3522,17 +3560,22 @@ export const transformSource = async (
         }
       });
       if (Object.keys(lookupMap).length > 0) {
-        const table = lookupTable(
+        const closed = !!options[0].closed;
+        const { code, temp } = lookupChain(
           Object.entries(lookupMap).map(([k, v]) => [k, JSON.stringify(v)]),
-          options[0].closed,
+          commonTestExpr,
+          '""',
+          closed,
+          '||',
         );
         lookups.push({
           at: classParts.length,
           entries: Object.entries(lookupMap),
           common: commonTestExpr,
-          closed: !!options[0].closed,
+          closed,
+          temp,
         });
-        classParts.push(`(${table}[${commonTestExpr}] || "")`);
+        classParts.push(code);
       }
     });
 
@@ -3725,14 +3768,18 @@ export const transformSource = async (
             }
           } else {
             tests.push(dim.testExpr ?? '');
-            const table = lookupTable(
+            const key = dim.testExpr ?? '';
+            const closed = !!dim.closed;
+            expr = lookupChain(
               [...byOption].map(([o, className]) => [
                 String(dim.options[o].value),
                 className,
               ]),
-              dim.closed,
-            );
-            expr = `(${table}[${dim.testExpr}] ?? ${expr})`;
+              key,
+              expr,
+              closed,
+              '??',
+            ).code;
           }
         });
         tests.slice(0, -1).forEach((test) => skippable.add(test));
@@ -3788,14 +3835,17 @@ export const transformSource = async (
         JSON.stringify(
           [...before, ...(middle ? [middle] : []), ...after].join(' '),
         );
-      const table = lookupTable(
-        lookup.entries.map(([key, className]) => [key, withClass(className)]),
-        lookup.closed,
-      );
       classParts.splice(
         0,
         classParts.length,
-        `(${table}[${lookup.common}] || ${withClass()})`,
+        lookupChain(
+          lookup.entries.map(([key, className]) => [key, withClass(className)]),
+          lookup.common,
+          withClass(),
+          lookup.closed,
+          '||',
+          lookup.temp,
+        ).code,
       );
     }
 
