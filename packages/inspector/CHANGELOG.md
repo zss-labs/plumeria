@@ -1,5 +1,11 @@
 # @plumeria/inspector
 
+## 22.7.4
+
+### Patch Changes
+
+- ed96d12: Bump version to 22.7.4
+
 ## 22.7.3
 
 ### Patch Changes
