@@ -11,6 +11,7 @@ import {
   deepMerge,
 } from '@plumeria/utils';
 import { implementations } from '../compiler-implementations';
+import { lookupVars } from '../compiler-implementations/lookup-vars';
 
 describe.each(implementations)('$name', ({ transformSource }) => {
   const DIR = fs.realpathSync(
@@ -250,7 +251,11 @@ export const Parent = () => (
       const code = await run(MERGED);
       const expr = code.match(/className=\{([\s\S]*?)\}(?= \/>)/)![1];
       const render = (styleArray: unknown) =>
-        norm(new Function('styleArray', `return (${expr});`)(styleArray));
+        norm(
+          new Function('styleArray', `${lookupVars(expr)}return (${expr});`)(
+            styleArray,
+          ),
+        );
 
       // The parent passes red to Leaf and to Merged, so the keys repeat by
       // content: [Leaf red, Merged red, Merged blue, ...].
@@ -270,7 +275,11 @@ export const Parent = () => (
         (m) => m[1],
       );
       const render = (expr: string, styleArray: unknown) =>
-        norm(new Function('styleArray', `return (${expr});`)(styleArray));
+        norm(
+          new Function('styleArray', `${lookupVars(expr)}return (${expr});`)(
+            styleArray,
+          ),
+        );
 
       expect(render(exprs[0], keys[keys.length - 2])).toBe(
         norm(classesOf(RED)),
@@ -292,7 +301,11 @@ export const Parent = () => (
         (m) => m[1],
       );
       const render = (expr: string, styleArray: unknown) =>
-        norm(new Function('styleArray', `return (${expr});`)(styleArray));
+        norm(
+          new Function('styleArray', `${lookupVars(expr)}return (${expr});`)(
+            styleArray,
+          ),
+        );
 
       expect(render(exprs[0], keys[keys.length - 3])).toBe(
         norm(classesOf(BLUE)),
@@ -313,7 +326,11 @@ export const Parent = () => (
         (m) => m[1],
       );
       const render = (expr: string, styleArray: unknown) =>
-        norm(new Function('styleArray', `return (${expr});`)(styleArray));
+        norm(
+          new Function('styleArray', `${lookupVars(expr)}return (${expr});`)(
+            styleArray,
+          ),
+        );
 
       expect(render(exprs[0], keys[keys.length - 6])).toBe(
         norm(classesOf(RED)),
