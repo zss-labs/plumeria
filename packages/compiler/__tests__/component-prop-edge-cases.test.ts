@@ -144,6 +144,25 @@ const Card = ({ cardStyle }: { cardStyle?: css.Style }) => <div sx={cardStyle} /
       );
     });
 
+    it('compares the key of a bracket beside a function key', async () => {
+      const { code } = await app(
+        `export const A = ({ k, n }: any) => <Card cardStyle={[s[k], s.fn(n)]} />;`,
+      );
+      expect(code).not.toContain('__proto__:null');
+      expect(code).toMatch(
+        /__plumeria__\$\$k0 === "a" \? \{ key: "x[a-z0-9]+", vars: \{ \.\.\.__plumeria__\$\$v1 \} \}/,
+      );
+    });
+
+    it('keeps the key in a module variable where no declaration fits', async () => {
+      const { code } = await app(
+        `export function P(k: any, n: any, x = <Card cardStyle={[s[k], s.fn(n)]} />) { return x; }`,
+      );
+      expect(code).toContain('var __plumeria__$$l;');
+      expect(code).not.toContain('__proto__:null');
+      expect(code).toMatch(/__plumeria__\$\$l === "a" \? \{ key: "x[a-z0-9]+"/);
+    });
+
     it('rejects a named argument written as a spread', async () => {
       await expect(
         app(
