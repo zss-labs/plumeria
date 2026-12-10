@@ -93,7 +93,7 @@ export function compileStylesheet(options: LoaderOptions, cwd: string) {
   const css = compileCSS({
     ...shared,
     include: options.include ?? DEFAULT_INCLUDE,
-    exclude: options.exclude ?? DEFAULT_EXCLUDE,
+    exclude: [...DEFAULT_EXCLUDE, ...(options.exclude ?? [])],
   });
   const roots = packagesOf(cwd).flatMap((pkg) =>
     pkg.sourceDirs.map((dir) => path.relative(cwd, dir).replace(/\\/g, '/')),
