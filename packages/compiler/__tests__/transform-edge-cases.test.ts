@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { implementations } from '../compiler-implementations';
+import { lookupChain } from '../compiler-implementations/lookup-chain';
 
 describe.each(implementations)('$name', ({ transformSource, compileCSS }) => {
   const DIR = fs.realpathSync(
@@ -200,7 +201,7 @@ export const A = ({ n }: any) => <><i sx={s.fn("3")} /><b sx={s.fn(n)} /><u sx={
         `const Card = ({ cardStyle }: { cardStyle?: css.Style }) => <div sx={cardStyle} />;
 export const A = ({ n }: any) => <Card cardStyle={s.fn(n)} />;`,
       );
-      expect(code).toContain('[((cardStyle && cardStyle.key) || cardStyle)]');
+      expect(code).toContain('= (((cardStyle && cardStyle.key) || cardStyle))');
       expect(code).toContain('style={{ ...(cardStyle && cardStyle.vars) }}');
       expect(code).toMatch(/<Card cardStyle=\{\{ key: "x[a-z0-9]+", vars: \{/);
     });
@@ -212,16 +213,18 @@ export const A = ({ n }: any) => <Card cardStyle={s.fn(n)} />;`,
         `export const A = ({ a, b }: any) => <div sx={a ? (b ? s.a : s.b) : s.b} />;`,
       );
       expect(code).toContain(
-        `({"#0":"${RED}","#1":"${PADDING}","#2":"${PADDING}"}[((a) ? ((b) ? "#0" : "#1") : "#2")] || "")`,
+        `(__plumeria__$$a0 = (((a) ? ((b) ? "#0" : "#1") : "#2")), __plumeria__$$a0 === "#0" ? "${RED}" : (__plumeria__$$a0 === "#1" ? "${PADDING}" : (__plumeria__$$a0 === "#2" ? "${PADDING}" : "")))`,
       );
     });
 
-    it('keeps the null prototype when a key comes from the caller', async () => {
+    it('converts a key from the caller to a property key', async () => {
       const { code } = await app(
         `const t = css.create({ x: { color: 'blue' } });\n` +
           `export const A = ({ a, k }: any) => <div sx={a ? t[k] : s.b} />;`,
       );
-      expect(code).toContain('({__proto__:null,');
+      expect(code).toContain(
+        'typeof __plumeria__$$a0 === "symbol" || (__plumeria__$$a0 = `${__plumeria__$$a0}`)',
+      );
     });
 
     it('reads through parentheses', async () => {
@@ -264,7 +267,7 @@ export const A = () => <Card c={s.b} />;`,
       );
       expect(code).toMatch(
         new RegExp(
-          `\\(\\{__proto__:null,"x[a-z0-9]+":"${PADDING}","x[a-z0-9]+":"${RED}"\\}\\[d\\] \\|\\| ""\\)`,
+          `= \\(d\\), .*=== "x[a-z0-9]+" \\? "${PADDING}" : \\(__plumeria__\\$\\$a0 === "x[a-z0-9]+" \\? "${RED}" : ""\\)\\)`,
         ),
       );
     });
@@ -821,23 +824,23 @@ export const A = () => <div sx={st.a} />;`,
   });
 
   describe('transform: where a component reads the style it receives', () => {
-    const TABLE = `{__proto__:null,"xdeb8kup":"${RED}"}`;
+    const lookup = (key: string) => lookupChain(key, [['xdeb8kup', RED]]);
 
     it.each([
       [
         'a member of the props object',
         `(props: { cardStyle?: css.Style }) => <div sx={props.cardStyle} />`,
-        `(${TABLE}[props.cardStyle] || "")`,
+        lookup('props.cardStyle'),
       ],
       [
         'a name destructured in the body',
         `(props: { cardStyle?: css.Style }) => { const { cardStyle } = props; return <div sx={cardStyle} />; }`,
-        `(${TABLE}[cardStyle] || "")`,
+        lookup('cardStyle'),
       ],
       [
         'a function nested in the component',
         `({ cardStyle }: { cardStyle?: css.Style }) => { const inner = () => <div sx={cardStyle} />; return inner(); }`,
-        `(${TABLE}[cardStyle] || "")`,
+        lookup('cardStyle'),
       ],
     ])('looks the key up through %s', async (_name, component, lookup) => {
       const { code } = await app(
@@ -855,7 +858,7 @@ export const A = ({ n, on }: any) => <Card cardStyle={[on && s.a, s.fn(n)]} />;`
       );
       expect(code).toMatch(
         new RegExp(
-          `className=\\{\\(\\{__proto__:null,"x[a-z0-9]+":"${PADDING} ${RED} x[a-z0-9]+","x[a-z0-9]+":"${PADDING} x[a-z0-9]+"\\}\\[\\(\\(cardStyle && cardStyle\\.key\\) \\|\\| cardStyle\\)\\] \\|\\| "${PADDING}"\\)\\}`,
+          `className=\\{\\(__plumeria__\\$\\$a0 = \\(\\(\\(cardStyle && cardStyle\\.key\\) \\|\\| cardStyle\\)\\), .*=== "x[a-z0-9]+" \\? "${PADDING} ${RED} x[a-z0-9]+" : \\(__plumeria__\\$\\$a0 === "x[a-z0-9]+" \\? "${PADDING} x[a-z0-9]+" : "${PADDING}"\\)\\)\\}`,
         ),
       );
     });
@@ -889,7 +892,11 @@ export const A = ({ n, on }: any) => <Card cardStyle={[on && s.a, s.fn(n)]} />;`
           `export const A = ({ k, on }: any) => <div sx={[t[k], on && s.a]} />;`,
       );
       expect(code).toContain(
-        `((on) ? "${RED}" : ({__proto__:null,"c":"xpv3i5c8","x":"xpv3i5c8","y":"x3git8yv"}[k] ?? ""))`,
+        `((on) ? "${RED}" : ${lookupChain('k', [
+          ['c', 'xpv3i5c8'],
+          ['x', 'xpv3i5c8'],
+          ['y', 'x3git8yv'],
+        ])})`,
       );
     });
   });
