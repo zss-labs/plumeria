@@ -237,10 +237,10 @@ export const Parent = () => (
     it('applies to the element that received it', async () => {
       await run(PARENT);
       const code = await run(LEAF);
-      const table: Record<string, string> = JSON.parse(
-        `{${code.match(/\{__proto__:null,((?:"\w+":"[\w ]+",?)+)\}/)![1]}}`,
+      const values = [...code.matchAll(/=== "\w+" \? "([\w ]+)"/g)].map(
+        (match) => match[1],
       );
-      expect(Object.values(table).map(norm)).toEqual([classesOf(RED)]);
+      expect(values.map(norm)).toEqual([classesOf(RED)]);
     });
 
     it('merges under a base style on that same element', async () => {
