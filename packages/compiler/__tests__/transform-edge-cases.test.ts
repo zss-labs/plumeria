@@ -1037,5 +1037,30 @@ export const A = ({ n, on }: any) => <Card cardStyle={[on && s.a, s.fn(n)]} />;`
               reader(code, `${k}_${j}`, 'n, on')(4, on),
             );
     });
+
+    const nested = (head: string) =>
+      transform({
+        'app.tsx':
+          `import * as css from '@plumeria/core';\n` +
+          head +
+          `const s = css.create({ fn: (n: number) => ({ height: n }) });\n` +
+          `const w = css.create({ a: { width: 1 }, b: { width: 2 } });\n` +
+          `const u = css.create({ c: { color: 'red' }, d: { color: 'blue' } });\n` +
+          `const Card = ({ cardStyle }: { cardStyle: css.Style }) => <div sx={cardStyle} />;\n` +
+          `export function A({ k, j, n, on, x = <Card cardStyle={[w[k], u[j], on && s.fn(n)]} /> }: any) { return x; }`,
+      });
+
+    it('holds the index of a relay in a default parameter in a module variable', async () => {
+      const { raw: code } = await nested('');
+      expect(code).toMatch(/^var [^;]*__plumeria__\$\$i;/m);
+      expect(code).toContain('(__plumeria__$$i = (__plumeria__$$m');
+      expect(code).not.toContain('((__plumeria__$$k0) =>');
+    });
+
+    it('keeps the index in a function when the source holds a generated name', async () => {
+      const { raw: code } = await nested(`export const __plumeria__$$z = 1;\n`);
+      expect(code).not.toContain('__plumeria__$$i');
+      expect(code).toContain('((__plumeria__$$k0) =>');
+    });
   });
 });
