@@ -390,6 +390,44 @@ fn inline_params(text: &str, bound: &[String]) -> String {
     out
 }
 
+fn relay_parts(value: &str) -> Option<(&str, &str)> {
+    let rest = value.strip_prefix("{ key: \"")?;
+    value.strip_suffix(" }")?;
+    let end = rest.find('"')? + 8;
+    let vars = value[end + 1..].strip_prefix(", vars: ")?;
+    Some((&value[7..end + 1], &vars[..vars.len() - 2]))
+}
+
+fn index_tree(name: &str, values: &[&str], from: usize, to: usize) -> String {
+    if to - from > 16 {
+        let mid = (from + to) >> 1;
+        return format!(
+            "({name} < {mid} ? {} : {})",
+            index_tree(name, values, from, mid),
+            index_tree(name, values, mid, to)
+        );
+    }
+    let mut body = values[to - 1].to_string();
+    for index in (from..to - 1).rev() {
+        body = format!("({name} === {index} ? {} : {body})", values[index]);
+    }
+    body
+}
+
+fn index_chain(name: &str, values: &[&str], fallback: &str) -> String {
+    if values.len() > 16 {
+        return format!(
+            "({name} === void 0 ? {fallback} : {})",
+            index_tree(name, values, 0, values.len())
+        );
+    }
+    let mut body = fallback.to_string();
+    for (index, value) in values.iter().enumerate().rev() {
+        body = format!("({name} === {index} ? {value} : {body})");
+    }
+    body
+}
+
 fn lookup_table(entries: &[(String, String)], closed: bool) -> String {
     let body: Vec<String> = entries
         .iter()
@@ -1399,7 +1437,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                 ));
                 class_parts.push(format!(
                     "({}[{common}] || \"\")",
-                    lookup_table(&entries, options[0].closed)
+                    self.cached_table(lookup_table(&entries, options[0].closed))
                 ));
             }
         }
@@ -1575,7 +1613,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                                 .collect();
                             expr = format!(
                                 "({}[{}] ?? {expr})",
-                                lookup_table(&entries, dimension.closed),
+                                self.cached_table(lookup_table(&entries, dimension.closed)),
                                 dimension.test_expr
                             );
                         }
@@ -1665,7 +1703,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                 .collect();
             class_parts = vec![format!(
                 "({}[{common}] || {})",
-                lookup_table(&folded, *closed),
+                self.cached_table(lookup_table(&folded, *closed)),
                 with(None)
             )];
         }
@@ -3295,48 +3333,54 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
         }
         let (fallback, _) = branches.pop().unwrap();
         if branches.iter().all(|(_, fixed)| *fixed) {
-            let pairs: Vec<String> = keyed
+            let entries: Vec<(String, String)> = keyed
                 .options
                 .iter()
                 .zip(&branches)
-                .map(|(option, (value, _))| format!("{}:{value}", quote(option)))
+                .map(|(option, (value, _))| (option.clone(), value.clone()))
                 .collect();
+            let table = self.cached_table(lookup_table(&entries, false));
+            return (format!("({table}[{text}] ?? {fallback})"), false);
+        }
+        let relays: Vec<Option<(&str, &str)>> = branches
+            .iter()
+            .map(|(value, _)| value.as_str())
+            .chain([fallback.as_str()])
+            .map(relay_parts)
+            .collect();
+        if let Some(Some((_, vars))) = relays.first()
+            && relays
+                .iter()
+                .all(|parts| parts.is_some_and(|(_, other)| other == *vars))
+        {
+            let entries: Vec<(String, String)> = keyed
+                .options
+                .iter()
+                .zip(&relays)
+                .map(|(option, parts)| (option.clone(), parts.unwrap().0.to_string()))
+                .collect();
+            let table = self.cached_table(lookup_table(&entries, false));
+            let missing = relays.last().unwrap().unwrap().0;
             return (
-                format!(
-                    "({{__proto__:null,{}}}[{text}] ?? {fallback})",
-                    pairs.join(",")
-                ),
+                format!("{{ key: {table}[{text}] ?? {missing}, vars: {vars} }}"),
                 false,
             );
         }
         let name = self.fresh(names);
-        let pairs: Vec<String> = keyed
+        let entries: Vec<(String, String)> = keyed
             .options
             .iter()
             .enumerate()
-            .map(|(index, option)| format!("{}:{index}", quote(option)))
+            .map(|(index, option)| (option.clone(), index.to_string()))
             .collect();
-        let mut body = fallback;
-        for (index, (value, _)) in branches.iter().enumerate().rev() {
-            body = format!("({name} === {index} ? {value} : {body})");
-        }
+        let table = self.cached_table(lookup_table(&entries, false));
+        let values: Vec<&str> = branches.iter().map(|(value, _)| value.as_str()).collect();
+        let body = index_chain(&name, &values, &fallback);
         if assign {
             keys.push(name.clone());
-            return (
-                format!(
-                    "({name} = {{__proto__:null,{}}}[{text}], {body})",
-                    pairs.join(",")
-                ),
-                false,
-            );
+            return (format!("({name} = {table}[{text}], {body})"), false);
         }
-        (
-            format!(
-                "(({name}) => {body})({{__proto__:null,{}}}[{text}])",
-                pairs.join(",")
-            ),
-            false,
-        )
+        (format!("(({name}) => {body})({table}[{text}])"), false)
     }
 
     fn read_once(&self, source: &str, body: impl Fn(&str) -> String) -> String {
