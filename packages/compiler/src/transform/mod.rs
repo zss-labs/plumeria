@@ -962,7 +962,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
             }
         }
 
-        let used: Vec<String> = self
+        let mut used: Vec<String> = self
             .lookup_names
             .take()
             .into_values()
@@ -971,6 +971,11 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                 self.replacements.iter().any(|r| r.content.contains(&read))
             })
             .collect();
+        let index = format!("{}i", hoist::PREFIX);
+        let write = format!("({index} = ");
+        if self.replacements.iter().any(|r| r.content.contains(&write)) {
+            used.push(index);
+        }
         if !used.is_empty() {
             self.site_temps
                 .entry(hoist::MODULE_SITE)
