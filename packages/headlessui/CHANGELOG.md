@@ -1,5 +1,11 @@
 # @plumeria/headlessui
 
+## 22.7.3
+
+### Patch Changes
+
+- aa45302: Bump version to 22.7.3
+
 ## 22.7.2
 
 ### Patch Changes

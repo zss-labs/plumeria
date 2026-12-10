@@ -1,5 +1,13 @@
 # @plumeria/swc-jest
 
+## 22.7.3
+
+### Patch Changes
+
+- aa45302: Bump version to 22.7.3
+- Updated dependencies [aa45302]
+  - @plumeria/compiler@22.7.3
+
 ## 22.7.2
 
 ### Patch Changes
