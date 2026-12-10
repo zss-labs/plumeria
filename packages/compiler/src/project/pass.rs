@@ -1166,7 +1166,15 @@ impl<'p, 'b, 'a> JsxContext<'p, 'b, 'a> {
             }
             K::Array(array) => {
                 let expr = node.expr().unwrap();
-                let alternatives = self.prop_alternatives(node)?;
+                let alternatives = match self.array_slots(array)? {
+                    Some(slots) => Some(slots),
+                    None => self.prop_alternatives(node)?.map(|alternatives| {
+                        alternatives
+                            .into_iter()
+                            .map(|alternative| (None, alternative))
+                            .collect::<Vec<_>>()
+                    }),
+                };
                 let Some(alternatives) = alternatives else {
                     if !self.contains_style_reference(expr) {
                         return Ok(());
@@ -1191,7 +1199,7 @@ impl<'p, 'b, 'a> JsxContext<'p, 'b, 'a> {
                     .or_default()
                     .entry(prop_name.to_string())
                     .or_default();
-                for alternative in alternatives {
+                for (slot, alternative) in alternatives {
                     let atoms = atom_map(&alternative.style);
                     let class_string = atom_class_string(&atoms);
                     let has_vars = !alternative.dynamic_calls.is_empty();
@@ -1205,6 +1213,7 @@ impl<'p, 'b, 'a> JsxContext<'p, 'b, 'a> {
                         has_vars,
                         conditions: Some(alternative.conditions),
                         dynamic_calls: Some(alternative.dynamic_calls),
+                        slot,
                     });
                 }
                 return Ok(());
@@ -1243,6 +1252,7 @@ impl<'p, 'b, 'a> JsxContext<'p, 'b, 'a> {
                             has_vars: false,
                             conditions: Some(alternative.conditions),
                             dynamic_calls: Some(alternative.dynamic_calls),
+                            slot: None,
                         });
                     }
                     return Ok(());
@@ -1266,9 +1276,48 @@ impl<'p, 'b, 'a> JsxContext<'p, 'b, 'a> {
                 has_vars: resolved.has_vars,
                 conditions: None,
                 dynamic_calls: None,
+                slot: None,
             });
         }
         Ok(())
+    }
+
+    fn array_slots(
+        &self,
+        array: &'b ArrayExpression<'a>,
+    ) -> EvalResult<Option<Vec<(Option<u32>, PropAlternative)>>> {
+        let mut slots: Vec<Vec<PropAlternative>> = Vec::new();
+        for element in &array.elements {
+            let element = match element {
+                ArrayExpressionElement::Elision(_) => continue,
+                ArrayExpressionElement::SpreadElement(_) => return Ok(None),
+                other => other.to_expression(),
+            };
+            let Some(choices) = self.prop_alternatives(E::new(element))? else {
+                return Ok(None);
+            };
+            if choices
+                .iter()
+                .any(|choice| !choice.dynamic_calls.is_empty())
+            {
+                return Ok(None);
+            }
+            slots.push(choices);
+        }
+        if slots.len() < 2 {
+            return Ok(None);
+        }
+        Ok(Some(
+            slots
+                .into_iter()
+                .enumerate()
+                .flat_map(|(index, choices)| {
+                    choices
+                        .into_iter()
+                        .map(move |choice| (Some(index as u32), choice))
+                })
+                .collect(),
+        ))
     }
 }
 
