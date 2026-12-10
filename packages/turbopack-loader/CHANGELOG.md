@@ -1,5 +1,16 @@
 # @plumeria/turbopack-loader
 
+## 22.7.5
+
+### Patch Changes
+
+- 927afdd: - Fix: Skip build and dist only at the project root, so source files in nested build and dist directories are scanned.
+  - Fix: Collect the shared stylesheet in Vite and Next.js by the same rule as the scan.
+  - Fix: Match the scan exclusions against paths inside the project in the TypeScript implementation too.
+  - Fix: Add a custom exclude to the default exclusions in the Turbopack loader instead of replacing them.
+- Updated dependencies [927afdd]
+  - @plumeria/compiler@22.7.5
+
 ## 22.7.4
 
 ### Patch Changes
