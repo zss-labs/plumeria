@@ -129,7 +129,7 @@ export const App = () => <Card sx={styles.big} />;`;
   ])('hands the key to %s', async (_label, caller, receiver) => {
     const key = await keyOf(caller);
     expect(key).toBeDefined();
-    expect(await compile(receiver)).toContain(`"${key}":`);
+    expect(await compile(receiver)).toContain(`=== "${key}"`);
   });
 
   it.each([
@@ -143,16 +143,16 @@ export const App = () => <Card sx={styles.big} />;`;
   it('follows the loaded module when it starts re-exporting another', async () => {
     const key = await keyOf('Swapping.tsx');
     expect(key).toBeDefined();
-    expect(await compile('Swap.tsx')).toContain(`"${key}":`);
+    expect(await compile('Swap.tsx')).toContain(`=== "${key}"`);
 
     // Swapping.tsx is unchanged, so only the dependency on Swap.tsx brings
     // its call site to the component Swap.tsx now names.
     rewrite('Swap.tsx', `export { default } from './Moved';`);
-    expect(await compile('Moved.tsx')).toContain(`"${key}":`);
+    expect(await compile('Moved.tsx')).toContain(`=== "${key}"`);
 
     rewrite('Swap.tsx', sources['Swap.tsx']);
-    expect(await compile('Swap.tsx')).toContain(`"${key}":`);
-    expect(await compile('Moved.tsx')).not.toContain(`"${key}":`);
+    expect(await compile('Swap.tsx')).toContain(`=== "${key}"`);
+    expect(await compile('Moved.tsx')).not.toContain(`=== "${key}"`);
   });
 
   it('picks up the loaded module once it is written', async () => {
@@ -161,6 +161,6 @@ export const App = () => <Card sx={styles.big} />;`;
     rewrite('Appears.tsx', receiver('Appears', 'export default function'));
     const key = await keyOf('Later.tsx');
     expect(key).toBeDefined();
-    expect(await compile('Appears.tsx')).toContain(`"${key}":`);
+    expect(await compile('Appears.tsx')).toContain(`=== "${key}"`);
   });
 });
