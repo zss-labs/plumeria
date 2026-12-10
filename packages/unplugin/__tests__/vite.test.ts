@@ -441,6 +441,24 @@ it('adds affected components and dependent targets to a hot update', () => {
     original,
     dependent,
   ]);
+  for (const slots of [
+    [0, 1],
+    [1, 0],
+  ]) {
+    mockScanAll.mockReturnValue({
+      componentPropsTable: {
+        '/project/src/Child.tsx-Child': {
+          sx: [
+            { key: 'b', slot: slots[0] },
+            { key: 'a', slot: slots[1] },
+          ],
+        },
+      },
+    });
+    expect(plugin.handleHotUpdate({ modules: [original], file: ID })).toContain(
+      child,
+    );
+  }
   expect(
     plugin.handleHotUpdate({
       modules: [original],
