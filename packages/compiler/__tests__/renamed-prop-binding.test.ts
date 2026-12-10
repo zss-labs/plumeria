@@ -98,10 +98,10 @@ export const Parent = () => (
     it('resolves to the style the parent passed', async () => {
       await run(PARENT);
       const code = await run(RENAMED_APPLY);
-      const table: Record<string, string> = JSON.parse(
-        `{${code.match(/\{__proto__:null,((?:"\w+":"[\w ]+",?)+)\}/)![1]}}`,
+      const values = [...code.matchAll(/=== "\w+" \? "([\w ]+)"/g)].map(
+        (match) => match[1],
       );
-      expect(Object.values(table).map(norm)).toEqual([classesOf(RED)]);
+      expect(values.map(norm)).toEqual([classesOf(RED)]);
     });
 
     it('matches the output of the same component without the rename', async () => {
