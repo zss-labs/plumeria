@@ -222,6 +222,27 @@ describe.each(implementations)('$name', ({ transformSource }) => {
     },
   );
 
+  it('preserves direct array precedence for media nested in a pseudo class', async () => {
+    const nested = (color: string, extra = '') =>
+      `{ ':hover': { '@media (min-width: 20px)': { color: '${color}'${extra} } } }`;
+    const element = render(
+      await run(`
+        import * as css from '@plumeria/core';
+        const s = css.create({
+          base: ${nested('black', ', padding: 1')},
+          a: ${nested('red', ', margin: 2')},
+          b: ${nested('blue', ', padding: 3')},
+        });
+        const Box = ({ sx }) => <div sx={[s.base, sx]} />;
+        export const App = ({ on }) => <Box sx={[s.a, on && s.b]} />;
+        export const Direct = ({ on }) => <div sx={[s.base, s.a, on && s.b]} />;
+      `),
+    );
+    for (const on of [true, false]) {
+      expect(element('App', { on })).toEqual(element('Direct', { on }));
+    }
+  });
+
   it('merges parent, child and call-site styles in that order', async () => {
     const reference = render(
       await run(
