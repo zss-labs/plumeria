@@ -46,6 +46,7 @@ export interface TableEntry {
   hasVars?: boolean;
   conditions?: Condition[];
   dynamicCalls?: Expression[];
+  slot?: number;
 }
 
 export interface Tables {
