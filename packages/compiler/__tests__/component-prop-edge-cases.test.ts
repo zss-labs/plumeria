@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { implementations } from '../compiler-implementations';
+import { lookupChain } from '../compiler-implementations/lookup-chain';
 
 describe.each(implementations)('$name', ({ transformSource, compileCSS }) => {
   const DIR = fs.realpathSync(
@@ -46,7 +47,8 @@ const Card = ({ cardStyle }: { cardStyle?: css.Style }) => <div sx={cardStyle} /
   const PADDING = 'x8ti24uy';
   const RED_KEY = 'xdeb8kup';
   const PADDING_KEY = 'x2sgbyc1';
-  const CARRIER = '[((cardStyle && cardStyle.key) || cardStyle)]';
+  const CARRIER = '= (((cardStyle && cardStyle.key) || cardStyle))';
+  const RED_ONLY = lookupChain('cardStyle', [[RED_KEY, RED]]);
 
   afterAll(() => fs.rmSync(DIR, { recursive: true, force: true }));
 
@@ -55,19 +57,22 @@ const Card = ({ cardStyle }: { cardStyle?: css.Style }) => <div sx={cardStyle} /
       [
         'a conditional on true',
         'true ? s.a : s.b',
-        `({__proto__:null,"${RED_KEY}":"${RED}","${PADDING_KEY}":"${PADDING}"}[cardStyle] || "")`,
+        lookupChain('cardStyle', [
+          [RED_KEY, RED],
+          [PADDING_KEY, PADDING],
+        ]),
         `<Card cardStyle={true ? "${RED_KEY}" : "${PADDING_KEY}"} />`,
       ],
       [
         'false && a style',
         'false && s.a',
-        `({__proto__:null,"${RED_KEY}":"${RED}"}[cardStyle] || "")`,
+        RED_ONLY,
         `<Card cardStyle={false && "${RED_KEY}"} />`,
       ],
       [
         'true && a style',
         'true && s.a',
-        `({__proto__:null,"${RED_KEY}":"${RED}"}[cardStyle] || "")`,
+        RED_ONLY,
         `<Card cardStyle={true && "${RED_KEY}"} />`,
       ],
     ])('keys %s', async (_name, value, table, site) => {
@@ -84,9 +89,7 @@ const Card = ({ cardStyle }: { cardStyle?: css.Style }) => <div sx={cardStyle} /
       const { code } = await app(
         `export const A = ({ on, other }: any) => <Card cardStyle={on ? s.a : other} />;`,
       );
-      expect(code).toContain(
-        `({__proto__:null,"${RED_KEY}":"${RED}"}[cardStyle] || "")`,
-      );
+      expect(code).toContain(RED_ONLY);
       expect(code).toContain(`<Card cardStyle={on ? "${RED_KEY}" : other} />`);
     });
 
@@ -136,7 +139,7 @@ const Card = ({ cardStyle }: { cardStyle?: css.Style }) => <div sx={cardStyle} /
       );
       expect(code).toMatch(
         new RegExp(
-          `\\(\\{__proto__:null,"x[a-z0-9]+":"x[a-z0-9]+","${RED_KEY}":"${RED}"\\}\\[\\(\\(cardStyle && cardStyle\\.key\\) \\|\\| cardStyle\\)\\] \\|\\| ""\\)`,
+          `\\(\\(\\(cardStyle && cardStyle\\.key\\) \\|\\| cardStyle\\)\\), .*=== "x[a-z0-9]+" \\? "x[a-z0-9]+" : \\(__plumeria__\\$\\$a0 === "${RED_KEY}" \\? "${RED}" : ""\\)\\)`,
         ),
       );
     });
@@ -160,9 +163,7 @@ const s = css.create({ a: { color: 'red' } });
 const Card = ({ cardStyle, cardStyle: again }: { cardStyle?: css.Style } = {}) => <div sx={cardStyle} />;
 export const A = () => <Card cardStyle={s.a} />;`,
       });
-      expect(code).toContain(
-        `({__proto__:null,"${RED_KEY}":"${RED}"}[cardStyle] || "")`,
-      );
+      expect(code).toContain(RED_ONLY);
       expect(code).toContain(`<Card cardStyle={"${RED_KEY}"} />`);
     });
 
