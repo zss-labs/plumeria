@@ -3106,6 +3106,7 @@ export const transformSource = async (
     const dynamicVars: DynamicVar[] = [];
     const propVarSpreads: string[] = [];
     let groupIdCounter = 0;
+    const slotSources = new Map<number, [number, string, number]>();
     let sourceOrder = 0;
     const baseChunks: Array<{ order: number; style: CSSObject }> = [];
     let baseStyle: CSSObject = {};
@@ -3332,33 +3333,50 @@ export const transformSource = async (
       const token = carriesVars
         ? `((${source} && ${source}.key) || ${source})`
         : source;
-      const testLHS = gates.length
-        ? `((${gates.join(' && ')}) ? ${token} : "")`
-        : token;
-      const currentGroupId = ++groupIdCounter;
-      const currentOrder = sourceOrder++;
+      const slots = [
+        ...new Set(possibilities.map((entry) => entry.slot ?? -1)),
+      ].sort((a, b) => a - b);
+      const share: [number, string] | undefined =
+        slots.length > 1 && (gates.length || !isIdentifierSource(token))
+          ? [
+              groupIdCounter + 1,
+              gates.length
+                ? `((${gates.join(' && ')}) ? ${token} : "")`
+                : token,
+            ]
+          : undefined;
+      for (const slot of slots) {
+        const value = slot < 0 ? token : `${token}?.[${slot}]`;
+        const slotLHS = gates.length
+          ? `((${gates.join(' && ')}) ? ${value} : "")`
+          : value;
+        const currentGroupId = ++groupIdCounter;
+        const currentOrder = sourceOrder++;
+        if (share) slotSources.set(currentGroupId, [...share, slot]);
 
-      const seen = new Set<string>();
-      const pushOption = (valueName: string, style: CSSObject) => {
-        conditionals.push({
-          test: expr,
-          testLHS,
-          testString: `${testLHS} === ${JSON.stringify(valueName)}`,
-          truthy: style,
-          falsy: {},
-          groupId: currentGroupId,
-          order: currentOrder,
-          groupName: undefined,
-          valueName,
-          varName,
+        const seen = new Set<string>();
+        const pushOption = (valueName: string, style: CSSObject) => {
+          conditionals.push({
+            test: expr,
+            testLHS: slotLHS,
+            testString: `${slotLHS} === ${JSON.stringify(valueName)}`,
+            truthy: style,
+            falsy: {},
+            groupId: currentGroupId,
+            order: currentOrder,
+            groupName: undefined,
+            valueName,
+            varName,
+          });
+        };
+        possibilities.forEach((entry) => {
+          if ((entry.slot ?? -1) !== slot) return;
+          if (seen.has(entry.key)) return;
+          seen.add(entry.key);
+          pushOption(entry.key, entry.styleObj as CSSObject);
         });
-      };
-      possibilities.forEach((entry) => {
-        if (seen.has(entry.key)) return;
-        seen.add(entry.key);
-        pushOption(entry.key, entry.styleObj as CSSObject);
-      });
-      if (gates.length) pushOption('', {});
+        if (gates.length) pushOption('', {});
+      }
       return true;
     };
 
@@ -3506,7 +3524,21 @@ export const transformSource = async (
       )
     ) {
       const boundGroups = new Map<number, string>();
+      const boundSlots = new Map<number, string>();
       conditionals.forEach((c) => {
+        const slotSource =
+          c.groupId === undefined ? undefined : slotSources.get(c.groupId);
+        if (slotSource) {
+          const [id, shared, slot] = slotSource;
+          let param = boundSlots.get(id);
+          if (param === undefined) {
+            param = `${PREFIX}${bound.length}`;
+            bound.push(shared);
+            boundSlots.set(id, param);
+          }
+          c.testLHS = slot < 0 ? param : `(${param}?.[${slot}] ?? "")`;
+          return;
+        }
         const name =
           c.groupId === undefined ? undefined : boundGroups.get(c.groupId);
         const param = name ?? `${PREFIX}${bound.length}`;
@@ -4527,15 +4559,41 @@ export const transformSource = async (
               }
               const keys: string[] = [];
               const inline = inlineObjects(items, plan, site);
-              const [body] = decideKeyed(
-                rows,
-                plan.reads,
-                plan.vars.map(({ name }) => name),
-                inline,
-                { next: 0 },
-                keys,
-                plan.assign,
-              );
+              const calls = plan.vars.map(({ name }) => name);
+              const names = { next: 0 };
+              const slots = [
+                ...new Set(
+                  entries.flatMap((entry) =>
+                    entry.slot === undefined ? [] : [entry.slot],
+                  ),
+                ),
+              ].sort((a, b) => a - b);
+              const body = !slots.length
+                ? decideKeyed(
+                    rows,
+                    plan.reads,
+                    calls,
+                    inline,
+                    names,
+                    keys,
+                    plan.assign,
+                  )[0]
+                : `[${slots
+                    .map(
+                      (slot) =>
+                        decideKeyed(
+                          rows.filter(
+                            (_, index) => entries[index].slot === slot,
+                          ),
+                          plan.reads,
+                          calls,
+                          inline,
+                          names,
+                          keys,
+                          plan.assign,
+                        )[0],
+                    )
+                    .join(', ')}]`;
               const [row] = rows;
               if (site !== undefined && plan.assign) {
                 const content =
