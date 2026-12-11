@@ -43,3 +43,21 @@ test('moves reference sections into their own files and indexes them', () => {
     '## Styling Custom Components\n\nBody.\n',
   );
 });
+
+test('leaves out the setup paragraph and any documentation URL', () => {
+  const files = buildSkill(
+    [
+      '## Toolchain Notes',
+      '',
+      '**Setup.** Run `npx @plumeria/init`.',
+      '',
+      '**Compiler expectations.** Top level.',
+      '',
+    ].join('\n'),
+  );
+
+  expect(files['SKILL.md']).not.toContain('https://');
+  expect(files['references/toolchain.md']).toBe(
+    '## Toolchain Notes\n\n**Compiler expectations.** Top level.\n',
+  );
+});
