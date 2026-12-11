@@ -5,8 +5,6 @@ description: Write, review, and fix styles with Plumeria (@plumeria/core) — cs
 
 <!-- Generated from docs/content/docs/ai.md by scripts/build-skill.js. Do not edit. -->
 
-Before changing bundler or framework configuration, read https://plumeria.dev/docs/installation.md and the matching integration guide.
-
 This document is for AI assistants (Claude, Gemini, ChatGPT, and others) generating code with Plumeria. When writing Plumeria code, **always** follow the rules and patterns described here.
 
 Write Plumeria code with `@plumeria/eslint-plugin` enabled (`plumeria.configs.recommended`), and resolve every warning it reports.
@@ -278,4 +276,4 @@ Read the matching file before working on:
 - `references/custom-components.md` — a component that accepts or forwards a `Style` prop.
 - `references/tailwind-migration.md` — converting Tailwind classes, `tv()` or `twMerge()`.
 - `references/testing.md` — writing or fixing tests for styled components.
-- `references/toolchain.md` — setup, bundler or ESLint configuration, property order and formatting.
+- `references/toolchain.md` — compiler expectations, ESLint configuration, property order and formatting.
