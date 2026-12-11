@@ -8,7 +8,7 @@ One skill, `plumeria`, which Claude loads when a task touches Plumeria styles or
 
 The skill is generated from the official [AI.md](https://plumeria.dev/docs/ai) documentation by a script in the Plumeria repository, and CI fails whenever the two drift apart, so the plugin always carries the current rules. The plugin version is set by the same release step that versions `@plumeria/core`, so each plugin version matches the Plumeria release whose rules it carries.
 
-The plugin has no hooks, MCP servers, or scripts. It runs nothing, sends nothing, and fetches nothing on its own. The skill only points Claude to the public Plumeria documentation at plumeria.dev when bundler or framework setup is involved.
+The plugin has no hooks, MCP servers, or scripts. It runs nothing, sends nothing, and fetches nothing, and the skill names no URL or command to fetch or run.
 
 ## Install
 
