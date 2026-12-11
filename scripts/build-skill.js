@@ -6,6 +6,7 @@ const source = path.join(root, 'docs/content/docs/ai.md');
 const skillDir = path.join(root, 'plugins/plumeria/skills/plumeria');
 
 const FRONTMATTER = /^---\n[\s\S]*?\n---\n+/;
+const SETUP = /^\*\*Setup\.\*\*[^\n]*\n+/m;
 
 // Sections moved out of SKILL.md. Claude reads each file only when the task needs it.
 const REFERENCES = {
@@ -27,7 +28,7 @@ const REFERENCES = {
   },
   'Toolchain Notes': {
     file: 'toolchain.md',
-    when: 'setup, bundler or ESLint configuration, property order and formatting',
+    when: 'compiler expectations, ESLint configuration, property order and formatting',
   },
 };
 
@@ -57,7 +58,7 @@ const linkCrossReferences = (text) =>
 const trimEnd = (text) => `${text.replace(/\n+$/, '')}\n`;
 
 const buildSkill = (markdown) => {
-  const body = markdown.replace(FRONTMATTER, '');
+  const body = markdown.replace(FRONTMATTER, '').replace(SETUP, '');
   const files = {};
   const core = [];
   const index = [];
@@ -80,8 +81,6 @@ const buildSkill = (markdown) => {
     '---',
     '',
     '<!-- Generated from docs/content/docs/ai.md by scripts/build-skill.js. Do not edit. -->',
-    '',
-    'Before changing bundler or framework configuration, read https://plumeria.dev/docs/installation.md and the matching integration guide.',
     '',
     trimEnd(core.join('\n')),
   ];
