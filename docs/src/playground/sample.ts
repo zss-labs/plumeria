@@ -418,8 +418,7 @@ export const shared = css.create({
 });
 `,
   },
-  SAMPLE_FILES[2],
-  SAMPLE_FILES[3],
+  ...SAMPLE_FILES.filter((file) => file.path === '/theme.ts' || file.path === '/tokens.ts'),
 ];
 
 const VIEW_TRANSITION_FILES: SampleFile[] = [
