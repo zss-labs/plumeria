@@ -364,8 +364,8 @@ importers:
         specifier: ^10.0.1
         version: 10.0.1(eslint@10.15.0(jiti@2.7.0)(supports-color@8.1.1))
       '@plumeria/compiler-wasm32-wasi':
-        specifier: ^22.7.0
-        version: 22.7.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
+        specifier: ^22.7.5
+        version: 22.7.5(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
       '@plumeria/core':
         specifier: workspace:^
         version: link:../packages/core
@@ -4077,8 +4077,8 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  '@plumeria/compiler-wasm32-wasi@22.7.0':
-    resolution: {integrity: sha512-wf1+tIuPxZKM2U5EUtZzMhLCy/cg3EWx0IMU4MjtZo483oQS+5bchXC1inMDj9e20DBto/jICGgxI7DYdOyBBA==}
+  '@plumeria/compiler-wasm32-wasi@22.7.5':
+    resolution: {integrity: sha512-XZ0w5wDY83Q8CnKLDPYl/CMZ1AR5GKFWNanvBxFuiwd9BGnhb6+8RBD8XAPy5ufNwub4aUrRVJQTePmih2Keuw==}
     engines: {node: '>=14.0.0'}
     cpu: [wasm32]
 
@@ -14859,7 +14859,7 @@ snapshots:
     dependencies:
       playwright: 1.60.0
 
-  '@plumeria/compiler-wasm32-wasi@22.7.0(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)':
+  '@plumeria/compiler-wasm32-wasi@22.7.5(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)':
     dependencies:
       '@napi-rs/wasm-runtime': 1.2.4(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
     transitivePeerDependencies:
