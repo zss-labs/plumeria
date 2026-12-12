@@ -40,7 +40,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@plumeria/compiler-wasm32-wasi": "^22.7.0",
+    "@plumeria/compiler-wasm32-wasi": "^22.7.5",
     "@plumeria/core": "workspace:^",
     "@plumeria/eslint-plugin": "workspace:^",
     "@plumeria/headlessui": "workspace:^",
