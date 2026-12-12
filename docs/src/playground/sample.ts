@@ -418,8 +418,8 @@ export const shared = css.create({
 });
 `,
   },
-  SAMPLE_FILES[1],
   SAMPLE_FILES[2],
+  SAMPLE_FILES[3],
 ];
 
 const VIEW_TRANSITION_FILES: SampleFile[] = [
