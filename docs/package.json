@@ -45,6 +45,7 @@
     "@plumeria/eslint-plugin": "workspace:^",
     "@plumeria/headlessui": "workspace:^",
     "@plumeria/migrate": "workspace:^",
+    "@plumeria/react": "workspace:^",
     "@plumeria/unplugin": "workspace:^",
     "@plumeria/wind": "workspace:^",
     "@rolldown/plugin-babel": "^0.2.3",
