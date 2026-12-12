@@ -244,6 +244,9 @@ export const SiteHeader = () => (
           <LocalizedLink to="/docs" sx={styles.menuLink}>
             Docs
           </LocalizedLink>
+          <Link to="/showcase" unstable_prefetchOnView={{}} sx={styles.menuLink}>
+            Showcase
+          </Link>
           <Link to="/blog" unstable_prefetchOnView={{}} sx={styles.menuLink}>
             Blog
           </Link>
