@@ -378,6 +378,9 @@ importers:
       '@plumeria/migrate':
         specifier: workspace:^
         version: link:../packages/migrate
+      '@plumeria/react':
+        specifier: workspace:^
+        version: link:../packages/react
       '@plumeria/unplugin':
         specifier: workspace:^
         version: link:../packages/unplugin
