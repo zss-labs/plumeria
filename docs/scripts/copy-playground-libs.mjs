@@ -47,6 +47,9 @@ const reactTypesDir = await realpath(join(root, 'node_modules', '@types', 'react
 const typePackages = {
   '@types/react': reactTypesDir,
   csstype: dirname(createRequire(join(reactTypesDir, 'package.json')).resolve('csstype/package.json')),
+  cssdefs: dirname(
+    createRequire(join(await realpath(coreLibDir), '..', 'package.json')).resolve('cssdefs/package.json'),
+  ),
 };
 
 for (const [name, dir] of Object.entries(typePackages)) {
