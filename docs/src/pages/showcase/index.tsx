@@ -51,7 +51,7 @@ export default function Page(): JSX.Element {
         return (
           <Link key={item.slug} to={`/showcase/${item.slug}`} aria-label={item.title} sx={styles.tile}>
             <div sx={styles.live} aria-hidden="true">
-              {Work && <Work />}
+              {Work && <Work still />}
             </div>
           </Link>
         );
