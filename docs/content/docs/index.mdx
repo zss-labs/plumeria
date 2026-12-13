@@ -5,9 +5,13 @@ description: 'What Plumeria is, what your styles compile to, and why none of the
 
 <img src="/compile-process.svg" width={1000} height={440} alt="The compiler turns css.create and sx into class names and atomic CSS" />
 
-Plumeria is a React styling library. You write style objects in TypeScript, and the compiler turns them into atomic CSS and rewrites every call site, so no library code reaches your JavaScript bundle and no style is computed in the browser.
+Plumeria is a React styling library. You write style objects in TypeScript, and the compiler turns them into atomic CSS and rewrites every call site, so no library code reaches your JavaScript bundle and no styles are merged at runtime. Static styles become class names, dynamic values become CSS variables, and a condition in `sx` only picks which class names apply.
 
-Which value wins is never left to stylesheet order. Styles merge property by property and the one on the right wins, whether it comes from the same file, another module, or a parent through a prop, so splitting and moving files never changes what renders. A mistake stops the build at the line that caused it.
+Which value wins is never left to stylesheet order. When two styles set the same property, the one on the right wins, whether it comes from the same file, another module, or a parent through a prop, so splitting and moving files never changes what renders. A mistake stops the build at the line that caused it.
+
+[Try in Playground](/playground?example=merge) · [Install in your project](/docs/installation)
+
+In the playground, swap `shared.muted` and `styles.accent` in an `sx` array: the color follows the one on the right, and the losing color's class drops off the element.
 
 ## Write a style
 
