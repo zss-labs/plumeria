@@ -29,6 +29,7 @@ const Ring = styled.div({
   animationTimingFunction: 'linear',
   animationIterationCount: 'infinite',
   animationDirection: (props: { direction: string }) => props.direction,
+  animationPlayState: (props: { state: string }) => props.state,
 });
 
 const Core = styled.div({
@@ -40,13 +41,14 @@ const Core = styled.div({
   boxShadow: '0 0 6cqmin #d653bb',
 });
 
-export default function Orbit() {
+export default function Orbit({ still = false }: { still?: boolean }) {
+  const state = still ? 'paused' : 'running';
   return (
     <Stage>
-      <Ring size="84cqmin" duration="12s" direction="normal" />
-      <Ring size="64cqmin" duration="8s" direction="reverse" />
-      <Ring size="44cqmin" duration="5s" direction="normal" />
-      <Ring size="26cqmin" duration="3s" direction="reverse" />
+      <Ring size="84cqmin" duration="12s" direction="normal" state={state} />
+      <Ring size="64cqmin" duration="8s" direction="reverse" state={state} />
+      <Ring size="44cqmin" duration="5s" direction="normal" state={state} />
+      <Ring size="26cqmin" duration="3s" direction="reverse" state={state} />
       <Core />
     </Stage>
   );
