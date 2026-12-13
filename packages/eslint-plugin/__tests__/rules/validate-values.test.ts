@@ -219,6 +219,12 @@ ruleTester.run('validate-values', validateValues, {
       code: `import * as css from '@plumeria/core'; const styles = css.create({ s: { backgroundColor: 'color-mix(in oklch, light-dark(white, black), transparent 30%)' } });`,
     },
     {
+      code: `import * as css from '@plumeria/core'; const styles = css.create({ s: { fill: 'color-mix(in oklab, #dff4ff, #232463 calc(50% + var(--light, -0.4) * 45%))' } });`,
+    },
+    {
+      code: `import * as css from '@plumeria/core'; const styles = css.create({ s: { color: 'color-mix(in oklab, white clamp(0%, (var(--l) - 1) * 400%, 60%), red)' } });`,
+    },
+    {
       code: `import * as css from '@plumeria/core'; const styles = css.create({ s: { boxShadow: '0 0 2px light-dark(rgb(from red r g b / 50%), black)' } });`,
     },
     {
