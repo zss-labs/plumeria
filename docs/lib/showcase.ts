@@ -6,10 +6,17 @@ export type ShowcaseItem =
   | { kind: 'link'; title: string; url: string; image: string; author?: Author }
   | { kind: 'css'; title: string; slug: string; author?: Author };
 
-export const showcase: ShowcaseItem[] = [{ kind: 'css', title: 'Orbit', slug: 'orbit' }];
+export const showcase: ShowcaseItem[] = [
+  { kind: 'css', title: 'Orbit', slug: 'orbit' },
+  { kind: 'css', title: 'Prism', slug: 'prism' },
+  { kind: 'css', title: 'Alpine', slug: 'alpine' },
+  { kind: 'css', title: 'Alpine Classic', slug: 'alpine-classic' },
+];
 
-const works = import.meta.glob<ComponentType>('../content/showcase/*.tsx', { import: 'default', eager: true });
+type Work = ComponentType<{ still?: boolean }>;
 
-export const workOf = (slug: string): ComponentType | undefined => works[`../content/showcase/${slug}.tsx`];
+const works = import.meta.glob<Work>('../content/showcase/*.tsx', { import: 'default', eager: true });
+
+export const workOf = (slug: string): Work | undefined => works[`../content/showcase/${slug}.tsx`];
 
 export const cssWorks = showcase.filter((item) => item.kind === 'css');
