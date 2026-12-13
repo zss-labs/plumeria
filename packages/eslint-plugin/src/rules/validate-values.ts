@@ -340,7 +340,7 @@ const relativeColorSpaceRegex = new RegExp(
 );
 const colorInterpolationRegex = new RegExp(`^${colorSpacePattern}$`);
 const mixPercentageRegex = new RegExp(
-  `^(?:${percentagePattern}|${varString})$`,
+  `^(?:${percentagePattern}|${calcString}|${clampString}|${minString}|${maxString}|${steppedValueString}|${absString}|${varString})$`,
 );
 const colorFunctionSource =
   '(?<![\\w-])(color-mix|light-dark|rgba?|hsla?|hwb|lab|oklab|lch|oklch|color)\\(';
