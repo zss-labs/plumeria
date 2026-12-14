@@ -1,5 +1,15 @@
 # @plumeria/unplugin
 
+## 22.7.6
+
+### Patch Changes
+
+- 067c7ce: Bump version to 22.7.6
+- Updated dependencies [067c7ce]
+- Updated dependencies [067c7ce]
+  - @plumeria/compiler@22.7.6
+  - @plumeria/eslint-plugin@22.7.6
+
 ## 22.7.5
 
 ### Patch Changes
