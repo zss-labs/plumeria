@@ -1,11 +1,9 @@
 [![License: MIT](https://img.shields.io/badge/%20-MIT-294AA6?logo=npm&logoColor=white&labelColor=555)](https://github.com/zss-labs/plumeria/blob/main/LICENSE)
  ![Atomic CSS](https://img.shields.io/badge/%20-Atomic_CSS-294AA6?logo=npm&logoColor=white&labelColor=555) ![Zero Runtime](https://img.shields.io/badge/%20-Zero_Runtime-294AA6?logo=npm&logoColor=white&labelColor=555)
 
-**Plumeria** brings predictable overrides to React styling. When you combine styles in an array, the rightmost style wins for each property, regardless of import or load order. The compiler merges styles at build time, and an overridden property never reaches the element. What ships is class names and CSS. A value the compiler cannot resolve stops the build until it is fixed.
-
-[Docs](https://plumeria.dev/docs) · [Blog](https://plumeria.dev/blog) · [Playground](https://plumeria.dev/playground)
-
 ![A surveyor looking through a telescope, illustrated in blue and off-white](https://raw.githubusercontent.com/zss-labs/plumeria/main/.github/assets/surveyor-banner.webp)
+
+**Plumeria** brings predictable overrides to React styling. When you combine styles in an array, the rightmost style wins for each property, regardless of import or load order. The compiler merges styles at build time, and an overridden property never reaches the element. What ships is class names and CSS. A value the compiler cannot resolve stops the build until it is fixed.
 
 > The compiler is written in Rust with oxc, so builds are fast — see the [benchmark](https://refirst11.github.io/css-compiler-bench/). The CSS types and the property list the linter checks against both come from [cssdefs](https://github.com/zss-labs/cssdefs).
 
@@ -62,6 +60,8 @@ export default function App({ active }) {
   );
 }
 ```
+
+[Try it in the Playground](https://plumeria.dev/playground)
 
 **Compiled:**
 
