@@ -1,5 +1,11 @@
 # @plumeria/codemod
 
+## 22.7.6
+
+### Patch Changes
+
+- 067c7ce: Bump version to 22.7.6
+
 ## 22.7.5
 
 ### Patch Changes

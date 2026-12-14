@@ -1,5 +1,17 @@
 # @plumeria/next-plugin
 
+## 22.7.6
+
+### Patch Changes
+
+- 067c7ce: - Fix: Accept math functions such as `calc()` as color-mix percentages in validate-values.
+  - Update: Build and test the Next.js plugin against Next.js 16.5.1.
+  - Update: Show the banner first in the README and link the Playground under the example.
+- Updated dependencies [067c7ce]
+- Updated dependencies [067c7ce]
+  - @plumeria/turbopack-loader@22.7.6
+  - @plumeria/eslint-plugin@22.7.6
+
 ## 22.7.5
 
 ### Patch Changes
