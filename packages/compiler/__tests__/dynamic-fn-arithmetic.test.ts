@@ -312,7 +312,7 @@ const st = css.create({ fn: (n: number) => ({ width: n + GAP }) });
 const Card = ({ cardStyle }: { cardStyle?: css.Style }) => <div sx={cardStyle} />;
 export const A = (p: any) => <Card cardStyle={st.fn(p.n)} />;`,
       });
-      expect(code).toContain('style={{ ...(cardStyle && cardStyle.vars) }}');
+      expect(code).toContain('style={cardStyle?.vars}');
       expect(code).toMatch(
         new RegExp(
           `<Card cardStyle=\\{\\{ key: "x[a-z0-9]+", vars: \\(__plumeria__\\$\\$a0 = p\\.n, \\{ "--[a-z0-9]+-n-1": ${escape(numeric('(__plumeria__$$a0) + 4'))} \\}\\) \\}\\} />`,
