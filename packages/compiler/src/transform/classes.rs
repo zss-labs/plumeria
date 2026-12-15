@@ -3256,7 +3256,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                 calls: entry.dynamic_calls.clone(),
             });
         }
-        let calls: Vec<String> = plan.vars.iter().map(|(name, _)| name.clone()).collect();
+        let calls: &[(String, bool)] = &plan.vars;
         let mut names = 0;
         let mut keys: Vec<String> = Vec::new();
         let inline: FxHashMap<String, String> = (site.is_some()
@@ -3278,7 +3278,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
         slots.sort_unstable();
         slots.dedup();
         let body = if slots.is_empty() {
-            self.decide(&rows, &plan.reads, &calls, &inline, &mut names, &mut keys, plan.assign)
+            self.decide(&rows, &plan.reads, calls, &inline, &mut names, &mut keys, plan.assign)
                 .0
         } else {
             let mut parts: Vec<String> = Vec::new();
@@ -3291,7 +3291,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                     .collect();
                 let reads = &plan.reads;
                 parts.push(
-                    self.decide(&rows, reads, &calls, &inline, &mut names, &mut keys, plan.assign)
+                    self.decide(&rows, reads, calls, &inline, &mut names, &mut keys, plan.assign)
                         .0,
                 );
             }
@@ -3370,7 +3370,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
         &self,
         rows: &[Row],
         reads: &FxHashMap<(u32, u32), String>,
-        calls: &[String],
+        calls: &[(String, bool)],
         inline: &FxHashMap<String, String>,
         names: &mut usize,
         keys: &mut Vec<String>,
@@ -3384,6 +3384,16 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
             if first.fixed {
                 return (key, true);
             }
+            let only = match (first.calls.as_deref(), calls) {
+                (Some([span]), _) => reads.get(span),
+                (None, [(name, true)]) => Some(name),
+                _ => None,
+            };
+            if let Some(name) = only
+                && !inline.contains_key(name)
+            {
+                return (format!("{{ key: {key}, vars: {name} }}"), false);
+            }
             let carry = |name: &String| {
                 inline
                     .get(name)
@@ -3392,7 +3402,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
             };
             let carried: Vec<String> = match &first.calls {
                 Some(spans) => spans.iter().filter_map(|span| reads.get(span)).map(carry).collect(),
-                None => calls.iter().map(carry).collect(),
+                None => calls.iter().map(|(name, _)| carry(name)).collect(),
             };
             return (
                 format!("{{ key: {key}, vars: {{ {} }} }}", carried.join(", ")),
