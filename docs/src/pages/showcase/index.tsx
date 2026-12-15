@@ -23,6 +23,11 @@ const styles = css.create({
       filter: 'brightness(1.15)',
     },
   },
+  lightTile: {
+    ':hover': {
+      filter: 'brightness(0.9)',
+    },
+  },
   image: {
     display: 'block',
     width: '100%',
@@ -57,7 +62,14 @@ export default function Page(): JSX.Element {
       {showcase.map((item) => {
         if (item.kind === 'link') {
           return (
-            <a key={item.url} href={item.url} target="_blank" rel="noopener" aria-label={item.title} sx={styles.tile}>
+            <a
+              key={item.url}
+              href={item.url}
+              target="_blank"
+              rel="noopener"
+              aria-label={item.title}
+              sx={[styles.tile, item.light && styles.lightTile]}
+            >
               <img src={item.image} alt="" loading="lazy" sx={styles.image} />
               {item.author && <span sx={styles.author}>{item.author.name}</span>}
             </a>
@@ -65,7 +77,12 @@ export default function Page(): JSX.Element {
         }
         const Work = workOf(item.slug);
         return (
-          <Link key={item.slug} to={`/showcase/${item.slug}`} aria-label={item.title} sx={styles.tile}>
+          <Link
+            key={item.slug}
+            to={`/showcase/${item.slug}`}
+            aria-label={item.title}
+            sx={[styles.tile, item.light && styles.lightTile]}
+          >
             <div sx={styles.live} aria-hidden="true">
               {Work && <Work still />}
             </div>
