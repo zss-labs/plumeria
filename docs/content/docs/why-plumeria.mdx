@@ -318,6 +318,8 @@ export const MenuItem = () => (
 }
 ```
 
+Plumeria uses Lightning CSS to normalize standard CSS property values before generating class names. Write `color: #FFFFFF` in one file and `color: white` in another, and both share a single class with `color: #fff`. Different spellings add no extra rules to the stylesheet.
+
 `aria-current` is the state assistive technology reads and the state the style matches, so the two cannot disagree.
 
 A selector never names a path through the DOM. Combinators are rejected, and a descendant reacts to a parent's state through [`css.marker` and `css.extended`](/docs/api/javascript/marker):
