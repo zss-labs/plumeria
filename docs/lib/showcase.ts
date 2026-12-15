@@ -3,14 +3,14 @@ import type { ComponentType } from 'react';
 type Author = { name: string; url: string };
 
 export type ShowcaseItem =
-  | { kind: 'link'; title: string; url: string; image: string; author?: Author }
-  | { kind: 'css'; title: string; slug: string; author?: Author };
+  | { kind: 'link'; title: string; url: string; image: string; author?: Author; light?: boolean }
+  | { kind: 'css'; title: string; slug: string; author?: Author; light?: boolean };
 
 export const showcase: ShowcaseItem[] = [
   { kind: 'css', title: 'Orbit', slug: 'orbit' },
   { kind: 'css', title: 'Prism', slug: 'prism' },
   { kind: 'css', title: 'Alpine', slug: 'alpine' },
-  { kind: 'css', title: 'Alpine Classic', slug: 'alpine-classic' },
+  { kind: 'css', title: 'Alpine Classic', slug: 'alpine-classic', light: true },
   {
     kind: 'link',
     title: 'Lumenia',
