@@ -361,9 +361,7 @@ export const Unseen = () => <Alone sx={styles.b} />;`,
       expect(declarationOf(receivers, 'Merged')).toContain(
         '[((sx && sx.key) || sx)]',
       );
-      expect(declarationOf(receivers, 'Merged')).toContain(
-        'style={{ ...(sx && sx.vars) }}',
-      );
+      expect(declarationOf(receivers, 'Merged')).toContain('style={sx?.vars}');
     });
 
     it('resolves a dynamic style on an element where it stands', async () => {
