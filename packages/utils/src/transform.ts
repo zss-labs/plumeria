@@ -3102,7 +3102,7 @@ export const transformSource = async (
     isOptimizable: boolean;
     baseStyle: CSSObject;
     dynamicVars: DynamicVar[];
-    propVarSpreads: string[];
+    propVarSpreads: Array<[string, string | undefined]>;
     stableTests: string[];
   } => {
     args.forEach((arg) => {
@@ -3114,7 +3114,7 @@ export const transformSource = async (
 
     const conditionals: StyleConditional[] = [];
     const dynamicVars: DynamicVar[] = [];
-    const propVarSpreads: string[] = [];
+    const propVarSpreads: Array<[string, string | undefined]> = [];
     let groupIdCounter = 0;
     const slotSources = new Map<number, [number, string, number]>();
     let sourceOrder = 0;
@@ -3337,7 +3337,9 @@ export const transformSource = async (
       const gate = gates.length ? `(${gates.join(' && ')}) && ` : '';
       if (carriesVars) {
         const spread = `...(${gate}${source} && ${source}.vars)`;
-        if (!propVarSpreads.includes(spread)) propVarSpreads.push(spread);
+        if (!propVarSpreads.some(([other]) => other === spread)) {
+          propVarSpreads.push([spread, gate ? undefined : `${source}?.vars`]);
+        }
       }
 
       const token = carriesVars
@@ -4855,14 +4857,23 @@ export const transformSource = async (
           );
         }
 
-        const styleParts = [...folded, ...propVarSpreads];
+        const styleParts = [
+          ...folded,
+          ...propVarSpreads.map(([spread]) => spread),
+        ];
+        const direct =
+          styleParts.length === 1 && propVarSpreads.length === 1
+            ? propVarSpreads[0][1]
+            : undefined;
         const styleValue = !styleParts.length
           ? undefined
-          : styleParts.length === 1 &&
-              !propVarSpreads.length &&
-              styleParts[0].startsWith('...')
-            ? `{${styleParts[0].slice(3)}}`
-            : `{{ ${styleParts.join(', ')} }}`;
+          : direct
+            ? `{${direct}}`
+            : styleParts.length === 1 &&
+                !propVarSpreads.length &&
+                styleParts[0].startsWith('...')
+              ? `{${styleParts[0].slice(3)}}`
+              : `{{ ${styleParts.join(', ')} }}`;
 
         const attributes: string[] = [];
         const hasClass =
