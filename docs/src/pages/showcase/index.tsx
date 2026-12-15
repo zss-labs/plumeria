@@ -29,6 +29,21 @@ const styles = css.create({
       filter: 'brightness(0.9)',
     },
   },
+  join: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    aspectRatio: '4 / 3',
+    fontSize: 32,
+    fontWeight: 200,
+    color: homeTheme.muted,
+    textDecoration: 'none',
+    transition: 'color 0.2s, background-color 0.2s',
+    ':hover': {
+      color: homeTheme.foreground,
+      backgroundColor: homeTheme.accent,
+    },
+  },
   image: {
     display: 'block',
     width: '100%',
@@ -91,6 +106,15 @@ export default function Page(): JSX.Element {
           </Link>
         );
       })}
+      <a
+        href="https://github.com/zss-labs/plumeria/discussions/763"
+        target="_blank"
+        rel="noopener"
+        aria-label="Share your work"
+        sx={styles.join}
+      >
+        +
+      </a>
     </main>
   );
 }
