@@ -3892,6 +3892,17 @@ export const transformSource = async (
               last = { test: testExpr, yes: truthy, no: falsy, built: expr };
             }
           } else {
+            let repeats = true;
+            for (const className of byOption.values()) {
+              if (className !== expr) {
+                repeats = false;
+                break;
+              }
+            }
+            if (repeats) {
+              last = previous;
+              return;
+            }
             tests.push(dim.testExpr ?? '');
             const table = lookupTable(
               [...byOption].map(([o, className]) => [
