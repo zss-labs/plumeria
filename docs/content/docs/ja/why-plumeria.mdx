@@ -288,6 +288,8 @@ export const MenuItem = () => (
 }
 ```
 
+Plumeria はクラス名を生成する前に、Lightning CSS で標準 CSS プロパティの値を正規化します。あるファイルに `color: #FFFFFF`、別のファイルに `color: white` と書いても、どちらも `color: #fff` のクラスを共有します。表記の違いだけでスタイルシートのルールが増えることはありません。
+
 支援技術もスタイルも、同じ `aria-current` 属性で状態を判断します。そのため、読み上げと表示の状態がずれません。コンパイラが `:not(#\#)` を重ねるのは、CSS の記述順に依存せず優先順位を付けるためです。
 
 通常のセレクターに DOM の経路を書く結合子は使えません。親の状態に応じて子孫を変える場合は [css.marker と css.extended](/ja/docs/api/javascript/marker) を使います。
