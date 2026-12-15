@@ -11,6 +11,13 @@ export const showcase: ShowcaseItem[] = [
   { kind: 'css', title: 'Prism', slug: 'prism' },
   { kind: 'css', title: 'Alpine', slug: 'alpine' },
   { kind: 'css', title: 'Alpine Classic', slug: 'alpine-classic' },
+  {
+    kind: 'link',
+    title: 'Lumenia',
+    url: 'https://lumenia-planet-museum.vercel.app/compare/css/',
+    image: '/showcase/lumenia.avif',
+    author: { name: 'Anionix', url: 'https://github.com/Anionix' },
+  },
 ];
 
 type Work = ComponentType<{ still?: boolean }>;
