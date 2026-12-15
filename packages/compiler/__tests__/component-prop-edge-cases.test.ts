@@ -128,7 +128,7 @@ const Card = ({ cardStyle }: { cardStyle?: css.Style }) => <div sx={cardStyle} /
         `export const A = (p: any) => <Card cardStyle={${value}} />;`,
       );
       expect(code).toContain(CARRIER);
-      expect(code).toContain('style={{ ...(cardStyle && cardStyle.vars) }}');
+      expect(code).toContain('style={cardStyle?.vars}');
     });
 
     it('keys both branches of a conditional beside a static key', async () => {
