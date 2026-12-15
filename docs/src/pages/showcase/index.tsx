@@ -13,6 +13,7 @@ const styles = css.create({
     background: homeTheme.background,
   },
   tile: {
+    ...css.marker('tile', ':hover'),
     position: 'relative',
     display: 'block',
     aspectRatio: '4 / 3',
@@ -33,6 +34,20 @@ const styles = css.create({
     height: '100%',
     pointerEvents: 'none',
   },
+  author: {
+    position: 'absolute',
+    right: 8,
+    bottom: 6,
+    fontSize: 11,
+    color: 'rgba(255, 255, 255, 0.8)',
+    textShadow: '0 1px 2px rgba(0, 0, 0, 0.6)',
+    pointerEvents: 'none',
+    transition: 'opacity 0.2s',
+    opacity: 0,
+    [css.extended('tile', ':hover')]: {
+      opacity: 1,
+    },
+  },
 });
 
 export default function Page(): JSX.Element {
@@ -44,6 +59,7 @@ export default function Page(): JSX.Element {
           return (
             <a key={item.url} href={item.url} target="_blank" rel="noopener" aria-label={item.title} sx={styles.tile}>
               <img src={item.image} alt="" loading="lazy" sx={styles.image} />
+              {item.author && <span sx={styles.author}>{item.author.name}</span>}
             </a>
           );
         }
@@ -53,6 +69,7 @@ export default function Page(): JSX.Element {
             <div sx={styles.live} aria-hidden="true">
               {Work && <Work still />}
             </div>
+            {item.author && <span sx={styles.author}>{item.author.name}</span>}
           </Link>
         );
       })}
