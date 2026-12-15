@@ -3,6 +3,7 @@ import type { JSX } from 'react';
 import * as css from '@plumeria/core';
 import { showcase, workOf } from 'lib/showcase';
 import { homeTheme } from 'lib/theme';
+import { Seo } from 'component/Seo';
 
 const styles = css.create({
   grid: {
@@ -58,7 +59,7 @@ const styles = css.create({
 export default function Page(): JSX.Element {
   return (
     <main sx={styles.grid}>
-      <title>Showcase | Plumeria</title>
+      <Seo title="Showcase | Plumeria" path="/showcase" />
       {showcase.map((item) => {
         if (item.kind === 'link') {
           return (
