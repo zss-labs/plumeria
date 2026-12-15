@@ -1659,6 +1659,10 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                             }
                         }
                         DimKind::Var => {
+                            if by_option.iter().all(|(_, class_name)| *class_name == expr) {
+                                last = previous;
+                                continue;
+                            }
                             tests.push(dimension.test_expr.clone());
                             let entries: Vec<(String, String)> = by_option
                                 .iter()
