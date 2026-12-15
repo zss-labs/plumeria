@@ -2090,7 +2090,8 @@ export const transformSource = async (
           },
         ];
       });
-    const text = reads.get(testKey) ?? textAt(test);
+    const read = reads.get(testKey);
+    const text = read ? (inline.get(read) ?? read) : textAt(test);
     const keyed = condition.keyed;
     if (!keyed) {
       const [truthy] = decideKeyed(
@@ -2745,6 +2746,7 @@ export const transformSource = async (
     assign: boolean;
     base: number;
     objects: Map<string, string>;
+    pureReads?: Map<string, string>;
     direct?: { at: number; style: string };
   }
 
@@ -2929,7 +2931,11 @@ export const transformSource = async (
         return [];
       const name = slot(plan, 't');
       plan.reads.set(spanKey(spanOf(key)), name);
-      return [planItem(plan, name, `(${getSource(key)})`)];
+      const read = `(${getSource(key)})`;
+      if (plan.assign && isStableRead(unwrapExpression(key))) {
+        (plan.pureReads ??= new Map()).set(name, read);
+      }
+      return [planItem(plan, name, read)];
     }
     if (isStyleFunctionCall(node)) {
       const dynamic = resolveDynamicCall(node, true);
@@ -4067,10 +4073,16 @@ export const transformSource = async (
       site === undefined ||
       !plan.assign ||
       !items.length ||
-      items.length !== plan.params.length
+      items.length !== plan.params.length ||
+      ((plan.pureReads?.size ?? 0) > 1 && plan.objects.size > 0)
     )
       return inline;
     for (const param of plan.params) {
+      const read = plan.pureReads?.get(param);
+      if (read) {
+        inline.set(param, read);
+        continue;
+      }
       const object = plan.objects.get(param);
       if (!object?.startsWith('{ ') || !object.endsWith(' }')) return new Map();
       inline.set(param, object.slice(2, -2));
