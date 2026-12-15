@@ -536,7 +536,7 @@ pub struct Built {
     pub is_optimizable: bool,
     pub base_style: Object,
     pub dynamic_vars: Vec<DynamicVar>,
-    pub prop_var_spreads: Vec<String>,
+    pub prop_var_spreads: Vec<(String, Option<String>)>,
     pub stable_tests: Vec<String>,
 }
 
@@ -578,7 +578,7 @@ struct PropPossibility {
 pub(super) struct Builder {
     conditionals: Vec<Conditional>,
     dynamic_vars: Vec<DynamicVar>,
-    prop_var_spreads: Vec<String>,
+    prop_var_spreads: Vec<(String, Option<String>)>,
     group_id_counter: u32,
     source_order: i64,
     base_chunks: Vec<(i64, Object)>,
@@ -2307,8 +2307,9 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
         };
         if carries_vars {
             let spread = format!("...({gate}{source} && {source}.vars)");
-            if !builder.prop_var_spreads.contains(&spread) {
-                builder.prop_var_spreads.push(spread);
+            if !builder.prop_var_spreads.iter().any(|(other, _)| *other == spread) {
+                let direct = gate.is_empty().then(|| format!("{source}?.vars"));
+                builder.prop_var_spreads.push((spread, direct));
             }
         }
         let token = if carries_vars {
@@ -2974,12 +2975,11 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
             ));
         }
         let mut style_parts = folded.unwrap_or_default();
-        style_parts.extend(built.prop_var_spreads.clone());
-        let style_value = match style_parts.as_slice() {
-            [] => None,
-            [only] if built.prop_var_spreads.is_empty() && only.starts_with("...") => {
-                Some(format!("{{{}}}", &only[3..]))
-            }
+        style_parts.extend(built.prop_var_spreads.iter().map(|(spread, _)| spread.clone()));
+        let style_value = match (style_parts.as_slice(), built.prop_var_spreads.as_slice()) {
+            ([], _) => None,
+            ([_], [(_, Some(direct))]) => Some(format!("{{{direct}}}")),
+            ([only], []) if only.starts_with("...") => Some(format!("{{{}}}", &only[3..])),
             _ => Some(format!("{{{{ {} }}}}", style_parts.join(", "))),
         };
 
