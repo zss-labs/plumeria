@@ -2041,7 +2041,7 @@ export const transformSource = async (
   const decideKeyed = (
     rows: KeyedRow[],
     reads: Map<string, string>,
-    calls: string[],
+    calls: Array<{ name: string; always: boolean }>,
     inline: Map<string, string>,
     names: { next: number },
     keys: string[],
@@ -2053,12 +2053,22 @@ export const transformSource = async (
     if (!condition) {
       const key = JSON.stringify(first.key);
       if (first.fixed) return [key, true];
+      const only = first.calls
+        ? first.calls.length === 1
+          ? reads.get(spanKey(spanOf(first.calls[0])))
+          : undefined
+        : calls.length === 1 && calls[0].always
+          ? calls[0].name
+          : undefined;
+      if (only && !inline.has(only)) {
+        return [`{ key: ${key}, vars: ${only} }`, false];
+      }
       const carried = first.calls
         ? first.calls.flatMap((call) => {
             const name = reads.get(spanKey(spanOf(call)));
             return name ? [name] : [];
           })
-        : calls;
+        : calls.map(({ name }) => name);
       return [
         `{ key: ${key}, vars: { ${carried.map((name) => inline.get(name) ?? `...${name}`).join(', ')} } }`,
         false,
@@ -4570,7 +4580,7 @@ export const transformSource = async (
               }
               const keys: string[] = [];
               const inline = inlineObjects(items, plan, site);
-              const calls = plan.vars.map(({ name }) => name);
+              const calls = plan.vars;
               const names = { next: 0 };
               const slots = [
                 ...new Set(
