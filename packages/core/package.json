@@ -1,6 +1,6 @@
 {
   "name": "@plumeria/core",
-  "version": "22.7.6",
+  "version": "22.7.7",
   "description": "React styling with predictable overrides",
   "author": "zss-labs",
   "license": "MIT",

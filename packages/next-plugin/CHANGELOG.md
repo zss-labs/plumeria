@@ -1,5 +1,14 @@
 # @plumeria/next-plugin
 
+## 22.7.7
+
+### Patch Changes
+
+- ab00d7f: Bump version to 22.7.7
+- Updated dependencies [ab00d7f]
+  - @plumeria/eslint-plugin@22.7.7
+  - @plumeria/turbopack-loader@22.7.7
+
 ## 22.7.6
 
 ### Patch Changes
