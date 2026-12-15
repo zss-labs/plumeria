@@ -203,7 +203,7 @@ export const A = ({ n }: any) => <><i sx={s.fn("3")} /><b sx={s.fn(n)} /><u sx={
 export const A = ({ n }: any) => <Card cardStyle={s.fn(n)} />;`,
       );
       expect(code).toContain('[((cardStyle && cardStyle.key) || cardStyle)]');
-      expect(code).toContain('style={{ ...(cardStyle && cardStyle.vars) }}');
+      expect(code).toContain('style={cardStyle?.vars}');
       expect(code).toMatch(/<Card cardStyle=\{\{ key: "x[a-z0-9]+", vars: \{/);
     });
   });
@@ -980,7 +980,7 @@ export const A = ({ n, on }: any) => <Card cardStyle={[on && s.a, s.fn(n)]} />;`
         '[s.fn(n), w[k]]',
       );
       expect(code).toMatch(
-        /\{ key: \(__plumeria__\$\$m\d+ \|\| \(__plumeria__\$\$m\d+ = \{__proto__:null,"a":"\w+","b":"\w+"\}\)\)\[__plumeria__\$\$t\d+\] \?\? "\w+", vars: \{ \.\.\.__plumeria__\$\$v0 \} \}/,
+        /\{ key: \(__plumeria__\$\$m\d+ \|\| \(__plumeria__\$\$m\d+ = \{__proto__:null,"a":"\w+","b":"\w+"\}\)\)\[\(k\)\] \?\? "\w+", vars: \{ "--\w+-n": /,
       );
       expect(code).not.toContain('=== 0 ?');
     });
