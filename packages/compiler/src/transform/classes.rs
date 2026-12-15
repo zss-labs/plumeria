@@ -48,6 +48,7 @@ pub(super) struct ElementPlan {
     assign: bool,
     base: usize,
     objects: FxHashMap<String, String>,
+    pure_reads: FxHashMap<String, String>,
     direct: Option<(u32, String)>,
 }
 
@@ -2651,6 +2652,9 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
             plan.reads
                 .insert((key.span().start, key.span().end), name.clone());
             let read = format!("({})", self.source_of(key));
+            if plan.assign && self.is_stable_read(unwrap(key)) {
+                plan.pure_reads.insert(name.clone(), read.clone());
+            }
             return Ok(Some(vec![plan.item(&name, read)]));
         }
         if self.is_style_function_call(node) {
@@ -3262,11 +3266,15 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
         let inline: FxHashMap<String, String> = (site.is_some()
             && plan.assign
             && !items.is_empty()
-            && items.len() == plan.params.len())
+            && items.len() == plan.params.len()
+            && (plan.pure_reads.len() <= 1 || plan.objects.is_empty()))
         .then(|| {
             plan.params
                 .iter()
                 .map(|param| {
+                    if let Some(read) = plan.pure_reads.get(param) {
+                        return Some((param.clone(), read.clone()));
+                    }
                     let inner = plan.objects.get(param)?.strip_prefix("{ ")?.strip_suffix(" }")?;
                     Some((param.clone(), inner.to_string()))
                 })
@@ -3429,6 +3437,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
         };
         let text = reads
             .get(&test)
+            .map(|name| inline.get(name).unwrap_or(name))
             .cloned()
             .unwrap_or_else(|| self.text(Span::new(test.0, test.1)).to_string());
         let Some(keyed) = &condition.keyed else {
