@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { ImageResponse } from '@vercel/og';
 import { blog, source } from 'lib/source';
 import { ogpImagePath } from 'lib/generateSEOData';
+import { cssWorks } from 'lib/showcase';
 
 const card = `data:image/png;base64,${readFileSync(join(process.cwd(), 'public/OGP_CARD.png')).toString('base64')}`;
 
@@ -10,6 +11,8 @@ const cards = new Map<string, { title: string; date?: string }>([
   [ogpImagePath('/'), { title: 'Plumeria - React styling library' }],
   [ogpImagePath('/playground'), { title: 'Playground' }],
   [ogpImagePath('/playground/migrate'), { title: 'Migrate' }],
+  [ogpImagePath('/showcase'), { title: 'Showcase' }],
+  ...cssWorks.map((work) => [ogpImagePath(`/showcase/${work.slug}`), { title: work.title }] as const),
   ...source.getPages().map((page) => [ogpImagePath(page.url), { title: page.data.title }] as const),
   ...blog.getPages().map((page) => [ogpImagePath(page.url), { title: page.data.title, date: page.data.date }] as const),
 ]);
