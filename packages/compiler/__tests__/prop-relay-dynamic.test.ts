@@ -181,7 +181,10 @@ export const CalledPlain = ({ next }: { next: () => string }) => (
 
   const norm = (value: string) => value.trim().split(/\s+/).sort().join(' ');
 
-  type Rendered = { className: string; style: Record<string, unknown> };
+  type Rendered = {
+    className: string;
+    style: Record<string, unknown> | undefined;
+  };
   type Carrier = { key: string; vars: Record<string, unknown> };
 
   /** Every carrier the parent hands out, in source order. */
@@ -211,7 +214,7 @@ export const CalledPlain = ({ next }: { next: () => string }) => (
             )('red', 8)
           : match[2],
       ),
-      style: new Function('color', 'n', `return (${match[3] ?? '{}'});`)(
+      style: new Function('color', 'n', `return (${match[3] ?? 'undefined'});`)(
         'red',
         8,
       ),
@@ -220,7 +223,7 @@ export const CalledPlain = ({ next }: { next: () => string }) => (
   /** The child's element, applied to one value of the style prop. */
   const renderOf = (code: string) => {
     const match = code.match(
-      /className=(?:\{([\s\S]*?)\}|"([^"]*)")(?: style=\{\{([\s\S]*?)\}\})?\s*\/>/,
+      /className=(?:\{([\s\S]*?)\}|"([^"]*)")(?: style=\{([\s\S]*?)\})?\s*\/>/,
     );
     if (!match) throw new Error(`no styled element in:\n${code}`);
     return (styleArray: unknown, on = true): Rendered => ({
@@ -233,10 +236,11 @@ export const CalledPlain = ({ next }: { next: () => string }) => (
             )(styleArray, on)
           : match[2],
       ),
-      style: new Function('styleArray', 'on', `return ({${match[3] ?? ''}});`)(
-        styleArray,
-        on,
-      ),
+      style: new Function(
+        'styleArray',
+        'on',
+        `return (${match[3] ?? 'undefined'});`,
+      )(styleArray, on),
     });
   };
 
@@ -311,7 +315,7 @@ export const CalledPlain = ({ next }: { next: () => string }) => (
       await run(PARENT);
       const render = renderOf(await run(MERGED))(undefined);
       expect(render.className).toBe(classesOf(BASE));
-      expect(render.style).toEqual({});
+      expect(render.style).toBeUndefined();
     });
 
     it('is rejected on css.use(), which has no element to hold the values', async () => {
