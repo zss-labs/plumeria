@@ -5,6 +5,7 @@ import { unstable_notFound as notFound } from 'waku/router/server';
 import type { JSX } from 'react';
 import * as css from '@plumeria/core';
 import { CopyCode } from 'component/CopyButton';
+import { Seo } from 'component/Seo';
 import { breakpoints } from 'lib/mediaQuery';
 import { cssWorks, workOf } from 'lib/showcase';
 
@@ -78,7 +79,7 @@ export default async function Page({ slug }: { slug: string }): Promise<JSX.Elem
 
   return (
     <main sx={styles.page}>
-      <title>{`${item.title} | Plumeria Showcase`}</title>
+      <Seo title={`${item.title} | Plumeria Showcase`} path={`/showcase/${slug}`} />
       <div sx={styles.stage}>
         <Work />
       </div>
