@@ -10,7 +10,7 @@ import { GitHubUser } from 'component/GitHubUser'
 <GitHubUser username="refirst11" subtext="Core team members" />
 </div>
 
-[The codemod](/docs/api/migrate/codemod) makes leaving one command. Once the exit is free, nobody asks *can I get back out* any more. They ask *is it any good*.
+[`@plumeria/migrate`](/docs/api/migrate/migrate) makes arriving one command. It only goes one way: there is no command back out. So the question that matters is not *how easy is it to get in*. It is *is it worth staying*.
 
 This is the answer: not as a list of features, but as a list of what holds.
 
@@ -39,7 +39,7 @@ The rest of this post goes down that table.
 
 These are the ones you cannot opt out of, because there is no runtime left to opt into.
 
-**Nothing of the library runs.** `@plumeria/core` has one entry point, and it is a `.d.ts` file. There is no JavaScript to import, so there is nothing to tree-shake, nothing to load, and nothing that can be on the wrong side of a `'use client'` boundary. The call site is rewritten to a string of class names and the import disappears with it.
+**Nothing of the library runs.** Every entry point of `@plumeria/core` is a `.d.ts` file. There is no JavaScript to import, so there is nothing to tree-shake, nothing to load, and nothing that can be on the wrong side of a `'use client'` boundary. The call site is rewritten to a string of class names and the import disappears with it.
 
 What this protects is not bundle size. It is the fact that styling can never be the reason a component has to become a client component.
 
@@ -47,7 +47,7 @@ What this protects is not bundle size. It is the fact that styling can never be 
 
 What this protects is refactoring. Moving code between files is supposed to be free, and here it actually is.
 
-**One property reaches an element once.** A `classStyle` array is merged at build time, property by property, and the losing class is removed before it is written:
+**One property reaches an element once.** An `sx` array is merged at build time, property by property, and the losing class is removed before it is written:
 
 $$parse(A_{color} \oplus B_{color}) \to \text{"classB"}$$
 
@@ -82,7 +82,7 @@ That is what the [ESLint plugin](/docs/api/plugins/eslint-plugin) is for, and wh
 - `no-unresolved-composition` — `css.use()` results glued together with `+` or `clsx`, which skips the merge and lets two classes for one property reach an element.
 - `no-unknown-css-properties` — a property the browser will silently ignore.
 
-The [Next.js plugin](/docs/api/plugins/next-plugin) and the [unplugin](/docs/api/plugins/unplugin) lint production builds by default. They use Plumeria's build lint config independently of your editor settings. With `--deny-warnings`, any warning or error from an enabled build rule stops the build.
+The [Next.js plugin](/docs/api/plugins/next-plugin) and the [unplugin](/docs/api/plugins/unplugin) lint production builds by default, on every bundler except esbuild and Bun, where `plumeria-lint` runs the same check. They use Plumeria's build lint config independently of your editor settings, and any warning or error from an enabled build rule stops the build.
 
 The recommended editor config also warns about property order (`sort-properties`), formatting (`format-properties`), and border shorthands it suggests expanding (`expand-border-shorthands`). Build lint disables all three. For example, `borderTop` on its own can trigger an editor warning. If it overlaps with `borderBlockWidth` and the result depends on source order, `no-order-dependent-overlap` reports the conflict and stops the build.
 
@@ -95,7 +95,7 @@ That is where the cascade's last loose ends are tied. [Specificity](/docs/specif
 | Two conditions that overlap without containing each other | `no-order-dependent-overlap` stops the build |
 | Two states that match at once, `:hover` and `:focus` | Composed as two styles, the compiler gives the right one an extra `:not(#\#)`, so the array order decides by specificity. Written inside one style, `no-order-dependent-overlap` stops the build |
 
-So the claim is narrow and checkable: **a build that passes contains no pair whose winner depends on the order the bundler emitted it.**
+So the claim is narrow and checkable: **a build that passes its lint contains no pair whose winner depends on the order the bundler emitted it.**
 
 A lint rule is still weaker than the compiler, and it should be said plainly. There are two ways out: a comment that disables one rule on one line, and `lint: false` in the plugin options, which turns the whole check off. Both are written in the code, where a reviewer can see them. The guarantee holds exactly where neither is written.
 
@@ -119,7 +119,7 @@ Styles are written in a way that can be analyzed without running them. That rule
 
 The work does not disappear either. It moves to the build. The browser receives class names and CSS, and the compiler does everything else.
 
-If that trade is wrong for a project, [the way out](/docs/api/migrate/codemod) is one command.
+If that trade is wrong for a project, decide before migrating. Right after a migration, the way back is `git reset`; after that, there is none.
 
 ---
 
