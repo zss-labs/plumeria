@@ -79,7 +79,7 @@ Pass every Plumeria style to one call so the later argument wins:
 <ExternalComponent className={css.use(styles.base, active && styles.active)} />
 ```
 
-An external class name can still be joined, but overlapping properties follow the CSS cascade. The recommended [`@plumeria/no-unresolved-composition`](/docs/api/plugins/eslint-plugin) rule warns when a `css.use()` result is combined with another class name or passed to a helper such as `clsx`.
+An external class name can still be joined, but overlapping properties follow the CSS cascade. The recommended [`@plumeria/no-unresolved-composition`](/docs/api/plugins/eslint-plugin) rule reports an error when a `css.use()` result is combined with another class name or passed to a helper such as `clsx`.
 
 A [function key](/docs/api/javascript/create#dynamic-values) cannot go through `css.use()`, and the build stops on it: its values reach the element as CSS variables on `style`, which a class name string cannot carry. Apply it with `sx`. A prop that ends up in `css.use()` can reject one at the call site with [StaticStyles](/docs/api/types/StaticStyles).
 
