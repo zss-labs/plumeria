@@ -63,7 +63,6 @@ const decorationThickness = alt(
 
 const textDecoration: Validator = (value) => {
   const words = wordsOf(value, true);
-  if (!words) return false;
   const seen = new Set<string>();
   let lineCount = 0;
   for (const [index, node] of words.nodes.entries()) {
