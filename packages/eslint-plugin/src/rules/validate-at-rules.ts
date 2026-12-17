@@ -7,6 +7,14 @@ import { Rule } from 'eslint';
 import { styleObjectFromValue } from '../util/styleObject';
 import { styledRule } from '../util/styledCall';
 import { staticValueResolver } from '../util/staticValue';
+import {
+  atRuleName,
+  isWhitespace,
+  parseValue,
+  someNode,
+  TokenType,
+  type ValueNode,
+} from '../parser';
 
 const VALID_AT_RULES = ['@media', '@container', '@supports'];
 
@@ -16,14 +24,23 @@ const conditionExamples: { [name: string]: string } = {
   '@supports': '@supports (display: grid)',
 };
 
+const isPreludeContent = (node: ValueNode): boolean =>
+  node.kind === 'function' ||
+  (node.kind === 'token' &&
+    node.token[0] !== TokenType.Whitespace &&
+    node.token[0] !== TokenType.CloseParen);
+
 export function isValidAtRule(rule: string): boolean {
   if (rule === '@starting-style') return true;
-  return VALID_AT_RULES.some((keyword) => {
-    if (!rule.startsWith(keyword)) return false;
-    const prelude = rule.slice(keyword.length);
-    if (!prelude.startsWith(' ') && !prelude.startsWith('(')) return false;
-    return prelude.replace(/[()\s]/g, '').length > 0;
-  });
+  const { nodes } = parseValue(rule);
+  const keyword = atRuleName(rule, nodes);
+  if (keyword === null || !VALID_AT_RULES.includes(keyword)) return false;
+  const next = nodes[1];
+  const separated =
+    next !== undefined &&
+    ((isWhitespace(next) && rule[next.start] === ' ') ||
+      (next.kind === 'block' && next.open === '('));
+  return separated && someNode(nodes.slice(1), isPreludeContent);
 }
 
 export const validateAtRules: Rule.RuleModule = {
@@ -59,7 +76,7 @@ export const validateAtRules: Rule.RuleModule = {
         if (prop.type !== 'Property') continue;
         const key = getKeyString(prop.key);
         if (key?.startsWith('@') && !isValidAtRule(key)) {
-          const name = key.match(/^@[\w-]*/)![0];
+          const name = atRuleName(key) ?? '@';
           if (name in conditionExamples) {
             context.report({
               node: prop.key,
