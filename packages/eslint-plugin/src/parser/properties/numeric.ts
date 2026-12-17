@@ -19,7 +19,6 @@ import {
   keyword,
   length,
   numberOrVar,
-  numericValue,
   percentage,
   varRef,
 } from '../primitives';
@@ -39,7 +38,7 @@ import { lengthValue } from './length';
 import { grammar, type Validator } from './shared';
 
 const positiveInteger = alt(
-  term((node) => isIntegerNode(node) && (numericValue(node) ?? 0) >= 1),
+  term((node) => isIntegerNode(node) && node.token[4].value >= 1),
   varRef,
 );
 
