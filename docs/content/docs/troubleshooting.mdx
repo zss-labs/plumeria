@@ -77,7 +77,7 @@ composition the compiler can see whole. Joining the results of separate
 `css.use()` calls, or joining a result with an outside class name, leaves the
 winner to stylesheet order instead. Pass every style to one call:
 `css.use(styles.base, active && styles.active)`. The
-`@plumeria/no-unresolved-composition` rule (a warning in the recommended
+`@plumeria/no-unresolved-composition` rule (an error in the recommended
 config) reports the joined patterns, and
 [`css.use` / `sx`](/docs/api/javascript/use) shows the forms to avoid.
 
