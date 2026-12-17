@@ -30,7 +30,7 @@ Apply? (Y/n)
 
 パッケージマネージャは`packageManager`から、またはそのフィールドが存在しない場合はロックファイルから取得されます。どちらもディレクトリがinitで実行されるディレクトリから上へ向かって検索されるため、ワークスペース内のパッケージは`npm`ではなく、ワークスペースのルートが使用するマネージャでインストールされます。
 
-バンドラーは依存関係ファイル、そしてまだインストールされていない場合（`next`、`vite`、`astro`、`webpack`、`rspack`、`rollup`、`rolldown`、`esbuild`、`farm`、`bun`）の構成ファイルから読み取られます。バンドラーが読み込むNext.jsは、Next.jsが読み込まれる前に読み込まれるため、Nextプロジェクトには[`@plumeria/next-plugin`](/ja/docs/api/plugins/next-plugin)が、その他のものは対応するファクトリー付きで[`@plumeria/unplugin`](/ja/docs/api/plugins/unplugin)が適用されます。適用するかどうかは、`--bundler <name>`を渡して自分で決定してください。
+バンドラーは依存関係ファイル、そしてまだインストールされていない場合（`next`、`vite`、`astro`、`webpack`、`rsbuild`、`rspack`、`rollup`、`rolldown`、`esbuild`、`farm`、`bun`）の構成ファイルから読み取られます。バンドラーが読み込むNext.jsは、Next.jsが読み込まれる前に読み込まれるため、Nextプロジェクトには[`@plumeria/next-plugin`](/ja/docs/api/plugins/next-plugin)が、その他のものは対応するファクトリー付きで[`@plumeria/unplugin`](/ja/docs/api/plugins/unplugin)が適用されます。適用するかどうかは、`--bundler <name>`を渡して自分で決定してください。
 
 ## 質問すること [#what-it-asks]
 
