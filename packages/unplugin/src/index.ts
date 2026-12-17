@@ -5,6 +5,7 @@ import esbuild from './esbuild';
 import farm from './farm';
 import rolldown from './rolldown';
 import rollup from './rollup';
+import rsbuild from './rsbuild';
 import rspack from './rspack';
 import vite from './vite';
 import webpack from './webpack';
@@ -16,6 +17,7 @@ const plumeria = {
   farm,
   rolldown,
   rollup,
+  rsbuild,
   rspack,
   unloader,
   vite,
@@ -29,6 +31,7 @@ export {
   farm,
   rolldown,
   rollup,
+  rsbuild,
   rspack,
   unloader,
   vite,
