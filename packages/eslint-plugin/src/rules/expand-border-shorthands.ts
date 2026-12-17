@@ -6,7 +6,7 @@ import {
   BORDER_BUNDLES,
   EXPRESSION_MARKER,
   splitBorderValue,
-} from '../util/borderShorthand';
+} from '../parser/borderShorthand';
 import { camelToKebabCase, kebabToCamelCase } from 'zss-engine';
 import type { ObjectExpression, ImportSpecifier } from 'estree';
 import type { Rule } from 'eslint';
