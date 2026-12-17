@@ -16,7 +16,7 @@ import {
   compoundOf,
   covers,
   isStateSelector,
-} from '../util/selector';
+} from '../parser/selector';
 import type { ObjectExpression, Property, ImportSpecifier } from 'estree';
 import type { Rule, Scope } from 'eslint';
 import { resolveExport, resolveImportPath } from '@plumeria/compiler';

@@ -6,7 +6,7 @@ import {
   compoundOf,
   covers,
   tokenize,
-} from '../../src/util/selector';
+} from '../../src/parser/selector';
 
 describe('selector parsing', () => {
   it.each([
