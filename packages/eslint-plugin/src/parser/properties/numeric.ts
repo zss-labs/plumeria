@@ -1,0 +1,165 @@
+import {
+  alt,
+  comma,
+  list,
+  opt,
+  rep,
+  seq,
+  slash,
+  term,
+  then,
+  ws,
+  type Matcher,
+} from '../grammar';
+import {
+  calc,
+  fn,
+  integerOrVar,
+  isIntegerNode,
+  keyword,
+  length,
+  numberOrVar,
+  numericValue,
+  percentage,
+  varRef,
+} from '../primitives';
+import { borderImageSliceValue, lineStyle } from './border';
+import {
+  borderRadiusProperties,
+  borderStyleProperties,
+  integerGroupProperties,
+  lengthValueProperties,
+  multipleValueProperties,
+  otherGroupProperties,
+  positiveIntegerProperties,
+  ruleInsetProperties,
+  valueCountMap,
+} from './groups';
+import { lengthValue } from './length';
+import { grammar, type Validator } from './shared';
+
+const positiveInteger = alt(
+  term((node) => isIntegerNode(node) && (numericValue(node) ?? 0) >= 1),
+  varRef,
+);
+
+const OPACITY_PROPERTIES = new Set([
+  'opacity',
+  'stopOpacity',
+  'strokeOpacity',
+  'floodOpacity',
+]);
+
+const upTo = (matcher: Matcher, max: number): Matcher =>
+  rep(matcher, 1, max, ws('space'));
+
+const lengthPair = (key: string, first?: Matcher): Matcher => {
+  const lvp = lengthValue(key);
+  return seq(first ?? lvp, opt(then('any', lvp)));
+};
+
+const ruleInsetItem = alt(
+  length,
+  percentage,
+  calc,
+  keyword('overlap-join'),
+  varRef,
+);
+const ruleInsetPair = seq(ruleInsetItem, opt(then('any', ruleInsetItem)));
+
+const viewTimelineItem = alt(keyword('auto'), length, percentage, calc, varRef);
+const viewTimelinePair = seq(
+  viewTimelineItem,
+  opt(then('any', viewTimelineItem)),
+);
+
+const groupValidators = (
+  keys: readonly string[],
+  build: (key: string) => Validator,
+): Record<string, () => Validator> =>
+  Object.fromEntries(keys.map((key) => [key, () => build(key)]));
+
+export const numericGroupValidators: Record<string, () => Validator> = {
+  ...groupValidators(multipleValueProperties, (key) =>
+    grammar(upTo(lengthValue(key), valueCountMap[key])),
+  ),
+  ...groupValidators(borderStyleProperties, () => grammar(upTo(lineStyle, 4))),
+  ...groupValidators(borderRadiusProperties, (key) => {
+    const radii = upTo(lengthValue(key), 4);
+    return grammar(seq(radii, opt(seq(slash(), radii))));
+  }),
+  ...groupValidators(lengthValueProperties, (key) => grammar(lengthValue(key))),
+  ...groupValidators(otherGroupProperties, (key) =>
+    grammar(
+      OPACITY_PROPERTIES.has(key) ? alt(numberOrVar, percentage) : numberOrVar,
+    ),
+  ),
+  ...groupValidators(integerGroupProperties, (key) =>
+    grammar(
+      positiveIntegerProperties.includes(key) ? positiveInteger : integerOrVar,
+    ),
+  ),
+};
+
+export const numericValidators: Record<string, () => Validator> = {
+  ...groupValidators(ruleInsetProperties, () =>
+    grammar(seq(ruleInsetPair, opt(seq(slash(), ruleInsetPair)))),
+  ),
+  ...groupValidators(
+    [
+      'marginBlock',
+      'marginInline',
+      'scrollPaddingBlock',
+      'scrollPaddingInline',
+      'paddingBlock',
+      'paddingInline',
+      'scrollMarginBlock',
+      'scrollMarginInline',
+    ],
+    (key) => grammar(lengthPair(key)),
+  ),
+  ...groupValidators(['insetBlock', 'insetInline'], (key) =>
+    grammar(lengthPair(key, alt(lengthValue(key), keyword('auto')))),
+  ),
+  strokeMiterlimit: () => grammar(numberOrVar),
+  strokeDasharray: () => {
+    const item = alt(numberOrVar, lengthValue('strokeDasharray'));
+    return grammar(list(item, comma('none', 'one')));
+  },
+  shapeImageThreshold: () => grammar(alt(numberOrVar, percentage)),
+  mathDepth: () => grammar(alt(fn(['add'], integerOrVar), integerOrVar)),
+  initialLetter: () =>
+    grammar(
+      seq(
+        numberOrVar,
+        opt(then('space', alt(integerOrVar, keyword('drop', 'raise')))),
+      ),
+    ),
+  hyphenateLimitChars: () =>
+    grammar(upTo(alt(numberOrVar, keyword('auto')), 3)),
+  pathLength: () => grammar(numberOrVar),
+  scrollPadding: () =>
+    grammar(upTo(alt(lengthValue('scrollPadding'), keyword('auto')), 4)),
+  scrollMargin: () => grammar(upTo(lengthValue('scrollMargin'), 4)),
+  maskBorderWidth: () =>
+    grammar(
+      upTo(
+        alt(lengthValue('maskBorderWidth'), numberOrVar, keyword('auto')),
+        4,
+      ),
+    ),
+  maskBorderSlice: () =>
+    grammar(upTo(alt(percentage, numberOrVar, keyword('fill')), 4)),
+  maskBorderOutset: () =>
+    grammar(upTo(alt(lengthValue('maskBorderOutset'), numberOrVar), 4)),
+  borderImageSlice: () => grammar(borderImageSliceValue),
+  fitTolerance: () => grammar(alt(length, percentage, calc, varRef)),
+  fontSmooth: () => grammar(alt(length, calc, varRef)),
+  textDecorationInset: () => {
+    const item = alt(length, calc, varRef);
+    return grammar(seq(item, opt(then('any', item))));
+  },
+  fontStretch: () => grammar(percentage),
+  fontWidth: () => grammar(percentage),
+  viewTimelineInset: () => grammar(list(viewTimelinePair)),
+};
