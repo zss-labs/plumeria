@@ -1,5 +1,20 @@
 # @plumeria/unplugin
 
+## 22.9.0
+
+### Minor Changes
+
+- bb0fefc: - Feat: Add `rsbuild()` to `@plumeria/unplugin`, and keep the stylesheet out of vendor chunks.
+  - Feat: Detect Rsbuild and write its config in `@plumeria/init`.
+  - Fix: Rebuild the stylesheet on `finishMake` in webpack, and skip child compilations.
+  - Update: Require `unplugin` 3.8.
+
+### Patch Changes
+
+- Updated dependencies [bb0fefc]
+  - @plumeria/compiler@22.9.0
+  - @plumeria/eslint-plugin@22.9.0
+
 ## 22.8.0
 
 ### Minor Changes
