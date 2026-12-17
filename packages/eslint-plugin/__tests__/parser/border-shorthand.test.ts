@@ -1,4 +1,4 @@
-import { splitBorderValue } from '../../src/util/borderShorthand';
+import { splitBorderValue } from '../../src/parser/borderShorthand';
 
 describe('splitBorderValue', () => {
   it.each([
@@ -34,6 +34,8 @@ describe('splitBorderValue', () => {
     ['THICK', { width: 'THICK', style: 'none', color: 'currentColor' }],
     ['+.5rem', { width: '+.5rem', style: 'none', color: 'currentColor' }],
     ['10%', { width: '10%', style: 'none', color: 'currentColor' }],
+    ['1e1px', { width: '1e1px', style: 'none', color: 'currentColor' }],
+    ['1.px', null],
     [
       'calc(100% - 1px)',
       {

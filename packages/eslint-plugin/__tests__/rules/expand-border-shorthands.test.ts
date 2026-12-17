@@ -2,7 +2,7 @@ import { Linter, RuleTester } from 'eslint';
 import { kebabToCamelCase } from 'zss-engine';
 import { expandBorderShorthands } from '../../src/rules/expand-border-shorthands';
 import { sortProperties } from '../../src/rules/sort-properties';
-import { BORDER_BUNDLES } from '../../src/util/borderShorthand';
+import { BORDER_BUNDLES } from '../../src/parser/borderShorthand';
 
 const ruleTester = new RuleTester({
   languageOptions: {
