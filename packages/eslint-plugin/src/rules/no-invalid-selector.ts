@@ -11,6 +11,13 @@ import {
 } from 'zss-engine';
 import { styleObjectFromValue } from '../util/styleObject';
 import { staticValueResolver } from '../util/staticValue';
+import {
+  atRuleName,
+  isComma,
+  parseValue,
+  TokenType,
+  type ValueNode,
+} from '../parser';
 
 type SelectorType =
   | 'QUERY'
@@ -64,102 +71,45 @@ const flattenablePseudos = new Set([
   'scroll-button',
 ]);
 
-function skipString(text: string, i: number): number {
-  const quote = text[i];
-  let j = i + 1;
-  while (j < text.length && text[j] !== quote) {
-    j += text[j] === '\\' ? 2 : 1;
-  }
-  return j + 1;
-}
+const isColon = (node: ValueNode | undefined): boolean =>
+  node?.kind === 'token' && node.token[0] === TokenType.Colon;
 
-function matchClose(text: string, i: number): number {
-  const close = text[i] === '(' ? ')' : ']';
-  let depth = 0;
-  let j = i;
-  while (j < text.length) {
-    const ch = text[j];
-    if (ch === '\\') {
-      j += 2;
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      j = skipString(text, j);
-      continue;
-    }
-    if (ch === '(' || ch === '[') depth++;
-    else if (ch === ')' || ch === ']') {
-      depth--;
-      if (depth === 0) return ch === close ? j : -1;
-    }
-    j++;
-  }
-  return -1;
-}
-
-function findPseudoCalls(text: string): PseudoCall[] | null {
+function findPseudoCalls(text: string): PseudoCall[] {
+  const { nodes } = parseValue(text);
   const calls: PseudoCall[] = [];
-  let i = 0;
-  while (i < text.length) {
-    const ch = text[i];
-    if (ch === '\\') {
-      i += 2;
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      i = skipString(text, i);
-      continue;
-    }
-    if (ch === '(' || ch === '[') {
-      const close = matchClose(text, i);
-      if (close < 0) return null;
-      i = close + 1;
-      continue;
-    }
-    if (ch === ':') {
-      const match = /^(::?)(-?[a-zA-Z][\w-]*)\(/.exec(text.slice(i));
-      if (match) {
-        const open = i + match[0].length - 1;
-        const close = matchClose(text, open);
-        if (close < 0) return null;
-        calls.push({
-          prefix: match[1],
-          name: match[2].toLowerCase(),
-          start: i,
-          end: close + 1,
-          args: text.slice(open + 1, close),
-        });
-        i = close + 1;
-        continue;
-      }
-    }
-    i++;
+  for (let i = 0; i < nodes.length; i++) {
+    if (!isColon(nodes[i])) continue;
+    const double = isColon(nodes[i + 1]);
+    const target = nodes[i + (double ? 2 : 1)];
+    if (target?.kind !== 'function' || !target.closed) continue;
+    calls.push({
+      prefix: double ? '::' : ':',
+      name: target.name,
+      start: nodes[i].start,
+      end: target.end,
+      args: text.slice(target.token[3] + 1, target.end - 1),
+    });
+    i += double ? 2 : 1;
   }
   return calls;
 }
 
+function isKeyframeOffset(key: string): boolean {
+  const { nodes } = parseValue(key);
+  const node = nodes[0];
+  if (nodes.length !== 1 || node.kind !== 'token') return false;
+  if (node.token[0] !== TokenType.Percentage) return false;
+  const value = node.token[4].value;
+  return value >= 0 && value <= 100;
+}
+
 function splitTopLevel(text: string): string[] {
   const parts: string[] = [];
-  let depth = 0;
   let last = 0;
-  let i = 0;
-  while (i < text.length) {
-    const ch = text[i];
-    if (ch === '\\') {
-      i += 2;
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      i = skipString(text, i);
-      continue;
-    }
-    if (ch === '(' || ch === '[') depth++;
-    else if (ch === ')' || ch === ']') depth--;
-    else if (ch === ',' && depth === 0) {
-      parts.push(text.slice(last, i));
-      last = i + 1;
-    }
-    i++;
+  for (const node of parseValue(text).nodes) {
+    if (!isComma(node)) continue;
+    parts.push(text.slice(last, node.start));
+    last = node.end;
   }
   parts.push(text.slice(last));
   return parts;
@@ -170,7 +120,6 @@ function findSameNameNesting(
   ancestors: string[],
 ): PseudoCall | null {
   const calls = findPseudoCalls(text);
-  if (!calls) return null;
   for (const call of calls) {
     const key = call.prefix + call.name;
     if (key !== ':not' && ancestors.includes(key)) return call;
@@ -182,7 +131,6 @@ function findSameNameNesting(
 
 function flattenSelector(text: string): string {
   const calls = findPseudoCalls(text);
-  if (!calls) return text;
   let result = '';
   let last = 0;
   for (const call of calls) {
@@ -288,7 +236,11 @@ export const noInvalidSelector: Rule.RuleModule = {
         node.type === 'Literal' && typeof node.value === 'string'
           ? node.value
           : staticValue(node);
-      if (typeof selector !== 'string' || !/^[:[]/.test(selector)) return;
+      if (
+        typeof selector !== 'string' ||
+        !(selector.startsWith(':') || selector.startsWith('['))
+      )
+        return;
       const invalid = findInvalidSelector(stripSelectorComments(selector));
       if (invalid?.kind === 'too-deep') {
         context.report({
@@ -364,7 +316,7 @@ export const noInvalidSelector: Rule.RuleModule = {
             node: prop.key,
             messageId: 'noQueryInsidePseudo',
             data: {
-              query: currentKey.split(/[\s(]/)[0],
+              query: atRuleName(currentKey) ?? '@',
               pseudo: parentKey,
             },
           });
@@ -434,7 +386,7 @@ export const noInvalidSelector: Rule.RuleModule = {
           key !== null &&
           key !== 'from' &&
           key !== 'to' &&
-          !/^\d+(\.\d+)?%$/.test(key)
+          !isKeyframeOffset(key)
         ) {
           context.report({ node: prop.key, messageId: 'invalidKeyframesKey' });
         }
