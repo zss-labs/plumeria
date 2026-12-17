@@ -60,6 +60,7 @@ describe('detect', () => {
     it.each([
       [{ next: '^16.3.1' }, 'next'],
       [{ astro: '^7.1.6' }, 'astro'],
+      [{ '@rsbuild/core': '*', '@rspack/core': '*' }, 'rsbuild'],
       [{ '@rspack/core': '^2.0.3' }, 'rspack'],
       [{ '@farmfe/core': '^1.7.11' }, 'farm'],
       [{ vite: '^8.0.13' }, 'vite'],
