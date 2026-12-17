@@ -7,6 +7,7 @@ It compiles the styling prop away and emits the project's stylesheet at build ti
 
 - [Vite](https://vitejs.dev/)
 - [Webpack](https://webpack.js.org/)
+- [Rsbuild](https://rsbuild.rs/)
 - [Rspack](https://www.rspack.dev/)
 - [Farm](https://farmfe.org/)
 - [Esbuild](https://esbuild.github.io/)
@@ -55,6 +56,18 @@ export default {
     plumeria.webpack(), 
   ],
 };
+```
+
+### Rsbuild
+
+```ts
+// rsbuild.config.ts
+import { defineConfig } from '@rsbuild/core';
+import plumeria from '@plumeria/unplugin';
+
+export default defineConfig({
+  plugins: [plumeria.rsbuild()],
+});
 ```
 
 ### Rspack
@@ -207,7 +220,7 @@ If the two disagree, the prop type-checks but is never compiled away. [`@plumeri
 
 ## Development and HMR
 
-- **Vite / Farm / Webpack / Rspack**: a style change reaches the browser through the dev server's HMR.
+- **Vite / Farm / Webpack / Rsbuild / Rspack**: a style change reaches the browser through the dev server's HMR.
 - **esbuild / Rollup / Rolldown / Bun**: these have no HMR of their own, so styles are recompiled on the next build or watch rebuild.
 
 ## License
