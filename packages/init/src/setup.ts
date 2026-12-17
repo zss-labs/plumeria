@@ -530,7 +530,6 @@ export const OXLINT_PLUGIN = {
 
 export const OXLINT_RECOMMENDED: Record<string, 'error' | 'warn'> = {
   '@plumeria/custom-props-require-import': 'error',
-  '@plumeria/expand-border-shorthands': 'warn',
   '@plumeria/no-combinator': 'error',
   '@plumeria/no-destructure': 'error',
   '@plumeria/no-important': 'error',
@@ -538,17 +537,18 @@ export const OXLINT_RECOMMENDED: Record<string, 'error' | 'warn'> = {
   '@plumeria/no-inner-call': 'error',
   '@plumeria/no-invalid-selector': 'error',
   '@plumeria/no-mixed-styling-props': 'error',
-  '@plumeria/no-mutable-binding': 'warn',
-  '@plumeria/no-order-dependent-overlap': 'warn',
+  '@plumeria/no-mutable-binding': 'error',
+  '@plumeria/no-order-dependent-overlap': 'error',
   '@plumeria/no-style-prop-relay': 'error',
   '@plumeria/no-unknown-css-properties': 'error',
+  '@plumeria/no-unresolved-composition': 'error',
   '@plumeria/no-unused-keys': 'warn',
-  '@plumeria/no-unresolved-composition': 'warn',
-  '@plumeria/sort-properties': 'warn',
+  '@plumeria/expand-border-shorthands': 'warn',
   '@plumeria/format-properties': 'warn',
-  '@plumeria/validate-values': 'warn',
-  '@plumeria/validate-pseudos': 'warn',
+  '@plumeria/sort-properties': 'warn',
   '@plumeria/validate-at-rules': 'warn',
+  '@plumeria/validate-pseudos': 'warn',
+  '@plumeria/validate-values': 'warn',
 };
 
 type JsonObject = Record<string, unknown>;
