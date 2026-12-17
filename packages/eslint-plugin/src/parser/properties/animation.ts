@@ -56,7 +56,7 @@ const RANGE_PROPERTIES = [
 
 const integerAtLeast = (min: number): Matcher =>
   alt(
-    term((node) => isIntegerNode(node) && (numericValue(node) ?? 0) >= min),
+    term((node) => isIntegerNode(node) && node.token[4].value >= min),
     varRef,
   );
 
