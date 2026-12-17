@@ -25,7 +25,7 @@ const DISPLAY_INSIDE = new Set([
 
 const display: Validator = (value) => {
   const words = wordsOf(value, true);
-  if (!words || !words.nodes.length) return false;
+  if (!words.nodes.length) return false;
   const isListItem = words.keys.includes('list-item');
   if (words.nodes.length > (isListItem ? 3 : 2)) return false;
   const counts = { outside: 0, inside: 0, listItem: 0 };
