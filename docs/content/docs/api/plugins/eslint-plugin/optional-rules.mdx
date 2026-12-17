@@ -25,10 +25,10 @@ neither side contains the other, and there are exactly two shapes of those:
 | One property under two names | `paddingTop` and `paddingBlockStart` | the order they are written |
 | Two shorthands that cross | `borderTop` and `borderBlockWidth` | the order they are written |
 
-`no-order-dependent-overlap`, which `recommended` turns on, warns when such a
+`no-order-dependent-overlap`, which `recommended` turns on, reports an error when such a
 pair meets on one element. The rules below stop the pair from existing.
 
-It also warns on two states that can match at once and set the same property —
+It also reports two states that can match at once and set the same property —
 `:hover` against `:focus`, or `:hover::before` against `:focus::before` on one
 pseudo-element. That pair has no property shape to take away, so the rules below
 do not reach it. Composing the two styles settles it instead: the atom from the
