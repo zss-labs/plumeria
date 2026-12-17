@@ -16,7 +16,6 @@ pnpm add -D @plumeria/eslint-plugin
 `plumeria.configs.recommended` enables the following:
 
 - `@plumeria/custom-props-require-import`: **error**
-- `@plumeria/expand-border-shorthands`: **warn**
 - `@plumeria/no-combinator`: **error**
 - `@plumeria/no-destructure`: **error**
 - `@plumeria/no-important`: **error**
@@ -24,17 +23,18 @@ pnpm add -D @plumeria/eslint-plugin
 - `@plumeria/no-inner-call`: **error**
 - `@plumeria/no-invalid-selector`: **error**
 - `@plumeria/no-mixed-styling-props`: **error**
-- `@plumeria/no-mutable-binding`: **warn**
-- `@plumeria/no-order-dependent-overlap`: **warn**
+- `@plumeria/no-mutable-binding`: **error**
+- `@plumeria/no-order-dependent-overlap`: **error**
 - `@plumeria/no-style-prop-relay`: **error**
 - `@plumeria/no-unknown-css-properties`: **error**
-- `@plumeria/no-unresolved-composition`: **warn**
+- `@plumeria/no-unresolved-composition`: **error**
 - `@plumeria/no-unused-keys`: **warn**
-- `@plumeria/sort-properties`: **warn**
+- `@plumeria/expand-border-shorthands`: **warn**
 - `@plumeria/format-properties`: **warn**
-- `@plumeria/validate-values`: **warn**
-- `@plumeria/validate-pseudos`: **warn**
+- `@plumeria/sort-properties`: **warn**
 - `@plumeria/validate-at-rules`: **warn**
+- `@plumeria/validate-pseudos`: **warn**
+- `@plumeria/validate-values`: **warn**
 
 ```js
 import plumeria from '@plumeria/eslint-plugin';
@@ -153,11 +153,11 @@ Accepts `{ styleProp }`; see [Configuring the styling prop](#configuring-the-sty
 
 ### no-mutable-binding
 
-Warns when a style definition reads a binding declared with `let` or `var`. The build reads only the value the binding starts with, so a later assignment never reaches the stylesheet. Declare it with `const`.
+Reports a style definition that reads a binding declared with `let` or `var`. The build reads only the value the binding starts with, so a later assignment never reaches the stylesheet. Declare it with `const`.
 
 ### no-order-dependent-overlap
 
-Warns when two properties in one style overlap but neither outranks the other,
+Reports two properties in one style that overlap when neither outranks the other,
 so the one written last wins. It covers one property under its logical and its
 physical name, and two shorthands that cross without either containing the
 other. A shorthand and its longhand are ranked by specificity and never
@@ -202,7 +202,7 @@ In `css.create`, a key that holds an object is reported with a hint that nested 
 
 ### no-unresolved-composition
 
-A safety net for `css.use()`. Warns when its result is combined with other class names or passed to another function, or when a function key is passed to it. Pass every style to one `css.use()` call, and apply function keys to the styling prop.
+A safety net for `css.use()`. Reports an error when its result is combined with other class names or passed to another function, or when a function key is passed to it. Pass every style to one `css.use()` call, and apply function keys to the styling prop.
 
 Accepts `{ styleProp }`; see [Configuring the styling prop](#configuring-the-styling-prop).
 
