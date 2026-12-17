@@ -10,6 +10,12 @@ import { cssPropertyData } from '../util/cssPropertyData';
 
 const knownProperties = new Set(cssPropertyData);
 
+const isSelectorOrCustomKey = (key: string): boolean =>
+  key.startsWith(':') ||
+  key.startsWith('[') ||
+  key.startsWith('@') ||
+  key.startsWith('--');
+
 function camelCaseCandidate(name: string): string | null {
   if (!name.includes('-')) return null;
   const camel = name.replace(/-([a-z])/g, (_, char: string) =>
@@ -190,7 +196,7 @@ export const noUnknownCssProperties: Rule.RuleModule = {
           messageId: camel
             ? 'kebabCaseProperty'
             : candidate ||
-                /^[:[@]|^--/.test(keyName) ||
+                isSelectorOrCustomKey(keyName) ||
                 knownProperties.has(keyName)
               ? 'positionTryProperty'
               : 'unknownProperty',
