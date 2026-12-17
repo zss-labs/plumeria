@@ -8,6 +8,7 @@ export type Bundler =
   | 'vite'
   | 'astro'
   | 'webpack'
+  | 'rsbuild'
   | 'rspack'
   | 'rollup'
   | 'rolldown'
@@ -41,6 +42,7 @@ export const BUNDLERS: readonly Bundler[] = [
   'vite',
   'astro',
   'webpack',
+  'rsbuild',
   'rspack',
   'rollup',
   'rolldown',
@@ -82,6 +84,14 @@ const CONFIG_NAMES: Record<Bundler, readonly string[]> = {
     'webpack.config.mjs',
     'webpack.config.js',
     'webpack.config.cjs',
+  ],
+  rsbuild: [
+    'rsbuild.config.ts',
+    'rsbuild.config.mts',
+    'rsbuild.config.cts',
+    'rsbuild.config.mjs',
+    'rsbuild.config.js',
+    'rsbuild.config.cjs',
   ],
   rspack: [
     'rspack.config.ts',
@@ -183,6 +193,7 @@ export const detectBundler = (
 
   if (has('next')) return 'next';
   if (has('astro')) return 'astro';
+  if (has('@rsbuild/core')) return 'rsbuild';
   if (has('@rspack/core') || has('@rspack/cli')) return 'rspack';
   if (has('@farmfe/core')) return 'farm';
   if (has('vite') || has('@react-router/dev')) return 'vite';
