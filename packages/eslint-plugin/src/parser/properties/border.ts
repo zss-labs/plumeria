@@ -51,7 +51,7 @@ const borderShorthand = (key: string): Validator => {
   const width = alt(lineWidthKeyword, lengthValue(key));
   return (value) => {
     const words = wordsOf(value, true);
-    if (!words || !words.nodes.length || words.nodes.length > 3) return false;
+    if (!words.nodes.length || words.nodes.length > 3) return false;
     const used = new Set<string>();
     const source = value.source;
     for (const node of words.nodes) {
