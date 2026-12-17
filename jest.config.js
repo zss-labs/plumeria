@@ -2,7 +2,7 @@ module.exports = {
   transform: {
     '^.+\\.(ts|mjs)$': '@swc/jest',
   },
-  transformIgnorePatterns: ['node_modules/\\.pnpm/(?!unplugin@)'],
+  transformIgnorePatterns: ['node_modules/\\.pnpm/(?!unplugin@|@csstools\\+)'],
   moduleNameMapper: {
     '^(\\..+)\\.js$': '$1',
     '^@plumeria/utils$': '<rootDir>/packages/utils/src/index.ts',
