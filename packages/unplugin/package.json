@@ -19,6 +19,7 @@
     "unplugin",
     "vite",
     "webpack",
+    "rsbuild",
     "rspack",
     "esbuild",
     "farm",
@@ -49,6 +50,11 @@
       "types": "./dist/webpack.d.ts",
       "import": "./dist/webpack.mjs",
       "require": "./dist/webpack.js"
+    },
+    "./rsbuild": {
+      "types": "./dist/rsbuild.d.ts",
+      "import": "./dist/rsbuild.mjs",
+      "require": "./dist/rsbuild.js"
     },
     "./rspack": {
       "types": "./dist/rspack.d.ts",
@@ -99,7 +105,7 @@
     "@plumeria/compiler": "workspace:*",
     "@plumeria/eslint-plugin": "workspace:*",
     "@rollup/pluginutils": "^5.4.0",
-    "unplugin": "^3.0.0",
+    "unplugin": "^3.8.0",
     "zss-engine": "catalog:"
   },
   "devDependencies": {
