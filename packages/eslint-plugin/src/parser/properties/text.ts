@@ -1,0 +1,157 @@
+import { color, isColorNode } from '../color';
+import {
+  alt,
+  comma,
+  list,
+  matchesNodes,
+  opt,
+  rep,
+  seq,
+  spaced,
+  then,
+  unordered,
+  ws,
+} from '../grammar';
+import {
+  calc,
+  isVar,
+  keyword,
+  keywordOrVar,
+  length,
+  percentage,
+  string,
+  varRef,
+} from '../primitives';
+import { lengthValue } from './length';
+import { grammar, wordsOf, type Validator } from './shared';
+
+const EMPHASIS_FILL = ['filled', 'open'];
+const EMPHASIS_SHAPE = ['dot', 'circle', 'double-circle', 'triangle', 'sesame'];
+const DECORATION_LINES = new Set([
+  'underline',
+  'overline',
+  'line-through',
+  'blink',
+]);
+const DECORATION_SINGLE_LINES = new Set([
+  'none',
+  'spelling-error',
+  'grammar-error',
+]);
+const DECORATION_STYLES = new Set([
+  'solid',
+  'double',
+  'dotted',
+  'dashed',
+  'wavy',
+]);
+
+const fill = keywordOrVar(...EMPHASIS_FILL);
+const shape = keywordOrVar(...EMPHASIS_SHAPE);
+const emphasisStyle = alt(
+  seq(fill, opt(then('any', shape))),
+  seq(shape, opt(then('any', fill))),
+  string,
+);
+
+const decorationThickness = alt(
+  keyword('auto', 'from-font'),
+  length,
+  percentage,
+  calc,
+);
+
+const textDecoration: Validator = (value) => {
+  const words = wordsOf(value, true);
+  if (!words) return false;
+  const seen = new Set<string>();
+  let lineCount = 0;
+  for (const [index, node] of words.nodes.entries()) {
+    if (isVar(node)) continue;
+    const key = words.keys[index];
+    let group: string;
+    if (key !== null && DECORATION_LINES.has(key)) {
+      group = key;
+      lineCount++;
+    } else if (key !== null && DECORATION_SINGLE_LINES.has(key)) {
+      group = 'line';
+    } else if (key !== null && DECORATION_STYLES.has(key)) {
+      group = 'style';
+    } else if (matchesNodes(decorationThickness, value.source, [node])) {
+      group = 'thickness';
+    } else if (isColorNode(node, value.source)) {
+      group = 'color';
+    } else {
+      return false;
+    }
+    if (seen.has(group)) return false;
+    seen.add(group);
+  }
+  return !(seen.has('line') && lineCount > 0);
+};
+
+const textDecorationLine: Validator = (value) => {
+  const words = wordsOf(value);
+  if (!words || !words.nodes.length) return false;
+  const used = new Set<string>();
+  return words.nodes.every((node, index) => {
+    if (isVar(node)) return true;
+    const key = words.keys[index];
+    if (key === null || !DECORATION_LINES.has(key) || used.has(key))
+      return false;
+    used.add(key);
+    return true;
+  });
+};
+
+const textShadow = (): Validator => {
+  const lvp = lengthValue('textShadow');
+  const shadow = seq(
+    opt(seq(color, ws('any'))),
+    spaced('any', lvp, lvp),
+    opt(then('any', lvp)),
+    opt(then('any', color)),
+  );
+  return grammar(alt(list(shadow, comma()), keyword('none')));
+};
+
+export const textValidators: Record<string, () => Validator> = {
+  textEmphasis: () =>
+    grammar(
+      alt(
+        seq(emphasisStyle, opt(then('any', color))),
+        seq(color, opt(then('any', emphasisStyle))),
+      ),
+    ),
+  textEmphasisStyle: () => grammar(alt(spaced('any', fill, shape), string)),
+  textEmphasisPosition: () => {
+    const overUnder = keywordOrVar('over', 'under');
+    const leftRight = keywordOrVar('left', 'right');
+    return grammar(
+      alt(
+        spaced('any', overUnder, leftRight),
+        spaced('any', leftRight, overUnder),
+      ),
+    );
+  },
+  textShadow,
+  textIndent: () =>
+    grammar(
+      seq(
+        lengthValue('textIndent'),
+        opt(then('one', keywordOrVar('hanging'))),
+        opt(then('one', keywordOrVar('each-line'))),
+      ),
+    ),
+  textDecorationLine: () => textDecorationLine,
+  textDecoration: () => textDecoration,
+  hangingPunctuation: () =>
+    grammar(
+      unordered([
+        keywordOrVar('first'),
+        keywordOrVar('force-end', 'allow-end'),
+        keywordOrVar('last'),
+      ]),
+    ),
+  quotes: () => grammar(rep(alt(string, varRef), 1, Infinity, ws('one'))),
+};
