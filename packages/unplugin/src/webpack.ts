@@ -138,31 +138,27 @@ export function attachWebpackHooks(plugin: any) {
       setDev(true);
     } else {
       sheetPath = path.join(compiler.context, SHEET_NAME).replace(/\\/g, '/');
-      compiler.hooks.thisCompilation.tap(
+      compiler.hooks.finishMake.tapAsync(
         '@plumeria/unplugin:sheet',
-        (compilation: any) => {
-          compilation.hooks.finishModules.tapAsync(
-            '@plumeria/unplugin:sheet',
-            (modules: Iterable<any>, callback: (error?: Error) => void) => {
-              const list = [...modules];
-              list.forEach(restoreModuleCss);
-              const sheets = list.filter(
-                (module) => module.resource && isSheet(module.resource),
-              );
-              Promise.all(
-                sheets.map(async (sheet) => {
-                  if (host?.__vfs && !fs.existsSync(sheet.resource)) {
-                    await host.__vfs.writeModule(sheet.resource, '');
-                  }
-                  await new Promise<void>((resolve, reject) =>
-                    compilation.rebuildModule(sheet, (error: Error | null) =>
-                      error ? reject(error) : resolve(),
-                    ),
-                  );
-                }),
-              ).then(() => callback(), callback);
-            },
+        (compilation: any, callback: (error?: Error) => void) => {
+          if (compilation.compiler !== compiler) return callback();
+          const list = [...compilation.modules];
+          list.forEach(restoreModuleCss);
+          const sheets = list.filter(
+            (module) => module.resource && isSheet(module.resource),
           );
+          Promise.all(
+            sheets.map(async (sheet) => {
+              if (host?.__vfs && !fs.existsSync(sheet.resource)) {
+                await host.__vfs.writeModule(sheet.resource, '');
+              }
+              await new Promise<void>((resolve, reject) =>
+                compilation.rebuildModule(sheet, (error: Error | null) =>
+                  error ? reject(error) : resolve(),
+                ),
+              );
+            }),
+          ).then(() => callback(), callback);
         },
       );
     }
