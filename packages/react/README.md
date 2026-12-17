@@ -1,3 +1,8 @@
+[![License: MIT](https://img.shields.io/badge/%20-MIT-294AA6?logo=npm&logoColor=white&labelColor=555)](https://github.com/zss-labs/plumeria/blob/main/LICENSE)
+![Atomic CSS](https://img.shields.io/badge/%20-Atomic_CSS-294AA6?logo=npm&logoColor=white&labelColor=555) ![Zero Runtime](https://img.shields.io/badge/%20-Zero_Runtime-294AA6?logo=npm&logoColor=white&labelColor=555)
+
+![A surveyor looking through a telescope, illustrated in blue and off-white](https://raw.githubusercontent.com/zss-labs/plumeria/main/.github/assets/surveyor-banner.webp)
+
 **@plumeria/react** adds `styled` to [Plumeria](https://www.npmjs.com/package/@plumeria/core). Use it for components whose job is to carry styles: a button, a text field, a layout primitive that the rest of the app reuses and extends for each use. When a component has its own logic and you only need to style part of what it renders, pass a `css.create` style to `sx` instead.
 
 At build time, the compiler first rewrites a styled definition using `css.create` and the configured style prop (`sx` by default). Plumeria then compiles those styles as usual.
@@ -83,18 +88,9 @@ A chain can be up to 16 levels deep.
 
 ## Other JSX frameworks
 
-`styled` takes its tags, props and return type from React by default. For Preact, Qwik and others, register the framework's `JSX` types once:
+`styled` takes its tags, props and return type from React by default. For Preact, Qwik and other JSX frameworks, see the [framework integration guide](https://plumeria.dev/docs/installation/frameworks)
 
-```ts
-import type { JSX } from '@builder.io/qwik';
 
-declare module '@plumeria/react' {
-  interface JSXRegister {
-    IntrinsicElements: JSX.IntrinsicElements;
-    Element: JSX.Element;
-  }
-}
-```
 
 ## License
 
