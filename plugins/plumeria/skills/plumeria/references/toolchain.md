@@ -1,5 +1,7 @@
 ## Toolchain Notes
 
+**Global styles.** Plumeria does not style `html`, `body` or other global selectors. Put them in a plain `global.css` at the root, import it from the app entry or root layout, and keep every component style in `css.create()`.
+
 **Compiler expectations.** The compiler statically extracts `css.create()` calls, which is why they MUST sit at module top level. Prefer direct, clearly defined references — indirect variable references may be unanalyzable.
 
 **ESLint guarantees.** `@plumeria/eslint-plugin` enforces Plumeria's rules. Treat its errors as blocking, and its warnings (such as `no-order-dependent-overlap`) as defects to resolve rather than noise. It checks:
