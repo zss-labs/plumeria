@@ -21,6 +21,8 @@ export interface Words {
   keys: (string | null)[];
 }
 
+export function wordsOf(value: ParsedValue, edges: true): Words;
+export function wordsOf(value: ParsedValue, edges?: boolean): Words | null;
 export function wordsOf(value: ParsedValue, edges = false): Words | null {
   const input = toInput(value.source, value.nodes);
   if (!edges && (input.leading || input.trailing)) return null;
