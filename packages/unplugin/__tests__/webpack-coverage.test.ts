@@ -28,7 +28,7 @@ const createBase = () => ({
 const compilerWith = (rules: unknown, mode = 'development') => ({
   isChild: () => false,
   context: '/project',
-  hooks: { thisCompilation: { tap: jest.fn() } },
+  hooks: { finishMake: { tapAsync: jest.fn() } },
   options: { mode, module: { rules } },
 });
 
@@ -160,19 +160,15 @@ it('restores cached module CSS and rebuilds every module reading the sheet', asy
   const writeModule = jest.fn(async () => {});
   plugin.webpack.call({ __vfs: { writeModule } }, compiler);
 
-  const [, onCompilation] = compiler.hooks.thisCompilation.tap.mock.calls[0];
-  let finishModules: any;
+  const [, finishMake] = compiler.hooks.finishMake.tapAsync.mock.calls[0];
   const rebuildModule = jest.fn((_module: unknown, done: any) => done(null));
-  onCompilation({
-    hooks: {
-      finishModules: {
-        tapAsync: (_name: string, fn: unknown) => (finishModules = fn),
-      },
-    },
-    rebuildModule,
-  });
   const finish = (modules: unknown[]) =>
-    new Promise((resolve) => finishModules(modules, resolve));
+    new Promise((resolve) =>
+      finishMake(
+        { compiler, modules: new Set(modules), rebuildModule },
+        resolve,
+      ),
+    );
 
   const { cssLookup } = base.__plumeriaInternal;
   cssLookup.clear();
@@ -220,21 +216,35 @@ it('rebuilds the sheet without a virtual file system', async () => {
   const compiler = compilerWith([], 'production');
   plugin.webpack(compiler);
 
-  const [, onCompilation] = compiler.hooks.thisCompilation.tap.mock.calls[0];
-  let finishModules: any;
+  const [, finishMake] = compiler.hooks.finishMake.tapAsync.mock.calls[0];
   const rebuildModule = jest.fn((_module: unknown, done: any) => done(null));
-  onCompilation({
-    hooks: {
-      finishModules: {
-        tapAsync: (_name: string, fn: unknown) => (finishModules = fn),
-      },
-    },
-    rebuildModule,
-  });
   const sheet = { resource: '/project/__plumeria_sheet__.zero.css' };
 
-  await new Promise((resolve) => finishModules([sheet], resolve));
+  await new Promise((resolve) =>
+    finishMake({ compiler, modules: new Set([sheet]), rebuildModule }, resolve),
+  );
   expect(rebuildModule).toHaveBeenCalledWith(sheet, expect.any(Function));
+});
+
+it('leaves a child compilation to its own compiler', async () => {
+  const base = createBase();
+  const plugin = attachWebpackHooks(base) as any;
+  const compiler = compilerWith([], 'production');
+  plugin.webpack(compiler);
+
+  const [, finishMake] = compiler.hooks.finishMake.tapAsync.mock.calls[0];
+  const rebuildModule = jest.fn();
+  const sheet = { resource: '/project/__plumeria_sheet__.zero.css' };
+
+  await expect(
+    new Promise((resolve) =>
+      finishMake(
+        { compiler: {}, modules: new Set([sheet]), rebuildModule },
+        resolve,
+      ),
+    ),
+  ).resolves.toBeUndefined();
+  expect(rebuildModule).not.toHaveBeenCalled();
 });
 
 it('adapts a matching JavaScript rule when no CSS rule exists', () => {
