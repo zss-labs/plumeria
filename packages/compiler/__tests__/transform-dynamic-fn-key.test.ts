@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { transformSync } from '@swc/core';
+import { parseSync, transformSync } from '@swc/core';
 import { DEFAULT_STYLE_PROP } from '@plumeria/utils';
 import { implementations } from '../compiler-implementations';
 
@@ -115,18 +115,69 @@ const d = css.create({
       },
     );
 
+    const evaluate = <T = Record<string, (...args: never[]) => unknown>>(
+      code: string,
+    ): T => {
+      const js = transformSync(code, {
+        jsc: {
+          target: 'es2022',
+          parser: { syntax: 'typescript', tsx: true },
+          transform: { react: { runtime: 'classic' } },
+        },
+        module: { type: 'commonjs' },
+      }).code;
+      const exports = {};
+      new Function('React', 'exports', 'require', js)(
+        { createElement: (_: unknown, props: unknown) => props },
+        exports,
+        () => ({}),
+      );
+      return exports as T;
+    };
+
     it('declares the arguments in the function that returns the element', async () => {
       const { code } = await run(
         header +
           `export function A({ c }) {\n  return <div sx={s.palette(c())} />;\n}\nexport const B = ({ c }) => <div sx={s.palette(c())} />;`,
         'hoist-site.tsx',
       );
-      expect(code).toMatch(
-        /export function A\(\{ c \}\) \{ let __plumeria__\$\$a0;\n {2}return <div className="xokp0532" style=\{\(__plumeria__\$\$a0 = c\(\), /,
+      const module = parseSync(code, { syntax: 'typescript', tsx: true });
+      const declarations = module.body.flatMap((item) =>
+        item.type === 'ExportDeclaration' ? [item.declaration] : [],
       );
-      expect(code).toMatch(
-        /export const B = \(\{ c \}\) => \{ let __plumeria__\$\$a0; return <div className="xokp0532" style=\{\(__plumeria__\$\$a0 = c\(\), [^\n]*\)\} \/>; \};/,
-      );
+      const body = {
+        stmts: [
+          { type: 'VariableDeclaration', kind: 'let' },
+          { type: 'ReturnStatement' },
+        ],
+      };
+      expect(declarations).toMatchObject([
+        { type: 'FunctionDeclaration', identifier: { value: 'A' }, body },
+        {
+          type: 'VariableDeclaration',
+          declarations: [
+            {
+              id: { value: 'B' },
+              init: { type: 'ArrowFunctionExpression', body },
+            },
+          ],
+        },
+      ]);
+
+      const components = evaluate(code) as Record<
+        string,
+        (props: { c: () => string }) => {
+          className: string;
+          style: Record<string, string>;
+        }
+      >;
+      for (const render of [components.A, components.B]) {
+        const c = jest.fn(() => 'teal');
+        const props = render({ c });
+        expect(c).toHaveBeenCalledTimes(1);
+        expect(props.className).toBeTruthy();
+        expect(Object.values(props.style)).toEqual(['teal']);
+      }
     });
 
     const compileComponent = async (body: string) => {
@@ -261,23 +312,12 @@ export const el = <div sx={[on && s.stat, s.w(n)]} />;
 export const B = (p) => <div sx={[p.on && s.stat, s.w(p.n)]} />`,
         'eof-arrow.tsx',
       );
-      const js = transformSync(code, {
-        jsc: {
-          target: 'es2022',
-          parser: { syntax: 'typescript', tsx: true },
-          transform: { react: { runtime: 'classic' } },
-        },
-        module: { type: 'commonjs' },
-      }).code;
-      const exports: Record<string, unknown> = {};
-      new Function('React', 'exports', 'require', js)(
-        { createElement: (_: unknown, props: unknown) => props },
-        exports,
-        () => ({}),
-      );
       type Props = { className: string; style: Record<string, unknown> };
-      const el = exports.el as Props;
-      const b = (exports.B as (p: object) => Props)({ on: false, n: 2 });
+      const { el, B } = evaluate<{
+        el: Props;
+        B: (props: { on: boolean; n: number }) => Props;
+      }>(code);
+      const b = B({ on: false, n: 2 });
       expect(el.className.split(' ')).toHaveLength(2);
       expect(Object.values(el.style)).toEqual(['1px']);
       expect(b.className.split(' ')).toHaveLength(1);
@@ -286,21 +326,7 @@ export const B = (p) => <div sx={[p.on && s.stat, s.w(p.n)]} />`,
 
     const execute = async (source: string, name: string) => {
       const { code } = await run(source, name);
-      const js = transformSync(code, {
-        jsc: {
-          target: 'es2022',
-          parser: { syntax: 'typescript', tsx: true },
-          transform: { react: { runtime: 'classic' } },
-        },
-        module: { type: 'commonjs' },
-      }).code;
-      const exports: Record<string, (...args: never[]) => unknown> = {};
-      new Function('React', 'exports', 'require', js)(
-        { createElement: (_: unknown, props: unknown) => props },
-        exports,
-        () => ({}),
-      );
-      return exports;
+      return evaluate(code);
     };
 
     const relay = (width: string) => `import * as css from '@plumeria/core';
@@ -317,7 +343,7 @@ export const A = ({ n, on }) => <Card cardStyle={[s.w(n), on && s.red]} />;`;
       const name = 'relay-inline-vars.tsx';
       const { code } = await run(source, name);
       expect(code).not.toMatch(/__plumeria__\$\$v\d/);
-      const { A } = (await execute(source, name)) as {
+      const { A } = evaluate(code) as {
         A: (props: { n: number; on: boolean }) => Relayed;
       };
       const on = A({ n: 1, on: true }).cardStyle;
@@ -333,7 +359,7 @@ export const A = ({ n, on }) => <Card cardStyle={[s.w(n), on && s.red]} />;`;
       const { code } = await run(source, name);
       expect(code).not.toMatch(/\+\s*['"] ['"]\s*\+/);
 
-      const { A, Card } = (await execute(source, name)) as {
+      const { A, Card } = evaluate(code) as {
         A: (props: { n: number; on: boolean }) => Relayed;
         Card: (props: Relayed) => { className: string };
       };
@@ -355,7 +381,7 @@ export const A = ({ n, tag }) => <Card cardStyle={[s.w(n), tag === '${marker}' &
       const name = 'relay-spread-literal.tsx';
       const { code } = await run(source, name);
       expect(code).toContain(`'${marker}'`);
-      const { A } = (await execute(source, name)) as {
+      const { A } = evaluate(code) as {
         A: (props: { n: number; tag: string }) => Relayed;
       };
       const on = A({ n: 1, tag: marker }).cardStyle;
@@ -370,7 +396,7 @@ export const A = ({ n, tag }) => <Card cardStyle={[s.w(n), tag === '${marker}' &
       const name = 'relay-written-unit.tsx';
       const { code } = await run(source, name);
       expect(code.match(/\+\s*['"]px['"]/g) ?? []).toHaveLength(1);
-      const { A } = (await execute(source, name)) as {
+      const { A } = evaluate(code) as {
         A: (props: { n: unknown; on: boolean }) => Relayed;
       };
       for (const flag of [true, false]) {
@@ -394,7 +420,7 @@ export const A = (n) => <div sx={s.w(n)} />;`;
       const name = 'inline-width-parameter.tsx';
       const { code } = await run(source, name);
       expect(code).not.toMatch(/__plumeria__\$\$a\d/);
-      const { A } = (await execute(source, name)) as {
+      const { A } = evaluate(code) as {
         A: (n: number | string) => { style: Record<string, unknown> };
       };
       expect(Object.values(A(12).style)).toEqual(['12px']);
@@ -636,7 +662,7 @@ export const blue = css.use(s.blue);`;
       const name = 'use-folded-conditions.tsx';
       const { code } = await run(source, name);
       expect(code).not.toMatch(/__plumeria__\$\$f\d+/);
-      const { U, blue } = await execute(source, name);
+      const { U, blue } = evaluate(code);
       const mark = jest.fn(() => false);
       expect(U(mark as never)).toBe(blue);
       expect(mark.mock.calls).toEqual([[1], [2]]);
@@ -647,7 +673,7 @@ export const blue = css.use(s.blue);`;
 const s = css.create({ w: (n) => ({ width: n }), red: { color: 'red' } });
 export const A = ({ on, next, a, b }) => <div sx={${sx}} />;`;
       const { code } = await run(source, name);
-      const { A } = await execute(source, name);
+      const { A } = evaluate(code);
       const render = (flag: boolean) => {
         const calls = {
           next: jest.fn(() => flag),
