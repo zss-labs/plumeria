@@ -45,7 +45,6 @@ A key resolves when it is a `const` holding a string, a member of a `const` obje
 | Rule | Level | Reports |
 | :-- | :-- | :-- |
 | `custom-props-require-import` | error | a style passed through a prop other than the styling prop in a file that does not import `@plumeria/core` |
-| `expand-border-shorthands` | warn | a border shorthand that bundles a width, a style and a color; fixable |
 | `no-combinator` | error | `>`, `+`, `~` and the descendant combinator outside a functional pseudo-class |
 | `no-destructure` | error | destructuring the Plumeria API |
 | `no-important` | error | `!important` in a style value, which the compiler rejects |
@@ -53,17 +52,18 @@ A key resolves when it is a `const` holding a string, a member of a `const` obje
 | `no-inner-call` | error | an API call inside a function |
 | `no-invalid-selector` | error | a selector or nesting order the compiler cannot place |
 | `no-mixed-styling-props` | error | the styling prop on an element that also has `className` or `style` |
-| `no-mutable-binding` | warn | a `let` or `var` in a style definition |
-| `no-order-dependent-overlap` | warn | two declarations in one style, or in styles composed in one styling prop, one `css.use()` or across a prop, that only source order can rank |
+| `no-mutable-binding` | error | a `let` or `var` in a style definition |
+| `no-order-dependent-overlap` | error | two declarations in one style, or in styles composed in one styling prop, one `css.use()` or across a prop, that only source order can rank |
 | `no-style-prop-relay` | error | a style prop a component only passes on |
 | `no-unknown-css-properties` | error | a property CSS does not have |
+| `no-unresolved-composition` | error | a `css.use()` result combined with other class names |
 | `no-unused-keys` | warn | a key nothing in the same component file reads |
-| `no-unresolved-composition` | warn | a `css.use()` result combined with other class names |
-| `sort-properties` | warn | properties out of the recommended order; fixable |
+| `expand-border-shorthands` | warn | a border shorthand that bundles a width, a style and a color; fixable |
 | `format-properties` | warn | a style written on one line, or with empty lines between its properties; fixable |
-| `validate-values` | warn | a value the property does not accept |
-| `validate-pseudos` | warn | a misspelled or malformed pseudo-class or pseudo-element |
+| `sort-properties` | warn | properties out of the recommended order; fixable |
 | `validate-at-rules` | warn | an at-rule other than `@media`, `@container`, `@supports` and `@starting-style` |
+| `validate-pseudos` | warn | a misspelled or malformed pseudo-class or pseudo-element |
+| `validate-values` | warn | a value the property does not accept |
 
 Three more rules ship with the plugin and stay off until you ask for them. They
 do not report a defect; they remove the room for one. See
