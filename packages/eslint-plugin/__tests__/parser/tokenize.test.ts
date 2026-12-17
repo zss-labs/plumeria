@@ -15,6 +15,7 @@ describe('tokenizeValue', () => {
     ['➡︎', '➡︎'],
     ['a→b', 'a→b'],
     ['-→1', '-→1'],
+    ['→1Az_-é', '→1Az_-é'],
     ['\\61→', 'a→'],
     ['→\\62', '→b'],
   ])('reads %s as one identifier', (source, value) => {
@@ -24,6 +25,16 @@ describe('tokenizeValue', () => {
   it('keeps separate words apart', () => {
     expect(idents('→ a').map((token) => token[1])).toEqual(['→', ' ', 'a']);
   });
+
+  it.each(['→+1', '→1.5', '→+'])(
+    'keeps punctuation outside the identifier in %s',
+    (source) => {
+      expect(idents(source).map((token) => token[1])).toEqual([
+        '→',
+        source.slice(1),
+      ]);
+    },
+  );
 
   it('leaves ASCII delimiters alone', () => {
     expect(idents('a+b').map((token) => token[0])).toEqual([
