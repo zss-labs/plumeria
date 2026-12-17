@@ -30,7 +30,7 @@ Commit before running, so the writes can be reverted with `git checkout`.
 
 The package manager comes from `packageManager`, or from the lockfile when that field is absent. Both are looked for upwards from the directory init runs in, so a package inside a workspace is installed with the manager the workspace root uses rather than with `npm`.
 
-The bundler comes from the dependencies, and from the config files when nothing is installed yet — `next`, `vite`, `astro`, `webpack`, `rspack`, `rollup`, `rolldown`, `esbuild`, `farm` and `bun`. Next.js is read before the bundler Next.js carries, so a Next project gets [`@plumeria/next-plugin`](/docs/api/plugins/next-plugin); everything else gets [`@plumeria/unplugin`](/docs/api/plugins/unplugin) with the factory that matches. Pass `--bundler <name>` to decide it yourself.
+The bundler comes from the dependencies, and from the config files when nothing is installed yet — `next`, `vite`, `astro`, `webpack`, `rsbuild`, `rspack`, `rollup`, `rolldown`, `esbuild`, `farm` and `bun`. Next.js is read before the bundler Next.js carries, so a Next project gets [`@plumeria/next-plugin`](/docs/api/plugins/next-plugin); everything else gets [`@plumeria/unplugin`](/docs/api/plugins/unplugin) with the factory that matches. Pass `--bundler <name>` to decide it yourself.
 
 ## What it asks
 
