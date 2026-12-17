@@ -88,6 +88,7 @@ const UNPLUGIN_METHOD: Record<Bundler, string> = {
   vite: 'vite',
   astro: 'vite',
   webpack: 'webpack',
+  rsbuild: 'rsbuild',
   rspack: 'rspack',
   rollup: 'rollup',
   rolldown: 'rolldown',
@@ -196,8 +197,9 @@ export default withPlumeria(nextConfig${nextOptions(answers)});
 export default withPlumeria({}${nextOptions(answers)});
 `;
   }
-  if (bundler === 'vite') {
-    return `import { defineConfig } from 'vite';
+  if (bundler === 'vite' || bundler === 'rsbuild') {
+    const source = bundler === 'vite' ? 'vite' : '@rsbuild/core';
+    return `import { defineConfig } from '${source}';
 import plumeria from '@plumeria/unplugin';
 
 export default defineConfig({
