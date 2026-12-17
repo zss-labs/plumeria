@@ -89,3 +89,8 @@ describe('place validation', () => {
     });
   });
 });
+
+test('placement keywords reject numeric tokens', () => {
+  expect(isValidPlaceItems('2')).toBe(false);
+  expect(isValidTouchAction('2')).toBe(false);
+});
