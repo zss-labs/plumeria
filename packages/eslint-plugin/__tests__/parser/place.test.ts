@@ -3,7 +3,7 @@ import {
   isValidPlaceItems,
   isValidPlaceSelf,
   isValidTouchAction,
-} from '../../src/util/place';
+} from '../../src/parser/place';
 
 describe('place validation', () => {
   describe('isValidPlaceContent', () => {
@@ -12,6 +12,7 @@ describe('place validation', () => {
       expect(isValidPlaceContent('start end')).toBe(true);
       expect(isValidPlaceContent('space-between')).toBe(true);
       expect(isValidPlaceContent('var(--foo)')).toBe(true);
+      expect(isValidPlaceContent('var(--foo,) center')).toBe(true);
       expect(isValidPlaceContent('baseline space-around')).toBe(true);
       expect(isValidPlaceContent('safe center')).toBe(true);
     });
@@ -39,6 +40,12 @@ describe('place validation', () => {
       expect(isValidPlaceItems('center start end')).toBe(false);
       expect(isValidPlaceItems('legacy')).toBe(false);
       expect(isValidPlaceItems('legacy center')).toBe(false);
+    });
+
+    it('accepts legacy after its side in the justify value', () => {
+      expect(isValidPlaceItems('center legacy left')).toBe(true);
+      expect(isValidPlaceItems('center left legacy')).toBe(true);
+      expect(isValidPlaceItems('center left right')).toBe(false);
     });
   });
 
@@ -76,6 +83,9 @@ describe('place validation', () => {
       expect(isValidTouchAction('pan-x pan-y auto')).toBe(false);
       expect(isValidTouchAction('pan-y pan-up')).toBe(false);
       expect(isValidTouchAction('pan-x pan-left')).toBe(false);
+      expect(isValidTouchAction('pan-left pan-right')).toBe(false);
+      expect(isValidTouchAction('pan-left pan-x')).toBe(false);
+      expect(isValidTouchAction('pan-up pan-down')).toBe(false);
     });
   });
 });
