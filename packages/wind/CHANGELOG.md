@@ -1,5 +1,11 @@
 # @plumeria/wind
 
+## 22.8.0
+
+### Minor Changes
+
+- 48abc27: Bump version to 22.8.0
+
 ## 22.7.7
 
 ### Patch Changes

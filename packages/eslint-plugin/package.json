@@ -1,6 +1,6 @@
 {
   "name": "@plumeria/eslint-plugin",
-  "version": "22.7.7",
+  "version": "22.8.0",
   "description": "Plumeria ESLint plugin",
   "author": "zss-labs",
   "license": "MIT",
