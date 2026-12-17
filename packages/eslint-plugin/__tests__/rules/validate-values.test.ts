@@ -1543,9 +1543,40 @@ ruleTester.run('validate-values', validateValues, {
       // Non-CSS member access
       code: 'import * as css from "@plumeria/core"; css.somethingElse();',
     },
+    ...[
+      ['border', '1px\\tsolid\\tred'],
+      ['borderColor', 'red\\tblue'],
+      ['transform', 'TRANSLATEX(10PX)'],
+      ['columns', '10px 3'],
+      ['gridTemplateRows', 'fit-content(100px)'],
+      ['background', 'url(a.png) 50% 50% / cover no-repeat'],
+      ['color', 'oklch(70% 0.1 120deg)'],
+      ['color', 'oklab(0.5 0.1 0.1)'],
+      ['color', 'rgb(0 0 0/50%)'],
+      ['color', 'rgb(var(--r) 0 0)'],
+      ['clipPath', 'circle(calc(50% - 1px))'],
+      ['fontVariationSettings', '"wght" 400, "GRAD" 50'],
+      ['hangingPunctuation', 'last first'],
+      ['fontVariantLigatures', 'contextual common-ligatures'],
+      ['width', '1e3px'],
+      ['cursor', 'image-set("a.png" 1x, "a@2x.png" 2x), auto'],
+      ['cursor', 'url(a.png) 4 12, image-set("b.png" 1x) 2 2, pointer'],
+      ['cursor', 'url(a.png) var(--hotspot), auto'],
+      [
+        'maskImage',
+        'linear-gradient(to right, transparent, #000 6%), linear-gradient(to bottom, transparent, #000 10%)',
+      ],
+      ['maskImage', 'url(a.png), none'],
+      ['maskImage', 'var(--mask), none'],
+      ['viewTransitionClass', '➡︎ card'],
+      ['viewTransitionGroup', 'a→b'],
+      ['containerName', '-→1'],
+      ['WebkitMaskImage', 'linear-gradient(red, blue), url(a.png)'],
+    ].map(([key, value]) => ({
+      code: `import * as css from '@plumeria/core'; css.create({ s: { ${key}: '${value}' } });`,
+    })),
     {
-      // Empty color value to hit splitColorValues edge case
-      code: 'import * as css from "@plumeria/core"; const styles = css.create({ s: { borderColor: " " } });',
+      code: `import * as css from '@plumeria/core'; css.varType({ syntax: '<length>', initialValue: '10PX' });`,
     },
     {
       // No arguments
@@ -1625,6 +1656,31 @@ ruleTester.run('validate-values', validateValues, {
   ],
 
   invalid: [
+    ...[
+      ['border', '1px dot red'],
+      ['border', 'x'],
+      ['borderColor', ' '],
+      ['transform', ''],
+      ['animationName', ' '],
+      ['stroke', 'foo url(#a)'],
+      ['stroke', 'linear-gradient(red, blue) junk'],
+      ['stroke', ' red'],
+      ['overflowClipMargin', '1px solid red'],
+      ['gridTemplateAreas', 'url(a.png) / "alt"'],
+      ['columns', '3 4'],
+      ['grid', '"a" / '],
+      ['filter', ' blur(5px)'],
+      ['textIndent', '2em '],
+      ['color', '#12345'],
+      ['color', 'hsl(10% 50% 50%)'],
+      ['width', 'var(--x, ])'],
+      ['cursor', 'url(a.png) 4, auto'],
+      ['cursor', 'url(a.png) 4 12 8, auto'],
+      ['cursor', 'image-set("a.png" 1x)'],
+    ].map(([key, value]) => ({
+      code: `import * as css from '@plumeria/core'; css.create({ s: { ${key}: '${value}' } });`,
+      errors: [{ messageId: 'validateValue' }],
+    })),
     ...[
       ['fieldSizing', `'auto'`],
       ['readingFlow', `'grid'`],
