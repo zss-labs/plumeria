@@ -208,6 +208,20 @@ ruleTester.run('no-invalid-selector', noInvalidSelector, {
       code: `
         import * as css from '@plumeria/core';
 
+        css.keyframes({
+          '150%': { opacity: 0 },
+          '-10%': { opacity: 1 },
+        });
+      `,
+      errors: [
+        { messageId: 'invalidKeyframesKey' },
+        { messageId: 'invalidKeyframesKey' },
+      ],
+    },
+    {
+      code: `
+        import * as css from '@plumeria/core';
+
         css.viewTransitionClass({
           invalid: {},
         });
