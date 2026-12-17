@@ -28,10 +28,7 @@ function positionAreaAxis(token: string): string {
   if (rest === 'left' || rest === 'right') return 'x';
   if (rest === 'top' || rest === 'bottom') return 'y';
   for (const axis of ['x', 'y']) {
-    if (rest.startsWith(`${axis}-`)) {
-      const tail = stripPrefix(rest.slice(2), 'self-');
-      if (isStartOrEnd(tail)) return axis;
-    }
+    if (rest.startsWith(`${axis}-`)) return axis;
   }
   return isStartOrEnd(self) ? 'generic' : 'any';
 }
@@ -148,7 +145,7 @@ function keywordTokens(key: string, rule: KeywordTokenRule): Validator {
   ]);
   return (value) => {
     const words = wordsOf(value, true);
-    if (!words || !words.nodes.length) return false;
+    if (!words.nodes.length) return false;
     const tokens = words.nodes.map((node) =>
       value.source.slice(node.start, node.end).toLowerCase(),
     );
