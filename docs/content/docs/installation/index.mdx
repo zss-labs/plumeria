@@ -70,6 +70,20 @@ export default defineConfig(
 );
 ```
 
+On oxlint, load the plugin as a JS plugin and enable its rules. With an oxlint config and no ESLint config, init merges the whole recommended set in for you.
+
+```json title=".oxlintrc.json"
+{
+  "jsPlugins": [
+    { "name": "@plumeria", "specifier": "@plumeria/eslint-plugin/oxlint-plugin" }
+  ],
+  "rules": {
+    "@plumeria/no-inline-object": "error",
+    "@plumeria/validate-values": "warn"
+  }
+}
+```
+
 The bundler plugins lint the build with these rules by default, so a style error
 or warning stops it with no setup. Property order and formatting are left to
 `--fix` and a [pre-commit hook](/docs/editor-integration#pre-commit-hook). On esbuild and Bun, put `plumeria-lint --` in
