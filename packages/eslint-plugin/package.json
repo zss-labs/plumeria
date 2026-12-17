@@ -63,6 +63,7 @@
     "provenance": true
   },
   "dependencies": {
+    "@csstools/css-tokenizer": "4.0.3",
     "@plumeria/compiler": "workspace:*",
     "oxlint": "1.87.0",
     "zss-engine": "catalog:"
