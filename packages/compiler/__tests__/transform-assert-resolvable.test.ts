@@ -36,7 +36,7 @@ function Test() {
 ${body}
 `;
 
-  const run = (body: string): Promise<unknown> => {
+  const run = (body: string) => {
     return transformSource(env(wrap(body), `${DIR}/fixture.tsx`));
   };
 
@@ -75,9 +75,7 @@ ${body}
     // `use` is variadic, so calling it with nothing is legal. @plumeria/core has
     // no runtime, so the call has to be compiled away rather than left behind.
     it('compiles css.use() with no arguments away', async () => {
-      const out = (await run('export const cls = css.use();')) as {
-        code: string;
-      };
+      const out = await run('export const cls = css.use();');
       expect(out.code).toContain('export const cls = ""');
       expect(out.code).not.toMatch(/\bcss\.use\(/);
     });
@@ -85,18 +83,22 @@ ${body}
     // A malformed call is TypeScript's to reject. The compiler skips it, the way
     // it already skips create(), viewTransitionClass(), createStatic() and createTheme().
     it('skips a keyframes call with no argument that is never applied', async () => {
-      await expect(
-        run('const spin = css.keyframes();\nexport const name = String(spin);'),
-      ).resolves.toBeTruthy();
+      const { code } = await run(
+        'const spin = css.keyframes();\nexport const name = String(spin);',
+      );
+      expect(code).toContain('const spin = css.keyframes();');
+      expect(code).toContain('export const name = String(spin);');
     });
 
     // `Conditional` allows undefined, so this must keep compiling.
     it('accepts undefined as a conditional branch', async () => {
-      await expect(
-        run(
-          'export const A = () => <div sx={cond ? styles.box : undefined} />;',
-        ),
-      ).resolves.toBeTruthy();
+      const { code } = await run(
+        'export const A = () => <div sx={cond ? styles.box : undefined} />;',
+      );
+      expect(code).not.toContain('sx=');
+      expect(code).toMatch(
+        /className=\{[^}]*cond[^}]*["']x[a-z0-9]+["'][^}]*\}/,
+      );
     });
   });
 });
