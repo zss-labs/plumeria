@@ -174,9 +174,7 @@ const identList = (key: string): Validator => {
   return (value) => {
     if (!matches(value)) return false;
     const words = wordsOf(value, true);
-    return (
-      !!words && !words.keys.some((word) => word !== null && reserved.has(word))
-    );
+    return !words.keys.some((word) => word !== null && reserved.has(word));
   };
 };
 
