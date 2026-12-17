@@ -77,7 +77,7 @@ const styles = css.create({
 <ExternalComponent className={css.use(styles.base, active && styles.active)} />
 ```
 
-外部のクラス名は引き続き結合できますが、重複するプロパティはCSSカスケードに従います。推奨される[`@plumeria/no-unresolved-composition`](/ja/docs/api/plugins/eslint-plugin)ルールは、`css.use()`の結果が別のクラス名と結合された場合、または`clsx`などのヘルパーに渡された場合に警告します。
+外部のクラス名は引き続き結合できますが、重複するプロパティはCSSカスケードに従います。推奨される[`@plumeria/no-unresolved-composition`](/ja/docs/api/plugins/eslint-plugin)ルールは、`css.use()`の結果が別のクラス名と結合された場合、または`clsx`などのヘルパーに渡された場合にエラーを報告します。
 
 [関数キー](/ja/docs/api/javascript/create#動的な値-dynamic-values)は`css.use()`を介して渡すことができず、ビルドはそこで停止します：その値は`style`のCSS変数として要素に到達しますが、クラス名文字列ではそれを受け入れることができません。`sx`で適用してください。`css.use()`に到達するプロパティは、[StaticStyles](/ja/docs/api/types/StaticStyles)を使用して呼び出し場所で1つを拒否できます。
 
