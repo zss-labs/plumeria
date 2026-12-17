@@ -1,0 +1,22 @@
+import { parseValue } from '../../../src/parser';
+import { keywordTokenValidators } from '../../../src/parser/properties/keywordTokens';
+import { isValidValue, matchesValidator } from '../../../src/parser/validate';
+
+test('rejects empty input', () => {
+  expect(keywordTokenValidators.positionArea()(parseValue(''))).toBe(false);
+});
+
+test.each([['positionArea', 'x-self-start y-end']])(
+  'accepts %s with %s',
+  (key, value) => {
+    expect(matchesValidator(key, value)).toBe(true);
+  },
+);
+
+test.each([
+  ['positionArea', 'start end'],
+  ['textBox', 'cap alphabetic'],
+  ['positionArea', 'block-start span-inline-end'],
+])('accepts %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+});
