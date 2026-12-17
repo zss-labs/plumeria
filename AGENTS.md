@@ -5,6 +5,9 @@ Save tokens. Don't do anything unnecessary.
 
 ## Commit conventions
 
+- Add a `Co-authored-by` trailer to every commit for each AI assistant that contributed to it.
+  - Codex uses `Co-authored-by: Codex <codex@openai.com>`.
+  - Claude uses `Co-authored-by: Claude <noreply@anthropic.com>`. Include the actual model name after Claude when known.
 - Keep one changed file per commit.
 - Follow the recent commit-message style.
 - End implementation commit messages with `in filename.ext`.
