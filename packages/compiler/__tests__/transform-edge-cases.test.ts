@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { transformSync } from '@swc/core';
 import { implementations } from '../compiler-implementations';
 import { inlineLookups } from '../compiler-implementations/lookup-vars';
 
@@ -96,18 +97,16 @@ export const A = () => <div sx={s.a} />;`,
   });
 
   describe('transform: a style that is not there', () => {
-    it('reads undefined as no class', async () => {
+    it.each([
+      ['undefined', ''],
+      ['[s.a, undefined]', RED],
+      ['[undefined, s.a]', RED],
+    ])('ignores undefined in %s', async (style, expected) => {
       const { code } = await app(
-        `export const A = () => <div sx={undefined} />;`,
+        `export const A = () => <div sx={${style}} />;`,
       );
-      expect(code).toContain(`<div className="" />`);
-    });
-
-    it('reads undefined in an array as no entry', async () => {
-      const { code } = await app(
-        `export const A = () => <div sx={[s.a, undefined]} />;`,
-      );
-      expect(code).toContain(`<div className="${RED}" />`);
+      expect(code).toContain(`className="${expected}"`);
+      expect(code).not.toContain('sx=');
     });
 
     it('skips a hole in an array under a condition', async () => {
@@ -160,12 +159,27 @@ export const A = () => <div sx={s.a} />;`,
 
   describe('transform: the arguments of a function key', () => {
     it('ignores an argument past the last parameter', async () => {
-      const { code } = await app(
-        `export const A = ({ n }: any) => <div sx={s.fn(n, 2)} />;`,
-      );
-      expect(code).toMatch(
-        /style=\{\(__plumeria__\$\$a0 = n, \{ "--[a-z0-9]+-size": \(typeof \(__plumeria__\$\$a0\) === 'number' \? \(__plumeria__\$\$a0\) \+ 'px' : \(__plumeria__\$\$a0\)\) \}\)\}/,
-      );
+      const render = async (args: string) => {
+        const { code, css } = await app(
+          `const A = ({ n }: any) => <div sx={s.fn(${args})} />;`,
+        );
+        const js = transformSync(code, {
+          jsc: {
+            target: 'es2022',
+            parser: { syntax: 'typescript', tsx: true },
+            transform: { react: { runtime: 'classic' } },
+          },
+        }).code;
+        const props = new Function('React', js + '\nreturn A({ n: 7 });')({
+          createElement: (_: unknown, props: unknown) => props,
+        });
+        return { props, css };
+      };
+      const single = await render('n');
+      const extra = await render('n, 2');
+      expect(Object.values(extra.props.style)).toEqual(['7px']);
+      expect(extra.props).toEqual(single.props);
+      expect(extra.css).toBe(single.css);
     });
 
     it.each([`s.fn("3")`, `s.fn('3')`])(
