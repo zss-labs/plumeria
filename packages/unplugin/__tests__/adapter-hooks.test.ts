@@ -227,7 +227,7 @@ describe('the lint guard through the adapters', () => {
     const tap = jest.fn((_name: string, fn: () => void) => fn());
     plugin.webpack({
       isChild: () => false,
-      hooks: { run: { tap }, thisCompilation: { tap: jest.fn() } },
+      hooks: { run: { tap }, finishMake: { tapAsync: jest.fn() } },
       context: DIR,
       options: { mode: 'production', module: { rules: [] } },
     });
