@@ -7,7 +7,7 @@ description: Write, review, and fix styles with Plumeria (@plumeria/core) — cs
 
 This document is for AI assistants (Claude, Gemini, ChatGPT, and others) generating code with Plumeria. When writing Plumeria code, **always** follow the rules and patterns described here.
 
-Write Plumeria code with `@plumeria/eslint-plugin` enabled (`plumeria.configs.recommended`), and resolve every warning it reports.
+Write Plumeria code with `@plumeria/eslint-plugin` enabled (`plumeria.configs.recommended`), and resolve every error and warning it reports.
 
 ## Critical Rules (Quick Reference)
 
