@@ -53,7 +53,7 @@ Plumeria はビルド時にスタイルを処理します。問題は多くの�
 
 ## スタイルは当たるが、違うほうが勝つ [#a-style-applies-but-the-wrong-one-wins]
 
-一度の呼び出しで全体を読める場合は、プロパティごとに右側の指定が優先されます。別々の `css.use()` の結果や外部のクラス名を連結すると、勝ち負けは CSS の順番で決まります。`css.use(styles.base, active && styles.active)` のように一度に渡してください。推奨ルールの `@plumeria/no-unresolved-composition` は連結を警告します。[css.use と sx の使用例](/ja/docs/api/javascript/use)
+一度の呼び出しで全体を読める場合は、プロパティごとに右側の指定が優先されます。別々の `css.use()` の結果や外部のクラス名を連結すると、勝ち負けは CSS の順番で決まります。`css.use(styles.base, active && styles.active)` のように一度に渡してください。推奨ルールの `@plumeria/no-unresolved-composition` は連結をエラーとして報告します。[css.use と sx の使用例](/ja/docs/api/javascript/use)
 
 一括指定と個別指定が重なる部分では、順番にかかわらず個別指定が優先されます。[スタイルの優先順位](/ja/docs/specificity)で各組み合わせを確認できます。
 
