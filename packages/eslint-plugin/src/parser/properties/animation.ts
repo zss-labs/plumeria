@@ -1,0 +1,166 @@
+import {
+  alt,
+  comma,
+  list,
+  opt,
+  rep,
+  seq,
+  term,
+  then,
+  type Matcher,
+} from '../grammar';
+import {
+  fn,
+  isIntegerNode,
+  isNumberNode,
+  keyword,
+  keywordOrVar,
+  numberOrVar,
+  numericValue,
+  percentage,
+  time,
+  varRef,
+} from '../primitives';
+import { lengthValue } from './length';
+import { grammar, type Validator } from './shared';
+
+const EASINGS = [
+  'ease',
+  'ease-in',
+  'ease-out',
+  'ease-in-out',
+  'linear',
+  'step-start',
+  'step-end',
+];
+const RANGE_NAMES = [
+  'entry-crossing',
+  'exit-crossing',
+  'cover',
+  'contain',
+  'entry',
+  'exit',
+  'scroll',
+];
+const RANGE_PROPERTIES = [
+  'animationRange',
+  'animationRangeStart',
+  'animationRangeEnd',
+  'timelineTriggerActivationRange',
+  'timelineTriggerActivationRangeEnd',
+  'timelineTriggerActivationRangeStart',
+  'timelineTriggerActiveRange',
+  'timelineTriggerActiveRangeEnd',
+  'timelineTriggerActiveRangeStart',
+];
+
+const integerAtLeast = (min: number): Matcher =>
+  alt(
+    term((node) => isIntegerNode(node) && (numericValue(node) ?? 0) >= min),
+    varRef,
+  );
+
+const progress = alt(
+  term((node) => {
+    const value = numericValue(node);
+    return isNumberNode(node) && value !== null && value >= 0 && value <= 1;
+  }),
+  varRef,
+);
+
+const cubicBezier = fn(
+  ['cubic-bezier'],
+  alt(
+    varRef,
+    seq(
+      progress,
+      comma(),
+      numberOrVar,
+      comma(),
+      progress,
+      comma(),
+      numberOrVar,
+    ),
+  ),
+);
+
+const linearStop = seq(
+  numberOrVar,
+  rep(then('any', alt(percentage, varRef)), 0, 2, (_, pos) => [pos]),
+);
+const linearEasing = fn(['linear'], alt(varRef, list(linearStop, comma())));
+
+const steps = fn(
+  ['steps'],
+  alt(
+    varRef,
+    seq(
+      integerAtLeast(1),
+      opt(
+        seq(
+          comma(),
+          keywordOrVar('jump-start', 'jump-end', 'jump-both', 'start', 'end'),
+        ),
+      ),
+    ),
+    seq(integerAtLeast(2), comma(), keyword('jump-none')),
+  ),
+);
+
+const easing = alt(
+  keyword(...EASINGS),
+  cubicBezier,
+  linearEasing,
+  steps,
+  varRef,
+);
+
+const commaList = (item: Matcher, before: 'opt' | 'none' = 'opt'): Validator =>
+  grammar(list(item, comma(before, 'opt')));
+
+const range = (key: string): Validator => {
+  const lvp = lengthValue(key);
+  const bound = alt(
+    keyword('normal'),
+    lvp,
+    seq(keyword(...RANGE_NAMES), opt(then('any', lvp))),
+  );
+  const segment = key.endsWith('Range')
+    ? seq(bound, opt(then('any', bound)))
+    : bound;
+  return commaList(segment);
+};
+
+const interestItem = alt(keyword('normal'), time, varRef);
+
+export const animationValidators: Record<string, () => Validator> = {
+  animationTimingFunction: () => commaList(easing),
+  transitionTimingFunction: () => commaList(easing),
+  animationIterationCount: () =>
+    commaList(alt(numberOrVar, keyword('infinite')), 'none'),
+  animationPlayState: () =>
+    commaList(keywordOrVar('paused', 'running'), 'none'),
+  animationFillMode: () =>
+    commaList(keywordOrVar('none', 'forwards', 'backwards', 'both'), 'none'),
+  animationDirection: () =>
+    commaList(
+      keywordOrVar('normal', 'reverse', 'alternate', 'alternate-reverse'),
+      'none',
+    ),
+  ...Object.fromEntries(RANGE_PROPERTIES.map((key) => [key, () => range(key)])),
+  ...Object.fromEntries(
+    [
+      'animationDelay',
+      'animationDuration',
+      'transitionDelay',
+      'transitionDuration',
+    ].map((key) => [
+      key,
+      () => grammar(list(alt(time, varRef), comma('none', 'one'))),
+    ]),
+  ),
+  interestDelay: () =>
+    grammar(seq(interestItem, opt(then('any', interestItem)))),
+  interestDelayStart: () => grammar(interestItem),
+  interestDelayEnd: () => grammar(interestItem),
+};
