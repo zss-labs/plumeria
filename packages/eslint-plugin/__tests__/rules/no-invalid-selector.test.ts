@@ -147,6 +147,19 @@ ruleTester.run('no-invalid-selector', noInvalidSelector, {
   ],
   invalid: [
     {
+      code: "import * as css from '@plumeria/core'; css.keyframes({ 'calc(50%)': { opacity: 0 } });",
+      errors: [{ messageId: 'invalidKeyframesKey' }],
+    },
+    {
+      code: "import * as css from '@plumeria/core'; css.create({ box: { ':hover': { '@': { color: 'red' } } } });",
+      errors: [
+        {
+          messageId: 'noQueryInsidePseudo',
+          data: { query: '@', pseudo: ':hover' },
+        },
+      ],
+    },
+    {
       code: `
         import * as css from '@plumeria/core';
         css.create({
