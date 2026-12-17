@@ -1,5 +1,5 @@
 [![License: MIT](https://img.shields.io/badge/%20-MIT-294AA6?logo=npm&logoColor=white&labelColor=555)](https://github.com/zss-labs/plumeria/blob/main/LICENSE)
- ![Atomic CSS](https://img.shields.io/badge/%20-Atomic_CSS-294AA6?logo=npm&logoColor=white&labelColor=555) ![Zero Runtime](https://img.shields.io/badge/%20-Zero_Runtime-294AA6?logo=npm&logoColor=white&labelColor=555)
+![Atomic CSS](https://img.shields.io/badge/%20-Atomic_CSS-294AA6?logo=npm&logoColor=white&labelColor=555) ![Zero Runtime](https://img.shields.io/badge/%20-Zero_Runtime-294AA6?logo=npm&logoColor=white&labelColor=555)
 
 ![A surveyor looking through a telescope, illustrated in blue and off-white](https://raw.githubusercontent.com/zss-labs/plumeria/main/.github/assets/surveyor-banner.webp)
 
