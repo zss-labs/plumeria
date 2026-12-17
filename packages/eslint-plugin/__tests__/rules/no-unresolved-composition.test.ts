@@ -149,13 +149,13 @@ ruleTester.run('no-unresolved-composition', noUnresolvedComposition, {
   ],
 });
 
-test('enabled as a warning in recommended', () => {
+test('enabled as an error in recommended', () => {
   expect(plugin.rules['no-unresolved-composition']).toBe(
     noUnresolvedComposition,
   );
   expect(
     plugin.configs.recommended.rules?.['@plumeria/no-unresolved-composition'],
-  ).toBe('warn');
+  ).toBe('error');
 });
 
 const directListener = (variables: Map<string, unknown>) => {
