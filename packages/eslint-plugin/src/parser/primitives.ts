@@ -1,3 +1,4 @@
+import type { NumberType, TokenNumber } from '@csstools/css-tokenizer';
 import {
   identValue,
   isDelim,
@@ -5,6 +6,7 @@ import {
   TokenType,
   type BlockNode,
   type FunctionNode,
+  type TokenNode,
   type ValueNode,
 } from '.';
 import { unitData } from './data/units';
@@ -46,7 +48,11 @@ export const isVar = (node: ValueNode): boolean => isFunction(node, 'var');
 export const isNumberNode = (node: ValueNode): boolean =>
   tokenType(node) === TokenType.Number;
 
-export const isIntegerNode = (node: ValueNode): boolean =>
+type IntegerNode = TokenNode & {
+  token: TokenNumber & { 4: { type: NumberType.Integer } };
+};
+
+export const isIntegerNode = (node: ValueNode): node is IntegerNode =>
   node.kind === 'token' &&
   node.token[0] === TokenType.Number &&
   node.token[4].type === 'integer';
