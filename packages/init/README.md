@@ -24,7 +24,7 @@ writes. Nothing is installed or patched before you say so.
 The package manager comes from `packageManager` or the lockfile, both looked for
 upwards from the directory init runs in, so a package inside a workspace is
 installed with the manager the workspace root uses. The bundler comes from the
-dependencies, and from the config files when nothing is installed yet: `next`, `vite`, `astro`, `webpack`, `rspack`, `rollup`,
+dependencies, and from the config files when nothing is installed yet: `next`, `vite`, `astro`, `webpack`, `rsbuild`, `rspack`, `rollup`,
 `rolldown`, `esbuild`, `farm` and `bun`. Pass `--bundler <name>` to decide it
 yourself.
 
