@@ -67,6 +67,20 @@ export default defineConfig(
 );
 ```
 
+oxlint では、プラグインを JS プラグインとして読み込み、ルールを有効にします。oxlint の設定だけがあって ESLint の設定がないプロジェクトでは、init が推奨ルール一式をまとめて書き足します。
+
+```json title=".oxlintrc.json"
+{
+  "jsPlugins": [
+    { "name": "@plumeria", "specifier": "@plumeria/eslint-plugin/oxlint-plugin" }
+  ],
+  "rules": {
+    "@plumeria/no-inline-object": "error",
+    "@plumeria/validate-values": "warn"
+  }
+}
+```
+
 バンドラープラグインは、標準でビルド時にこれらのルールをチェックします。追加設定なしでも、スタイルに警告やエラーがあればビルドが止まります。プロパティの並び順と書き方だけは、`--fix` と[コミット前のチェック](/ja/docs/editor-integration#コミット前のチェック)に任せます。esbuild と Bun では、ビルドコマンドの前に `plumeria-lint --` を付けてください。prop 名を `classStyle` に変えた場合は `plumeria-lint --style-prop classStyle --` を使います。
 
 </Step>
