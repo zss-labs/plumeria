@@ -58,6 +58,10 @@ ruleTester.run('validate-at-rules', validateAtRules, {
   ],
   invalid: [
     {
+      code: "import * as css from '@plumeria/core'; css.create({ box: { '@': { color: 'red' } } });",
+      errors: [{ messageId: 'unsupportedAtRule' }],
+    },
+    {
       code: `
         import { create } from '@plumeria/core';
         const unknown = '@unknown foo' as const;
