@@ -4,11 +4,11 @@
 
 **Compiler expectations.** The compiler statically extracts `css.create()` calls, which is why they MUST sit at module top level. Prefer direct, clearly defined references — indirect variable references may be unanalyzable.
 
-**ESLint guarantees.** `@plumeria/eslint-plugin` enforces Plumeria's rules. Treat its errors as blocking, and its warnings (such as `no-order-dependent-overlap`) as defects to resolve rather than noise. It checks:
+**ESLint guarantees.** `@plumeria/eslint-plugin` enforces Plumeria's rules. Treat its errors, `no-order-dependent-overlap` included, as blocking, and its warnings as defects to resolve rather than noise. It checks:
 
 - **CSS property value validation** — invalid values are caught at lint time.
 - **Unused style detection** — unused styles are flagged automatically.
-- **Property order and formatting** — `sort-properties` and `format-properties` set one canonical order and one property per line. The build lint skips these two rules and `expand-border-shorthands` only, so property order, line layout and border expansion need no care while writing; `plumeria-lint --fix` settles them before committing. Every other warning, `no-order-dependent-overlap` included, still stops the build.
+- **Property order and formatting** — `sort-properties` and `format-properties` set one canonical order and one property per line. The build lint skips these two rules and `expand-border-shorthands` only, so property order, line layout and border expansion need no care while writing; `plumeria-lint --fix` settles them before committing. Every other rule still stops the build.
 
 Follow the plugin's rules as documented in its `README.md`.
 
