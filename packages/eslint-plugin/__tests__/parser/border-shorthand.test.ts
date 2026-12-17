@@ -61,3 +61,9 @@ describe('splitBorderValue', () => {
     expect(splitBorderValue(value)).toEqual(expected);
   });
 });
+
+test('border shorthands reject non-keyword styles and unknown functions', () => {
+  expect(splitBorderValue('solid2')).toBeNull();
+  expect(splitBorderValue('bogus()')).toBeNull();
+  expect(splitBorderValue('[foo]')).toBeNull();
+});
