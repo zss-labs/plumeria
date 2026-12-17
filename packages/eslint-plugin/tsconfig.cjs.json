@@ -1,7 +1,7 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": {
-    "module": "Node16",
+    "module": "Node20",
     "paths": {},
     "rootDir": "src/",
     "outDir": "./dist",
