@@ -1,0 +1,50 @@
+---
+title: 'Plumeria 22.9'
+description: 'Rsbuild gets its own plugin, and @plumeria/init sets it up.'
+date: '2026-12-18'
+---
+
+import { GitHubUser } from 'component/GitHubUser'
+
+<div style={{ display: 'flex', gap: 16, margin: '24px 0' }}>
+  <GitHubUser username="refirst11" subtext="Plumeria Core" />
+  <GitHubUser username="Anionix" subtext="Plumeria Core" />
+</div>
+
+## Rsbuild
+
+`@plumeria/unplugin` now exports `rsbuild()`:
+
+```ts title="rsbuild.config.ts"
+import { defineConfig } from '@rsbuild/core';
+import plumeria from '@plumeria/unplugin';
+
+export default defineConfig({
+  plugins: [plumeria.rsbuild()],
+});
+```
+
+It registers the Rspack plugin once for each Rsbuild environment, so a project that builds for the browser and the server gets a separate plugin for each.
+
+Plumeria writes its stylesheet as a virtual module under `node_modules/.virtual`. Rsbuild splits `node_modules` into vendor chunks, so the stylesheet could end up in a vendor chunk. `rsbuild()` keeps it out of every vendor group that matches `node_modules`, including Rspack's `defaultVendors`. Cache groups with a function test or a test that does not mention `node_modules` are left as they are.
+
+The setup is in the [installation guide](/docs/installation/rsbuild), and there is an example in `examples/example-rsbuild`.
+
+## @plumeria/init
+
+`@plumeria/init` detects Rsbuild from `@rsbuild/core` or an `rsbuild.config.*` file and writes the config above. Rsbuild is checked before Rspack.
+
+## webpack
+
+The webpack plugin now rebuilds the stylesheet when the make phase finishes. A child compilation, such as the one `html-webpack-plugin` runs, is left to its own compiler.
+
+---
+
+## Release notes
+
+## 22.9.0 (Dec 18, 2026)
+
+- Feat: Add `rsbuild()` to `@plumeria/unplugin`, and keep the stylesheet out of vendor chunks.
+- Feat: Detect Rsbuild and write its config in `@plumeria/init`.
+- Fix: Rebuild the stylesheet on `finishMake` in webpack, and skip child compilations.
+- Update: Require `unplugin` 3.8.
