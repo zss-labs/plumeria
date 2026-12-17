@@ -174,27 +174,30 @@ describe('the declaration', () => {
   });
 });
 
-describe('plan', () => {
-  let dir: string;
+let dir: string;
 
+const useTempProject = () => {
   beforeEach(() => {
     dir = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), 'plumeria-plan-')),
+      fs.mkdtempSync(path.join(os.tmpdir(), 'plumeria-setup-')),
     );
   });
 
   afterEach(() => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
+};
 
-  const project = (
-    fields: Record<string, unknown>,
-    files: Record<string, string>,
-  ) => {
-    add(dir, 'package.json', `${JSON.stringify(fields, null, 2)}\n`);
-    for (const [name, content] of Object.entries(files))
-      add(dir, name, content);
-  };
+const project = (
+  fields: Record<string, unknown>,
+  files: Record<string, string>,
+) => {
+  add(dir, 'package.json', `${JSON.stringify(fields, null, 2)}\n`);
+  for (const [name, content] of Object.entries(files)) add(dir, name, content);
+};
+
+describe('plan', () => {
+  useTempProject();
 
   it('wraps the Next config and carries the policy into it', () => {
     project(
@@ -776,26 +779,7 @@ describe('plan', () => {
 });
 
 describe('what a config already carries', () => {
-  let dir: string;
-
-  beforeEach(() => {
-    dir = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), 'plumeria-carry-')),
-    );
-  });
-
-  afterEach(() => {
-    fs.rmSync(dir, { recursive: true, force: true });
-  });
-
-  const project = (
-    fields: Record<string, unknown>,
-    files: Record<string, string>,
-  ) => {
-    add(dir, 'package.json', `${JSON.stringify(fields, null, 2)}\n`);
-    for (const [name, content] of Object.entries(files))
-      add(dir, name, content);
-  };
+  useTempProject();
 
   const vite = (
     fields: Record<string, unknown>,
@@ -947,17 +931,7 @@ export default [base];
 });
 
 describe('the Next cache', () => {
-  let dir: string;
-
-  beforeEach(() => {
-    dir = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), 'plumeria-next-')),
-    );
-  });
-
-  afterEach(() => {
-    fs.rmSync(dir, { recursive: true, force: true });
-  });
+  useTempProject();
 
   const next = (
     scripts: Record<string, string>,
@@ -1001,17 +975,7 @@ describe('the Next cache', () => {
 });
 
 describe('an import the config only mentions', () => {
-  let dir: string;
-
-  beforeEach(() => {
-    dir = fs.realpathSync(
-      fs.mkdtempSync(path.join(os.tmpdir(), 'plumeria-mention-')),
-    );
-  });
-
-  afterEach(() => {
-    fs.rmSync(dir, { recursive: true, force: true });
-  });
+  useTempProject();
 
   const vite = (config: string) => {
     add(
