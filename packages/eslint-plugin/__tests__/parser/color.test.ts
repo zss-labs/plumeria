@@ -1,0 +1,64 @@
+import { isValidValue, matchesValidator } from '../../src/parser/validate';
+import { isColorFunctionName } from '../../src/parser/color';
+
+test('color function aliases resolve to supported functions', () => {
+  expect(isColorFunctionName('rgba')).toBe(true);
+  expect(isColorFunctionName('hwb')).toBe(true);
+  expect(isColorFunctionName('unknown')).toBe(false);
+});
+
+test.each([
+  ['color', 'hwb(30 10% 20%)'],
+  ['color', 'var( --theme-color , red)'],
+])('accepts %s with %s', (key, value) => {
+  expect(matchesValidator(key, value)).toBe(true);
+});
+
+test.each([['color', '#abz']])('rejects %s with %s', (key, value) => {
+  expect(matchesValidator(key, value)).toBe(false);
+});
+
+test.each([
+  ['color', 'oklch(70% 0.1 120deg)'],
+  ['color', 'oklab(0.5 0.1 0.1)'],
+  ['color', 'rgb(0 0 0/50%)'],
+  ['color', 'rgb(var(--r) 0 0)'],
+  ['color', 'color-mix(in srgb, 20% red, white)'],
+  ['color', 'currentcolor'],
+  ['color', 'oklch(from var(--brand) l c calc(h + 180))'],
+  ['color', 'rgb(from #f00 r g b / 50%)'],
+  ['color', 'color(from red srgb r g b)'],
+  ['color', 'color-mix(in srgb, red 50%, color-mix(in srgb, blue, white))'],
+  [
+    'color',
+    'color-mix(in oklab, white clamp(0%, (var(--l) - 1) * 400%, 60%), red)',
+  ],
+  ['color', 'color(from red --custom r g b)'],
+  ['color', 'oklch(70% .1 200 / .5)'],
+  ['color', '#f00'],
+  ['color', 'inherit'],
+  ['color', 'var(--my-color)'],
+  ['color', 'INHERIT'],
+])('accepts %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+});
+
+test.each([
+  ['color', '#12345'],
+  ['color', 'hsl(10% 50% 50%)'],
+  ['color', 'color-mix(in srgb, red blue, white)'],
+  ['color', 'rgb(from)'],
+  ['color', 'rgb(from red)'],
+  ['color', 'color-mix(in srgb, "red)", blue)'],
+  ['color', 'rgb(red)'],
+  ['color', 'color-mix(in srgb, var("x)"), red)'],
+  ['color', 'color-mix(in srgb, red, blue'],
+  ['color', 'color(from red bogus r g b)'],
+  ['color', 'rgb(from red r g)'],
+  ['color', 'color-mix(in srgb, redd, blue)'],
+  ['color', 'color-mix(srgb, red, blue)'],
+  ['color', 'light-dark(red)'],
+  ['color', 'var(--color, var(progress))'],
+])('rejects %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(false);
+});
