@@ -1,0 +1,18 @@
+---
+title: 'Rsbuild'
+---
+
+```sh title="Terminal"
+pnpm add -D @plumeria/unplugin
+```
+
+Add `plumeria.rsbuild()` to the existing `plugins` array.
+
+```ts title="rsbuild.config.ts"
+import { defineConfig } from '@rsbuild/core';
+import plumeria from '@plumeria/unplugin';
+
+export default defineConfig({
+  plugins: [plumeria.rsbuild()],
+});
+```
