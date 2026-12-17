@@ -1,0 +1,171 @@
+import {
+  identValue,
+  isDelim,
+  isFunction,
+  TokenType,
+  type BlockNode,
+  type FunctionNode,
+  type ValueNode,
+} from '.';
+import { unitData } from './data/units';
+import { alt, matchesNodes, rep, term, ws, type Matcher } from './grammar';
+
+const LENGTH_UNITS = new Set(unitData.map((unit) => unit.toLowerCase()));
+const ANGLE_UNITS = new Set(['deg', 'rad', 'grad', 'turn']);
+const TIME_UNITS = new Set(['s', 'ms']);
+const RESOLUTION_UNITS = new Set(['dpi', 'dpcm', 'dppx', 'x']);
+export const MATH_FUNCTIONS = [
+  'calc',
+  'clamp',
+  'min',
+  'max',
+  'round',
+  'mod',
+  'rem',
+  'abs',
+];
+
+const tokenType = (node: ValueNode): TokenType | null =>
+  node.kind === 'token' ? node.token[0] : null;
+
+export const numericValue = (node: ValueNode): number | null =>
+  node.kind === 'token' &&
+  (node.token[0] === TokenType.Number ||
+    node.token[0] === TokenType.Percentage ||
+    node.token[0] === TokenType.Dimension)
+    ? node.token[4].value
+    : null;
+
+const unitOf = (node: ValueNode): string | null =>
+  node.kind === 'token' && node.token[0] === TokenType.Dimension
+    ? node.token[4].unit.toLowerCase()
+    : null;
+
+export const isVar = (node: ValueNode): boolean => isFunction(node, 'var');
+
+export const isNumberNode = (node: ValueNode): boolean =>
+  tokenType(node) === TokenType.Number;
+
+export const isIntegerNode = (node: ValueNode): boolean =>
+  node.kind === 'token' &&
+  node.token[0] === TokenType.Number &&
+  node.token[4].type === 'integer';
+
+export const isPercentageNode = (node: ValueNode): boolean =>
+  tokenType(node) === TokenType.Percentage;
+
+export const isDimension = (node: ValueNode, units: ReadonlySet<string>) => {
+  const unit = unitOf(node);
+  return unit !== null && units.has(unit);
+};
+
+export const isLengthNode = (node: ValueNode): boolean =>
+  isDimension(node, LENGTH_UNITS) ||
+  (isNumberNode(node) && numericValue(node) === 0);
+
+export const isAngleNode = (node: ValueNode): boolean =>
+  isDimension(node, ANGLE_UNITS);
+
+export const isTimeNode = (node: ValueNode): boolean =>
+  isDimension(node, TIME_UNITS);
+
+export const isResolutionNode = (node: ValueNode): boolean =>
+  isDimension(node, RESOLUTION_UNITS);
+
+export const isFlexNode = (node: ValueNode): boolean =>
+  isDimension(node, new Set(['fr']));
+
+export const isStringNode = (node: ValueNode): boolean =>
+  tokenType(node) === TokenType.String;
+
+export const isHashNode = (node: ValueNode): boolean =>
+  tokenType(node) === TokenType.Hash;
+
+export const isMathNode = (node: ValueNode): boolean =>
+  isFunction(node, ...MATH_FUNCTIONS);
+
+export const isIdent = (node: ValueNode, ...words: string[]): boolean => {
+  const value = identValue(node)?.toLowerCase();
+  return value !== undefined && (words.length === 0 || words.includes(value));
+};
+
+export const keyword = (...words: string[]): Matcher => {
+  const set = new Set(words.map((word) => word.toLowerCase()));
+  return term((node) => {
+    const value = identValue(node)?.toLowerCase();
+    return value !== undefined && set.has(value);
+  });
+};
+
+export const keywordOrVar = (...words: string[]): Matcher =>
+  alt(keyword(...words), varRef);
+
+export const varRef: Matcher = term(isVar);
+export const number: Matcher = term(isNumberNode);
+export const integer: Matcher = term(isIntegerNode);
+export const percentage: Matcher = term(isPercentageNode);
+export const length: Matcher = term(isLengthNode);
+export const angle: Matcher = term(isAngleNode);
+export const time: Matcher = term(isTimeNode);
+export const resolution: Matcher = term(isResolutionNode);
+export const flex: Matcher = term(isFlexNode);
+export const string: Matcher = term(isStringNode);
+export const math: Matcher = term(isMathNode);
+export const calc: Matcher = term((node) => isFunction(node, 'calc'));
+
+export const numberOrVar = alt(number, varRef);
+export const integerOrVar = alt(integer, varRef);
+export const angleOrVar = alt(angle, varRef);
+
+export const fn = (names: string[], inner?: Matcher): Matcher =>
+  term((node, input) => {
+    if (!isFunction(node, ...names)) return false;
+    return inner
+      ? matchesNodes(inner, input.source, node.children, { edges: true })
+      : true;
+  });
+
+export const hasContent = (node: FunctionNode | BlockNode): boolean =>
+  node.children.some((child) => {
+    if (child.kind === 'block') return hasContent(child);
+    return child.kind === 'function' || child.token[0] !== TokenType.Whitespace;
+  });
+
+export const fnWithContent = (...names: string[]): Matcher =>
+  term((node) => isFunction(node, ...names) && hasContent(node));
+
+const containsVar = (nodes: ValueNode[]): boolean =>
+  nodes.some(
+    (node) =>
+      isVar(node) || (node.kind !== 'token' && containsVar(node.children)),
+  );
+
+export const url: Matcher = term((node) => {
+  if (node.kind === 'token') {
+    return node.token[0] === TokenType.URL && node.token[4].value.length > 0;
+  }
+  return (
+    isFunction(node, 'url') && hasContent(node) && !containsVar(node.children)
+  );
+});
+
+export const gradient: Matcher = fn([
+  'linear-gradient',
+  'radial-gradient',
+  'conic-gradient',
+  'repeating-linear-gradient',
+  'repeating-radial-gradient',
+  'repeating-conic-gradient',
+]);
+
+export const imageSet: Matcher = fnWithContent('image-set');
+
+export const image: Matcher = alt(gradient, url, imageSet);
+
+export const isSlash = (node: ValueNode): boolean => isDelim(node, '/');
+
+export const separatedBy = (
+  matcher: Matcher,
+  min: number,
+  max: number,
+): Matcher => rep(matcher, min, max, ws('space'));
