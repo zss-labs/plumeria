@@ -120,3 +120,22 @@ describe('mutually exclusive states', () => {
     expect(areExclusive(first as string, second as string)).toBe(false);
   });
 });
+
+test('selector tokenizer ignores bare functions and preserves a lone dot', () => {
+  expect(tokenize('foo().')).toEqual([{ text: '.', isPseudoElement: false }]);
+});
+
+test.each(['[role~=button]', '[role=2]', '[role=button z]', ':hover'])(
+  '%s does not impose an exact attribute value',
+  (selector) => {
+    expect(areExclusive(selector, '[role=link]')).toBe(false);
+  },
+);
+
+test('a negated attribute does not exclude pseudo-classes', () => {
+  expect(areExclusive(':not([role])', ':hover')).toBe(false);
+});
+
+test('a colon without a pseudo name remains a token', () => {
+  expect(tokenize(':')).toEqual([{ text: ':', isPseudoElement: false }]);
+});
