@@ -7,6 +7,8 @@ import {
   seq,
   slash,
   then,
+  unordered,
+  ws,
   type Matcher,
 } from '../grammar';
 import {
@@ -15,6 +17,8 @@ import {
   keyword,
   keywordOrVar,
   length,
+  math,
+  nonNegative,
   number,
   numberOrVar,
   percentage,
@@ -24,10 +28,14 @@ import { borderProperties, borderColorProperties } from './groups';
 import { lengthValue } from './length';
 import { grammar, wordsOf, type Validator } from './shared';
 
-export const borderImageSliceValue: Matcher = rep(
-  alt(number, percentage, keyword('fill')),
+export const borderImageSliceValue: Matcher = unordered(
+  [
+    rep(alt(nonNegative(alt(number, percentage)), math, varRef), 1, 4),
+    keyword('fill'),
+  ],
   1,
-  4,
+  ws('any'),
+  [0],
 );
 
 export const LINE_STYLES = [
