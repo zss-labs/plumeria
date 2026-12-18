@@ -13,6 +13,18 @@ ruleTester.run('validate-values', validateValues, {
       code: `import * as css from '@plumeria/core'; css.create({ s: { textDecorationLine: ' underline', contain: 'strict ', borderColor: ' red ' } });`,
     },
     {
+      code: `import * as css from '@plumeria/core'; css.create({ s: { animationIterationCount: 2.5, columns: 3, borderImageSlice: 1.5, width: 100, zIndex: -1, opacity: 0.5, lineHeight: 1.5, flex: 1 } });`,
+    },
+    {
+      code: `import * as css from '@plumeria/core'; css.create({ s: { columns: 0, animationIterationCount: 0, borderImageSlice: 0 } });`,
+    },
+    {
+      code: `import * as css from '@plumeria/core'; css.create({ s: { constructor: 'red', toString: 'blue', r: 10, fill: \`url(#a) red\` } });`,
+    },
+    {
+      code: `import * as css from '@plumeria/core'; function example(css) { css.create({ s: { color: 'bogus' } }); }`,
+    },
+    {
       code: `import * as css from '@plumeria/core'; css.create({ s: { gap: 'normal 1rem', gridGap: '8px normal', textEmphasis: 'filled dot red', outline: 'auto', scrollPaddingTop: 'auto', flexWrap: 'balance' } });`,
     },
     {
@@ -65,9 +77,6 @@ ruleTester.run('validate-values', validateValues, {
     },
     {
       code: `import * as css from '@plumeria/core'; css.varType({ syntax: '<length>+', initialValue: ' 1px  2px ' });`,
-    },
-    {
-      code: `import * as css from '@plumeria/core'; css.varType({ syntax: '<length>+', initialValue: '' });`,
     },
     {
       code: `import * as css from '@plumeria/core'; css.varType({ syntax: '*', other: true, initialValue: 'x' });`,
@@ -383,6 +392,30 @@ ruleTester.run('validate-values', validateValues, {
     },
     {
       code: `import * as css from '@plumeria/core'; css.varType({ syntax: '<color>', initialValue: 'rgb(from)' });`,
+      errors: 1,
+    },
+    {
+      code: `import * as css from '@plumeria/core'; css.varType({ syntax: '<length>+', initialValue: '' });`,
+      errors: 1,
+    },
+    ...[
+      ['animationIterationCount', -1],
+      ['columns', -1],
+      ['columns', 1.5],
+      ['borderImageSlice', -1],
+      ['maskBorderSlice', -1],
+      ['lineHeight', -1],
+      ['fontWeight', 1001],
+      ['strokeDasharray', -1],
+      ['r', -1],
+      ["'color'", "'bogus'"],
+      ['color', '`bogus`'],
+    ].map(([key, value]) => ({
+      code: `import * as css from '@plumeria/core'; css.create({ s: { ${key}: ${value} } });`,
+      errors: 1,
+    })),
+    {
+      code: `import * as css from '@plumeria/core'; css.varType({ syntax: '<length>', initialValue: -1 });`,
       errors: 1,
     },
     {
@@ -845,8 +878,7 @@ ruleTester.run('validate-values', validateValues, {
       code: `import * as css from '@plumeria/core'; const styles = css.create({ s: { borderImageSlice: 'inherits' } });`,
       errors: [
         {
-          message:
-            "'borderImageSlice' has an invalid value 'inherits'. Keyword examples include 'fill'.",
+          message: "'borderImageSlice' has an invalid value 'inherits'.",
         },
       ],
     },
@@ -1689,8 +1721,7 @@ ruleTester.run('validate-values', validateValues, {
       code: `import * as css from '@plumeria/core'; const styles = css.create({ s: { maskBorderSlice: 'invalid' } });`,
       errors: [
         {
-          message:
-            "'maskBorderSlice' has an invalid value 'invalid'. Keyword examples include 'fill'.",
+          message: "'maskBorderSlice' has an invalid value 'invalid'.",
         },
       ],
     },
