@@ -280,6 +280,37 @@ ruleTester.run('validate-values', validateValues, {
     });
   `,
     },
+    ...[
+      ['transition', '`opacity 1s,\n  color 2s`'],
+      ['animation', '`fade 1s,\n  slide 2s`'],
+      ['fontFamily', '`Arial,\n  sans-serif`'],
+      ['padding', "'1px  2px'"],
+      ['margin', "'1px\\t2px'"],
+      ['borderRadius', "'10px  20px'"],
+      ['gap', "'1rem  2rem'"],
+      ['color', "'red/**/'"],
+      ['width', "'10px/**/'"],
+      ['color', "'rgb(0 /*x*/ 0 0)'"],
+      ['display', "'inline /*a*/ flex'"],
+      ['flexFlow', "'wrap row'"],
+      ['flexFlow', "'wrap-reverse column'"],
+      ['flex', "'10px 2 1'"],
+      ['flex', "'auto 2'"],
+      ['flex', "'50%'"],
+      ['flex', "'1 1 0%'"],
+      ['flex', "'1 1 50%'"],
+      ['flex', "'1 0 0%'"],
+      ['flex', "'1 1 min-content'"],
+      ['flex', "'1 1 fit-content(30px)'"],
+      ['textShadow', "'1px 1px 2px red'"],
+      ['textShadow', "'red 1px 1px'"],
+      ['aspectRatio', "'auto 16 / 9'"],
+    ].map(([key, value]) => ({
+      code: `import * as css from '@plumeria/core'; css.create({ s: { ${key}: ${value} } });`,
+    })),
+    {
+      code: `import * as css from '@plumeria/core'; const create = 'unrelated'; css[create]({ s: { color: 'bogus' } });`,
+    },
   ],
 
   invalid: [
@@ -410,12 +441,44 @@ ruleTester.run('validate-values', validateValues, {
       ['r', -1],
       ["'color'", "'bogus'"],
       ['color', '`bogus`'],
+      ['flex', "'-1'"],
+      ['flex', "'1 -2 10px'"],
+      ['flex', "'1 1 -10px'"],
+      ['aspectRatio', "'auto auto'"],
+      ['aspectRatio', "'auto 1 / 1 auto'"],
+      ['aspectRatio', "'-1 / 2'"],
+      ['aspectRatio', "'1 / -1'"],
+      ['textShadow', "'red 1px 1px blue'"],
+      ['textShadow', "'0 0 -2px red'"],
+      ['backgroundImage', "'linear-gradient()'"],
+      ['backgroundImage', "'radial-gradient()'"],
+      ['flex', '-1'],
+      ['flexGrow', '-1'],
+      ['flexShrink', '-1'],
+      ['aspectRatio', '-1'],
+      ['flexGrow', "'-1'"],
+      ['flexShrink', "'-1'"],
+      ['flexBasis', '-1'],
+      ['flexBasis', "'-1px'"],
+      ['flexBasis', "'-10%'"],
     ].map(([key, value]) => ({
       code: `import * as css from '@plumeria/core'; css.create({ s: { ${key}: ${value} } });`,
       errors: 1,
     })),
     {
       code: `import * as css from '@plumeria/core'; css.varType({ syntax: '<length>', initialValue: -1 });`,
+      errors: 1,
+    },
+    {
+      code: `import * as css from '@plumeria/core'; css.varType({ syntax: \`<length>\`, initialValue: 'red' });`,
+      errors: 1,
+    },
+    {
+      code: `import * as css from '@plumeria/core'; css.varType({ 'syntax': '<length>', initialValue: 'red' });`,
+      errors: 1,
+    },
+    {
+      code: `import * as css from '@plumeria/core'; css['create']({ s: { color: 'bogus' } });`,
       errors: 1,
     },
     {
@@ -578,24 +641,6 @@ ruleTester.run('validate-values', validateValues, {
         {
           message:
             "'flex' has an invalid value ''. Keyword examples include 'none', 'auto', 'content'.",
-        },
-      ],
-    },
-    {
-      code: `import * as css from '@plumeria/core'; const styles = css.create({ s: { flex: 'auto 2' } });`,
-      errors: [
-        {
-          message:
-            "'flex' has an invalid value 'auto 2'. Keyword examples include 'none', 'auto', 'content'.",
-        },
-      ],
-    },
-    {
-      code: `import * as css from '@plumeria/core'; const styles = css.create({ s: { flex: '10px 1' } });`,
-      errors: [
-        {
-          message:
-            "'flex' has an invalid value '10px 1'. Keyword examples include 'none', 'auto', 'content'.",
         },
       ],
     },
