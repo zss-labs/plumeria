@@ -77,6 +77,12 @@ const offset = (): Validator => {
 
 const clipEdge = alt(keyword('auto'), length, calc, varRef);
 
+const paint = alt(
+  gradient,
+  seq(url, opt(then('any', alt(color, keyword('none'))))),
+  color,
+);
+
 export const shapeValidators: Record<string, () => Validator> = {
   shapeOutside: () => {
     const box = keywordOrVar(
@@ -149,7 +155,8 @@ export const shapeValidators: Record<string, () => Validator> = {
   objectViewBox: () => grammar(alt(fn(['inset', 'xywh', 'rect']), varRef)),
   dynamicRangeLimit: () =>
     grammar(alt(fn(['dynamic-range-limit-mix']), varRef)),
-  stroke: () => grammar(alt(gradient, url, color)),
+  fill: () => grammar(paint),
+  stroke: () => grammar(paint),
   scrollSnapCoordinate: () => {
     const item = alt(length, percentage, calc, keyword(...POSITION), varRef);
     return grammar(rep(rep(item, 1, 4), 1, Infinity, comma()));
