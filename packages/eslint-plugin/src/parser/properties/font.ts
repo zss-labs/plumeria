@@ -3,25 +3,22 @@ import {
   comma,
   list,
   opt,
-  rep,
   seq,
   spaced,
   term,
   then,
-  unordered,
-  ws,
   type Matcher,
 } from '../grammar';
-import { identValue, TokenType, type ValueNode } from '..';
+import { identValue, isFunction, TokenType, type ValueNode } from '..';
 import { interpolation } from '../color';
 import {
-  angleOrVar,
   fn,
-  fnWithContent,
+  hasContent,
   integer,
   isVar,
   keyword,
   keywordOrVar,
+  nonNegative,
   numberOrVar,
   percentage,
   string,
@@ -193,34 +190,18 @@ const axisTag = alt(
   varRef,
 );
 
-const notation = alt(
-  fnWithContent(
-    'stylistic',
-    'styleset',
-    'character-variant',
-    'swash',
-    'ornaments',
-    'annotation',
-  ),
-  varRef,
-);
-
 const LIGATURE_GROUPS = [
   ['common-ligatures', 'no-common-ligatures'],
   ['discretionary-ligatures', 'no-discretionary-ligatures'],
   ['historical-ligatures', 'no-historical-ligatures'],
   ['contextual', 'no-contextual'],
 ];
-const NUMERIC_VALUES = [
-  'lining-nums',
-  'oldstyle-nums',
-  'proportional-nums',
-  'tabular-nums',
-  'diagonal-fractions',
-  'stacked-fractions',
-  'normal',
-  'ordinal',
-  'slashed-zero',
+const NUMERIC_GROUPS = [
+  ['lining-nums', 'oldstyle-nums'],
+  ['proportional-nums', 'tabular-nums'],
+  ['diagonal-fractions', 'stacked-fractions'],
+  ['ordinal'],
+  ['slashed-zero'],
 ];
 const EAST_ASIAN_VARIANTS = [
   'jis78',
@@ -231,33 +212,81 @@ const EAST_ASIAN_VARIANTS = [
   'traditional',
 ];
 const EAST_ASIAN_WIDTHS = ['full-width', 'proportional-width'];
-const VARIANT_KEYWORDS = [
-  ...LIGATURE_GROUPS.flat(),
-  'small-caps',
-  'all-small-caps',
-  'petite-caps',
-  'all-petite-caps',
-  'unicase',
-  'titling-caps',
-  'historical-forms',
-  'lining-nums',
-  'oldstyle-nums',
-  'proportional-nums',
-  'tabular-nums',
-  'diagonal-fractions',
-  'stacked-fractions',
-  'normal',
-  'ordinal',
-  'slashed-zero',
-  ...EAST_ASIAN_VARIANTS,
-  ...EAST_ASIAN_WIDTHS,
-  'ruby',
-  'sub',
-  'super',
-  'text',
-  'emoji',
-  'unicode',
+const ALTERNATE_FUNCTIONS = [
+  'stylistic',
+  'styleset',
+  'character-variant',
+  'swash',
+  'ornaments',
+  'annotation',
 ];
+
+const ALTERNATE_GROUPS = [
+  ['historical-forms'],
+  ...ALTERNATE_FUNCTIONS.map((name) => [`${name}()`]),
+];
+
+const VARIANT_GROUPS = [
+  ...LIGATURE_GROUPS,
+  [
+    'small-caps',
+    'all-small-caps',
+    'petite-caps',
+    'all-petite-caps',
+    'unicase',
+    'titling-caps',
+  ],
+  ...NUMERIC_GROUPS,
+  EAST_ASIAN_VARIANTS,
+  EAST_ASIAN_WIDTHS,
+  ['ruby'],
+  ['sub', 'super'],
+  ['text', 'emoji', 'unicode'],
+  ...ALTERNATE_GROUPS,
+];
+
+const exclusiveGroups = (groups: string[][]): Validator => {
+  const groupOf = new Map(
+    groups.flatMap((group, index) => group.map((key) => [key, index])),
+  );
+  return (value) => {
+    const words = wordsOf(value);
+    if (!words || !words.nodes.length) return false;
+    const used = new Set<number>();
+    return words.nodes.every((node, index) => {
+      if (index > 0 && !words.input.items[index].gap) return false;
+      if (isVar(node)) return true;
+      const key =
+        isFunction(node, ...ALTERNATE_FUNCTIONS) && hasContent(node)
+          ? `${node.name}()`
+          : words.keys[index];
+      const group = key === null ? undefined : groupOf.get(key);
+      if (group === undefined || used.has(group)) return false;
+      used.add(group);
+      return true;
+    });
+  };
+};
+
+const ANGLE_DEGREES: Record<string, number> = {
+  deg: 1,
+  grad: 0.9,
+  rad: 180 / Math.PI,
+  turn: 360,
+};
+
+const obliqueAngle = alt(
+  term(
+    (node) =>
+      node.kind === 'token' &&
+      node.token[0] === TokenType.Dimension &&
+      Math.abs(
+        node.token[4].value *
+          (ANGLE_DEGREES[node.token[4].unit.toLowerCase()] ?? NaN),
+      ) <= 90,
+  ),
+  varRef,
+);
 
 const uniqueKeywords =
   (allowed: string[]): Validator =>
@@ -330,44 +359,24 @@ export const fontValidators: Record<string, () => Validator> = {
       list(
         seq(
           featureTag,
-          opt(then('any', alt(integer, keywordOrVar('on', 'off')))),
+          opt(
+            then('any', alt(nonNegative(integer), keywordOrVar('on', 'off'))),
+          ),
         ),
         comma(),
       ),
     ),
-  fontVariant: () => {
-    const atom = alt(keywordOrVar(...VARIANT_KEYWORDS), notation);
-    return grammar(alt(keyword('normal', 'none'), rep(atom, 1, Infinity)));
-  },
+  fontVariant: () => exclusiveGroups(VARIANT_GROUPS),
   fontVariationSettings: () =>
     grammar(list(spaced('any', axisTag, numberOrVar), comma())),
-  fontVariantNumeric: () => uniqueKeywords(NUMERIC_VALUES),
-  fontVariantLigatures: () =>
-    grammar(
-      unordered(
-        LIGATURE_GROUPS.map((group) => keywordOrVar(...group)),
-        1,
-        ws(),
-      ),
-    ),
+  fontVariantNumeric: () => exclusiveGroups(NUMERIC_GROUPS),
+  fontVariantLigatures: () => exclusiveGroups(LIGATURE_GROUPS),
   fontVariantEastAsian: () => eastAsian,
-  fontVariantAlternates: () =>
-    grammar(
-      alt(
-        rep(notation, 1, 6),
-        seq(
-          rep(seq(notation, ws('any')), 0, 6, (_, pos) => [pos]),
-          keywordOrVar('historical-forms'),
-          rep(then('any', notation), 0, 6, (_, pos) => [pos]),
-        ),
-      ),
-    ),
+  fontVariantAlternates: () => exclusiveGroups(ALTERNATE_GROUPS),
   fontSynthesis: () =>
     uniqueKeywords(['weight', 'style', 'small-caps', 'position']),
-  fontStyle: () => {
-    const item = alt(keyword('oblique'), angleOrVar);
-    return grammar(seq(item, opt(then('any', item))));
-  },
+  fontStyle: () =>
+    grammar(seq(keywordOrVar('oblique'), opt(then('any', obliqueAngle)))),
   fontPalette: () => grammar(alt(paletteColor, paletteMix)),
   fontSizeAdjust,
   fontLanguageOverride: () => grammar(string),
