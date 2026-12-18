@@ -16,9 +16,13 @@ import {
   fn,
   integerOrVar,
   isIntegerNode,
+  isNumberNode,
   keyword,
   length,
+  math,
+  nonNegative,
   numberOrVar,
+  numericValue,
   percentage,
   varRef,
 } from '../primitives';
@@ -90,7 +94,20 @@ export const numericGroupValidators: Record<string, () => Validator> = {
   ...groupValidators(lengthValueProperties, (key) => grammar(lengthValue(key))),
   ...groupValidators(otherGroupProperties, (key) =>
     grammar(
-      OPACITY_PROPERTIES.has(key) ? alt(numberOrVar, percentage) : numberOrVar,
+      key === 'fontWeight'
+        ? alt(
+            term(
+              (node) =>
+                isNumberNode(node) &&
+                (numericValue(node) ?? 0) >= 1 &&
+                (numericValue(node) ?? 0) <= 1000,
+            ),
+            math,
+            varRef,
+          )
+        : OPACITY_PROPERTIES.has(key)
+          ? alt(numberOrVar, percentage)
+          : numberOrVar,
     ),
   ),
   ...groupValidators(integerGroupProperties, (key) =>
@@ -122,8 +139,8 @@ export const numericValidators: Record<string, () => Validator> = {
   ),
   strokeMiterlimit: () => grammar(numberOrVar),
   strokeDasharray: () => {
-    const item = alt(numberOrVar, lengthValue('strokeDasharray'));
-    return grammar(list(item, comma('none', 'one')));
+    const item = nonNegative(alt(numberOrVar, lengthValue('strokeDasharray')));
+    return grammar(list(item, alt(comma(), ws('any'))));
   },
   shapeImageThreshold: () => grammar(alt(numberOrVar, percentage)),
   mathDepth: () => grammar(alt(fn(['add'], integerOrVar), integerOrVar)),
@@ -147,8 +164,7 @@ export const numericValidators: Record<string, () => Validator> = {
         4,
       ),
     ),
-  maskBorderSlice: () =>
-    grammar(upTo(alt(percentage, numberOrVar, keyword('fill')), 4)),
+  maskBorderSlice: () => grammar(borderImageSliceValue),
   maskBorderOutset: () =>
     grammar(upTo(alt(lengthValue('maskBorderOutset'), numberOrVar), 4)),
   borderImageSlice: () => grammar(borderImageSliceValue),
