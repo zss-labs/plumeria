@@ -1,6 +1,37 @@
 import { isValidValue, matchesValidator } from '../../src/parser/validate';
 import { isColorFunctionName } from '../../src/parser/color';
 
+test.each([
+  ['color', 'rgb(from red r g b / alpha)'],
+  ['color', 'hsl(from red h s l / alpha)'],
+  ['color', 'oklch(from red l c h / alpha)'],
+  ['color', 'lab(from red l a b / alpha)'],
+  ['color', 'hwb(from red h w b / alpha)'],
+  ['color', 'color(from red srgb r g b / alpha)'],
+  ['color', 'rgb(from red alpha 153 153 / 0.9)'],
+  ['backgroundColor', 'oklch(from red l c h / alpha)'],
+  ['boxShadow', '0 0 4px rgb(from red r g b / alpha)'],
+  ['color', 'rgb(10%, 20%, 30%, 50%)'],
+  ['color', 'hsla(120, 50%, 50%, 0.5)'],
+])('accepts %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+});
+
+test.each([
+  ['color', 'rgb(none,0,0)'],
+  ['color', 'rgb(0,0,0,none)'],
+  ['color', 'rgb(255, 50%, 0)'],
+  ['color', 'hsl(0,0,0)'],
+  ['color', 'hwb(0,0,0)'],
+  ['color', 'color(srgb 1, 0, 0)'],
+  ['color', 'rgb(from red foo bar baz)'],
+  ['color', 'rgb(from red 20deg 0 0)'],
+  ['color', 'rgb(from red r g b / 10deg)'],
+  ['color', 'color(from red srgb x y z)'],
+])('rejects %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(false);
+});
+
 test('color function aliases resolve to supported functions', () => {
   expect(isColorFunctionName('rgba')).toBe(true);
   expect(isColorFunctionName('hwb')).toBe(true);
