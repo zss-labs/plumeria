@@ -25,6 +25,19 @@ export const MATH_FUNCTIONS = [
   'mod',
   'rem',
   'abs',
+  'sign',
+  'sin',
+  'cos',
+  'tan',
+  'asin',
+  'acos',
+  'atan',
+  'atan2',
+  'pow',
+  'sqrt',
+  'hypot',
+  'log',
+  'exp',
 ];
 
 const tokenType = (node: ValueNode): TokenType | null =>
@@ -116,8 +129,36 @@ export const time: Matcher = term(isTimeNode);
 export const resolution: Matcher = term(isResolutionNode);
 export const flex: Matcher = term(isFlexNode);
 export const string: Matcher = term(isStringNode);
-export const math: Matcher = term(isMathNode);
-export const calc: Matcher = term((node) => isFunction(node, 'calc'));
+const isFilledMath = (node: ValueNode): boolean =>
+  node.kind !== 'token' &&
+  hasContent(node) &&
+  node.children.every(
+    (child) =>
+      child.kind === 'token' ||
+      isVar(child) ||
+      ((!isMathNode(child) || hasContent(child)) && isFilledMath(child)),
+  );
+
+export const math: Matcher = term(
+  (node) => isMathNode(node) && isFilledMath(node),
+);
+export const calc: Matcher = term(
+  (node) => isFunction(node, 'calc') && isFilledMath(node),
+);
+
+export const nonNegative =
+  (matcher: Matcher): Matcher =>
+  (input, pos) =>
+    matcher(input, pos).filter(
+      (end) =>
+        end !== pos + 1 || (numericValue(input.items[pos].node) ?? 0) >= 0,
+    );
+
+export const positiveInteger: Matcher = alt(
+  term((node) => isIntegerNode(node) && node.token[4].value >= 1),
+  math,
+  varRef,
+);
 
 export const numberOrVar = alt(number, varRef);
 export const integerOrVar = alt(integer, varRef);
@@ -140,7 +181,7 @@ export const hasContent = (node: FunctionNode | BlockNode): boolean =>
 export const fnWithContent = (...names: string[]): Matcher =>
   term((node) => isFunction(node, ...names) && hasContent(node));
 
-const containsVar = (nodes: ValueNode[]): boolean =>
+export const containsVar = (nodes: ValueNode[]): boolean =>
   nodes.some(
     (node) =>
       isVar(node) || (node.kind !== 'token' && containsVar(node.children)),
