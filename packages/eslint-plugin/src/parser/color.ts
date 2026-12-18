@@ -127,21 +127,33 @@ const predefinedSpace = term(
       node.token[4].value.startsWith('--')),
 );
 
+const POLAR_COLOR_SPACES = new Set(['hsl', 'hwb', 'lch', 'oklch']);
+
+const colorSpace = term(
+  (node) =>
+    node.kind === 'token' &&
+    node.token[0] === TokenType.Ident &&
+    INTERPOLATION_COLOR_SPACES.has(node.token[4].value.toLowerCase()),
+);
+
+const polarColorSpace = term(
+  (node) =>
+    node.kind === 'token' &&
+    node.token[0] === TokenType.Ident &&
+    POLAR_COLOR_SPACES.has(node.token[4].value.toLowerCase()),
+);
+
 export const interpolation = seq(
   keyword('in'),
   then(
     'any',
-    term(
-      (node) =>
-        node.kind === 'token' &&
-        node.token[0] === TokenType.Ident &&
-        INTERPOLATION_COLOR_SPACES.has(node.token[4].value.toLowerCase()),
-    ),
-  ),
-  opt(
-    seq(
-      then('any', keyword(...HUE_INTERPOLATION)),
-      then('any', keyword('hue')),
+    alt(
+      colorSpace,
+      seq(
+        polarColorSpace,
+        then('any', keyword(...HUE_INTERPOLATION)),
+        then('any', keyword('hue')),
+      ),
     ),
   ),
 );
