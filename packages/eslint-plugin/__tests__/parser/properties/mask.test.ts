@@ -1,5 +1,12 @@
 import { isValidValue } from '../../../src/parser/validate';
 
+test.each([['maskRepeat', 'repeat-x, repeat-y']])(
+  'accepts %s with %s',
+  (key, value) => {
+    expect(isValidValue(key, value)).toBe(true);
+  },
+);
+
 test.each([
   ['mask', 'url(mask.png)'],
   ['maskBorder', 'url(border.png)'],
