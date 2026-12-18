@@ -1,5 +1,5 @@
 import { validData } from '../../util/validData';
-import { alt, list, spaced, type Matcher } from '../grammar';
+import { alt, list, spaced, unordered, ws, type Matcher } from '../grammar';
 import {
   isValidPlaceContent,
   isValidPlaceItems,
@@ -16,14 +16,19 @@ const baseline = spaced(
   keywordOrVar('baseline'),
 );
 
-const twoWord = (positions: string[], extra: Matcher[] = []): Validator =>
+const twoWord = (
+  positions: string[],
+  { baseline: withBaseline = true, extra = [] as Matcher[] } = {},
+): Validator =>
   grammar(
     alt(
       spaced('any', overflow, keywordOrVar(...positions)),
-      baseline,
+      ...(withBaseline ? [baseline] : []),
       ...extra,
     ),
   );
+
+const stretch = keywordOrVar('stretch');
 
 const SELF = [
   'self-start',
@@ -67,28 +72,23 @@ const tracks = (key: string): Validator => {
 
 export const alignmentValidators: Record<string, () => Validator> = {
   justifyItems: () =>
-    twoWord(
-      ['left', 'right', 'stretch', ...SELF],
-      [
-        spaced(
-          'any',
-          keywordOrVar('legacy'),
-          keywordOrVar('left', 'right', 'center'),
+    twoWord(['left', 'right', ...SELF], {
+      extra: [
+        stretch,
+        unordered(
+          [keywordOrVar('legacy'), keywordOrVar('left', 'right', 'center')],
+          1,
+          ws(),
+          [0],
         ),
       ],
-    ),
-  justifySelf: () => twoWord(['left', 'right', 'stretch', ...SELF]),
+    }),
+  justifySelf: () => twoWord(['left', 'right', ...SELF], { extra: [stretch] }),
   justifyContent: () =>
-    twoWord([
-      'left',
-      'right',
-      'stretch',
-      'start',
-      'end',
-      'center',
-      'flex-start',
-      'flex-end',
-    ]),
+    twoWord(
+      ['left', 'right', 'start', 'end', 'center', 'flex-start', 'flex-end'],
+      { baseline: false, extra: [stretch] },
+    ),
   alignItems: () => twoWord(SELF),
   alignSelf: () => twoWord(SELF),
   alignContent: () =>
