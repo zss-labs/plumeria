@@ -114,7 +114,7 @@ function isValidPair(
   first: Sequence[],
   second: Sequence[],
 ): boolean {
-  const words = toWords(value, true);
+  const words = toWords(value);
   if (!words) return false;
   const keys = words.map(wordKey);
   for (const end of matchEnds(keys, 0, first)) {
@@ -141,7 +141,7 @@ const TOUCH_GROUPS: ReadonlySet<string>[] = [
 ];
 
 function isValidTouchAction(value: string) {
-  const words = toWords(value, false);
+  const words = toWords(value);
   if (!words) return false;
   const used = new Set<ReadonlySet<string>>();
   return words.every((word) => {
