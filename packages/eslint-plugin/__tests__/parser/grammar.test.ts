@@ -10,7 +10,7 @@ import {
   ws,
 } from '../../src/parser/grammar';
 test('grammar checks balance, punctuation gaps and progress', () => {
-  const list = seq(keyword('a'), comma('none', 'one'), keyword('b'));
+  const list = seq(keyword('a'), comma('none', 'any'), keyword('b'));
   expect(matchesValue(list, 'a, b')).toBe(true);
   expect(
     matchesValue(
@@ -19,7 +19,8 @@ test('grammar checks balance, punctuation gaps and progress', () => {
     ),
   ).toBe(true);
   expect(matchesValue(list, 'a,')).toBe(false);
-  expect(matchesValue(list, 'a,  b')).toBe(false);
+  expect(matchesValue(list, 'a,\n  b')).toBe(true);
+  expect(matchesValue(list, 'a,b')).toBe(false);
   expect(matchesValue(list, 'a, b(')).toBe(false);
   expect(matchesValue(seq(ws(), keyword('a')), ' a', { edges: true })).toBe(
     true,
