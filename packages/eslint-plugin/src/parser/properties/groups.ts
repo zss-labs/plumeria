@@ -551,6 +551,8 @@ export const nonNegativeProperties = new Set([
   'borderInlineEndWidth',
   'borderImageWidth',
   'borderImageOutset',
+  'maskBorderWidth',
+  'maskBorderOutset',
   'borderSpacing',
   'gap',
   'rowGap',
