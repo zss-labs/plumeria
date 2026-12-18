@@ -1,5 +1,17 @@
 import { color } from '../color';
-import { alt, comma, list, opt, rep, seq, spaced, then, ws } from '../grammar';
+import {
+  alt,
+  comma,
+  list,
+  opt,
+  rep,
+  seq,
+  spaced,
+  then,
+  unordered,
+  ws,
+  type Matcher,
+} from '../grammar';
 import {
   angleOrVar,
   fn,
@@ -8,6 +20,7 @@ import {
   keywordOrVar,
   length,
   math,
+  nonNegative,
   numberOrVar,
   percentage,
   url,
@@ -16,8 +29,7 @@ import {
 import { lengthValue } from './length';
 import { grammar, type Validator } from './shared';
 
-const filter = (key: string): Validator => {
-  const lvp = lengthValue(key);
+const filter = (): Validator => {
   const amount = fn(
     [
       'brightness',
@@ -32,26 +44,35 @@ const filter = (key: string): Validator => {
   );
   const blur = fn(['blur'], alt(length, math, varRef));
   const hueRotate = fn(['hue-rotate'], angleOrVar);
-  const shadowPart = alt(color, lvp);
-  const dropShadow = fn(['drop-shadow'], alt(varRef, rep(shadowPart, 3, 4)));
+  const dropShadow = fn(
+    ['drop-shadow'],
+    alt(varRef, shadow(lengthValue('boxShadow'), false)),
+  );
   const item = alt(amount, blur, hueRotate, dropShadow, url, gradient, varRef);
   return grammar(rep(item, 1, Infinity, ws('opt')));
 };
 
-const boxShadow = (): Validator => {
-  const lvp = lengthValue('boxShadow');
-  const shadow = seq(
-    opt(seq(keyword('inset'), ws('any'))),
-    spaced('any', lvp, lvp),
-    rep(then('any', lvp), 0, 2, (_, pos) => [pos]),
-    then('any', color),
+const shadow = (lvp: Matcher, box: boolean): Matcher => {
+  const blur = then('any', nonNegative(lvp));
+  const spread = box ? [opt(then('any', lvp))] : [];
+  return unordered(
+    [
+      seq(spaced('any', lvp, lvp), opt(seq(blur, ...spread))),
+      color,
+      ...(box ? [keyword('inset')] : []),
+    ],
+    1,
+    ws('any'),
+    [0],
   );
-  return grammar(list(shadow, comma()));
 };
 
+const boxShadow = (): Validator =>
+  grammar(list(shadow(lengthValue('boxShadow'), true), comma()));
+
 export const effectValidators: Record<string, () => Validator> = {
-  filter: () => filter('filter'),
-  backdropFilter: () => filter('backdropFilter'),
+  filter,
+  backdropFilter: filter,
   boxShadow,
   scrollbarColor: () => grammar(seq(color, opt(then('one', color)))),
   overflowClipMargin: () => {
