@@ -33,7 +33,7 @@ const GEOMETRY_BOXES = [
 const POSITION = ['top', 'bottom', 'center', 'left', 'right'];
 
 const upTo = (matcher: Matcher, max: number): Matcher =>
-  rep(matcher, 1, max, ws('space'));
+  rep(matcher, 1, max, ws());
 
 const origin = keywordOrVar(...GEOMETRY_BOXES, 'content', 'padding', 'border');
 const clip = keywordOrVar(
