@@ -146,8 +146,9 @@ function keywordTokens(key: string, rule: KeywordTokenRule): Validator {
   return (value) => {
     const words = wordsOf(value, true);
     if (!words.nodes.length) return false;
-    const tokens = words.nodes.map((node) =>
-      value.source.slice(node.start, node.end).toLowerCase(),
+    const tokens = words.nodes.map(
+      (node, index) =>
+        words.keys[index] ?? value.source.slice(node.start, node.end),
     );
     if (tokens.length > rule.max) return false;
     if (!rule.repeat && new Set(tokens).size !== tokens.length) return false;
