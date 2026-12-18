@@ -19,13 +19,14 @@ test.each([
   ['imageOrientation', '90deg'],
   ['boxShadow', '2px 2px 4px black'],
   ['filter', 'brightness(1.5)'],
+  ['filter', ' blur(5px)'],
 ])('accepts %s with %s', (key, value) => {
   expect(isValidValue(key, value)).toBe(true);
 });
 
 test.each([
   ['overflowClipMargin', '1px solid red'],
-  ['filter', ' blur(5px)'],
+  ['filter', '  '],
 ])('rejects %s with %s', (key, value) => {
   expect(isValidValue(key, value)).toBe(false);
 });
