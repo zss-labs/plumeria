@@ -1,6 +1,27 @@
 import { isValidValue } from '../../../src/parser/validate';
 
 test.each([
+  ['strokeDasharray', '1 -2'],
+  ['lineHeight', '-1'],
+  ['padding', '-1px'],
+  ['fontSize', '-2px'],
+  ['fontWeight', '1001'],
+  ['fontWeight', '0'],
+  ['width', 'calc(min())'],
+  ['r', '-1px'],
+  ['rx', '-10%'],
+])('rejects %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(false);
+});
+
+test.each([
+  ['strokeDasharray', '1 2'],
+  ['strokeDasharray', '1,2'],
+])('accepts %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+});
+
+test.each([
   ['width', '1e3px'],
   ['width', 'min(100%, calc(50% + 10px))'],
   ['width', 'clamp(1rem, calc(1rem + 2vw), 3rem)'],
