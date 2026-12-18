@@ -130,7 +130,10 @@ function matchesComponent(
     multiplier === '+'
       ? splitByWhitespace(nodes)
       : splitByComma(nodes).map(trimNodes);
-  return items.every((item) => item.length > 0 && check(source, item));
+  return (
+    items.length > 0 &&
+    items.every((item) => item.length > 0 && check(source, item))
+  );
 }
 
 const isContextDependent = (nodes: ValueNode[]): boolean =>
