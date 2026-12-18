@@ -347,7 +347,7 @@ export const fontValidators: Record<string, () => Validator> = {
       unordered(
         LIGATURE_GROUPS.map((group) => keywordOrVar(...group)),
         1,
-        ws('space'),
+        ws(),
       ),
     ),
   fontVariantEastAsian: () => eastAsian,
