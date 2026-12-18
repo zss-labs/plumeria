@@ -13,7 +13,8 @@ const foldedValueCache = new Map<string, Set<string>>();
 export function getFoldedValues(key: string): Set<string> {
   const cached = foldedValueCache.get(key);
   if (cached) return cached;
-  const folded = new Set(validData[key].map((value) => value.toLowerCase()));
+  const values = Object.hasOwn(validData, key) ? validData[key] : [];
+  const folded = new Set(values.map((value) => value.toLowerCase()));
   foldedValueCache.set(key, folded);
   return folded;
 }
@@ -33,12 +34,27 @@ export function matchesValidator(key: string, value: string): boolean {
   return isWellFormed(parsed) && validator(parsed);
 }
 
-export function isValidValue(key: string, value: string): boolean {
+const isKnownValue = (key: string, value: string): boolean => {
   const folded = value.toLowerCase();
-  if (getFoldedValues(key).has(folded) || globalValues.includes(folded))
-    return true;
+  return getFoldedValues(key).has(folded) || globalValues.includes(folded);
+};
+
+export function isValidValue(key: string, value: string): boolean {
+  if (isKnownValue(key, value)) return true;
   if (containsPlaceholder(value)) return false;
-  const parsed = parseValue(value);
+  let parsed = parseValue(value);
+  const { nodes } = parsed;
+  if (
+    nodes.length &&
+    (isWhitespace(nodes[0]) || isWhitespace(nodes[nodes.length - 1]))
+  ) {
+    const first = nodes.findIndex((node) => !isWhitespace(node));
+    if (first === -1) return false;
+    const last = nodes.findLastIndex((node) => !isWhitespace(node));
+    const trimmed = value.slice(nodes[first].start, nodes[last].end);
+    if (isKnownValue(key, trimmed)) return true;
+    parsed = parseValue(trimmed);
+  }
   if (!isWellFormed(parsed)) return false;
   if (isStandaloneVar(parsed.nodes)) return true;
   const validator = getValidator(key);
