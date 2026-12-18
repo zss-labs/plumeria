@@ -47,23 +47,18 @@ const basicShape = alt(
 const ray = fnWithContent('ray');
 
 const position = (key: string): Matcher =>
-  rep(
-    alt(lengthValue(key), percentage, keyword(...POSITION)),
-    1,
-    4,
-    ws('space'),
-  );
+  rep(alt(lengthValue(key), percentage, keyword(...POSITION)), 1, 4, ws());
 
 const offset = (): Validator => {
   const lvp = lengthValue('offset');
   const path = alt(ray, url, basicShape, keyword(...GEOMETRY_BOXES));
   const rotate = seq(
     alt(angleOrVar, keyword('auto', 'reverse')),
-    opt(then('space', angleOrVar)),
+    opt(then('any', angleOrVar)),
   );
   const pathPart = seq(
     path,
-    opt(then('one', alt(seq(lvp, opt(then('any', rotate))), rotate))),
+    opt(then('any', alt(seq(lvp, opt(then('any', rotate))), rotate))),
   );
   const anchor = seq(slash(), position('offset'));
   return grammar(
@@ -114,7 +109,7 @@ export const shapeValidators: Record<string, () => Validator> = {
     grammar(
       seq(
         alt(angleOrVar, keyword('auto', 'reverse')),
-        opt(then('space', angleOrVar)),
+        opt(then('any', angleOrVar)),
       ),
     ),
   ...Object.fromEntries(
