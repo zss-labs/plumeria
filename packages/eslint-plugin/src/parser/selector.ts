@@ -165,7 +165,7 @@ const exactAttributeOf = (state: string) => {
   if (value === null) return null;
   const flag = parts[3] && identValue(parts[3])?.toLowerCase();
   if (parts[3] && flag !== 'i' && flag !== 's') return null;
-  return { name, value: value.toLowerCase() };
+  return { name, value, sensitive: flag === 's' };
 };
 
 const attributeNameOf = (state: string) => {
@@ -189,7 +189,10 @@ const absentAttribute = (negated: string | null, other: string) => {
 const differentAttributeValues = (first: string, second: string) => {
   const a = exactAttributeOf(first);
   const b = exactAttributeOf(second);
-  return a !== null && b !== null && a.name === b.name && a.value !== b.value;
+  if (a === null || b === null || a.name !== b.name) return false;
+  return a.sensitive && b.sensitive
+    ? a.value !== b.value
+    : a.value.toLowerCase() !== b.value.toLowerCase();
 };
 
 export function areExclusive(first: string, second: string): boolean {
