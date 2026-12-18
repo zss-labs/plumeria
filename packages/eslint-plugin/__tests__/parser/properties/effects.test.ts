@@ -1,5 +1,22 @@
 import { isValidValue, matchesValidator } from '../../../src/parser/validate';
 
+test.each([
+  ['boxShadow', '0 0 4px'],
+  ['boxShadow', 'red 0 0'],
+  ['boxShadow', '0 0 4px red inset'],
+  ['filter', 'drop-shadow(0 0)'],
+])('accepts %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+});
+
+test.each([
+  ['boxShadow', 'red'],
+  ['boxShadow', '0 0 -1px'],
+  ['filter', 'drop-shadow(red red red)'],
+])('rejects %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(false);
+});
+
 test.each([['backdropFilter', 'blur(2px)']])(
   'accepts %s with %s',
   (key, value) => {
