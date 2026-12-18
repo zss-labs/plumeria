@@ -17,7 +17,15 @@ import {
   then,
   type Matcher,
 } from './grammar';
-import { angle, keyword, math, number, percentage, varRef } from './primitives';
+import {
+  angle,
+  isIdent,
+  keyword,
+  math,
+  number,
+  percentage,
+  varRef,
+} from './primitives';
 
 const HEX_LENGTHS = new Set([3, 4, 6, 8]);
 
@@ -45,33 +53,69 @@ const alpha = alt(number, percentage, varRef, math, none);
 const withAlpha = (...channels: Matcher[]): Matcher =>
   seq(spaced('any', ...channels), opt(seq(slash(), alpha)));
 
+const legacyNumber = alt(number, varRef, math);
+const legacyPercentage = alt(percentage, varRef, math);
+const legacyHue = alt(number, angle, varRef, math);
+const legacyAlpha = alt(number, percentage, varRef, math);
+
 const withLegacyAlpha = (...channels: Matcher[]): Matcher =>
   seq(
     ...channels.flatMap((matcher, i) => (i ? [comma(), matcher] : [matcher])),
-    opt(seq(comma(), alpha)),
+    opt(seq(comma(), legacyAlpha)),
   );
 
-const isChannelKeyword = (node: ValueNode): boolean =>
-  node.kind === 'token' &&
-  node.token[0] === TokenType.Ident &&
-  [...node.token[4].value.toLowerCase()].every(
-    (char) => char >= 'a' && char <= 'z',
+const relativeChannels = (...names: string[]): Matcher => {
+  const value = (hue: boolean) =>
+    alt(
+      keyword(...names, 'alpha'),
+      number,
+      percentage,
+      ...(hue ? [angle] : []),
+      varRef,
+      math,
+      none,
+    );
+  return seq(
+    spaced('any', ...names.map((name) => value(name === 'h'))),
+    opt(seq(slash(), value(false))),
   );
+};
 
-const relativeChannel = alt(
-  term(isChannelKeyword),
+const XYZ_SPACES = ['xyz', 'xyz-d50', 'xyz-d65'];
+
+const customChannel = alt(
+  term((node) => isIdent(node)),
   number,
   percentage,
-  angle,
   varRef,
   math,
 );
 
-const relativeChannels = withAlpha(
-  relativeChannel,
-  relativeChannel,
-  relativeChannel,
+const relativeSpace = alt(
+  seq(keyword(...XYZ_SPACES), then('any', relativeChannels('x', 'y', 'z'))),
+  seq(
+    term(
+      (node) =>
+        node.kind === 'token' &&
+        node.token[0] === TokenType.Ident &&
+        PREDEFINED_COLOR_SPACES.has(node.token[4].value.toLowerCase()) &&
+        !XYZ_SPACES.includes(node.token[4].value.toLowerCase()),
+    ),
+    then('any', relativeChannels('r', 'g', 'b')),
+  ),
+  seq(
+    term(
+      (node) =>
+        node.kind === 'token' &&
+        node.token[0] === TokenType.Ident &&
+        node.token[4].value.startsWith('--'),
+    ),
+    then('any', withAlpha(customChannel, customChannel, customChannel)),
+  ),
 );
+
+const relative = (...names: string[]): Matcher =>
+  seq(from, then('any', color), then('any', relativeChannels(...names)));
 
 const from = keyword('from');
 
@@ -108,49 +152,23 @@ const colorFunctions: Record<string, () => Matcher> = {
   rgb: () =>
     alt(
       withAlpha(channel, channel, channel),
-      withLegacyAlpha(channel, channel, channel),
-      seq(from, then('any', color), then('any', relativeChannels)),
+      withLegacyAlpha(legacyNumber, legacyNumber, legacyNumber),
+      withLegacyAlpha(legacyPercentage, legacyPercentage, legacyPercentage),
+      relative('r', 'g', 'b'),
     ),
   hsl: () =>
     alt(
       withAlpha(hue, channel, channel),
-      withLegacyAlpha(hue, channel, channel),
-      seq(from, then('any', color), then('any', relativeChannels)),
+      withLegacyAlpha(legacyHue, legacyPercentage, legacyPercentage),
+      relative('h', 's', 'l'),
     ),
-  hwb: () =>
-    alt(
-      withAlpha(hue, channel, channel),
-      withLegacyAlpha(hue, channel, channel),
-      seq(from, then('any', color), then('any', relativeChannels)),
-    ),
-  lab: () =>
-    alt(
-      withAlpha(channel, channel, channel),
-      seq(from, then('any', color), then('any', relativeChannels)),
-    ),
-  lch: () =>
-    alt(
-      withAlpha(channel, channel, hue),
-      seq(from, then('any', color), then('any', relativeChannels)),
-    ),
+  hwb: () => alt(withAlpha(hue, channel, channel), relative('h', 'w', 'b')),
+  lab: () => alt(withAlpha(channel, channel, channel), relative('l', 'a', 'b')),
+  lch: () => alt(withAlpha(channel, channel, hue), relative('l', 'c', 'h')),
   color: () =>
     alt(
-      seq(
-        predefinedSpace,
-        then(
-          'any',
-          alt(
-            withAlpha(channel, channel, channel),
-            withLegacyAlpha(channel, channel, channel),
-          ),
-        ),
-      ),
-      seq(
-        from,
-        then('any', color),
-        then('any', predefinedSpace),
-        then('any', relativeChannels),
-      ),
+      seq(predefinedSpace, then('any', withAlpha(channel, channel, channel))),
+      seq(from, then('any', color), then('any', relativeSpace)),
     ),
   'color-mix': () => {
     const component = alt(
