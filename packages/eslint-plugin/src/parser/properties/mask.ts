@@ -2,24 +2,17 @@ import {
   alt,
   comma,
   list,
+  matchesNodes,
   opt,
-  rep,
   seq,
   slash,
-  then,
-  ws,
+  unordered,
   type Matcher,
 } from '../grammar';
-import {
-  gradient,
-  keyword,
-  keywordOrVar,
-  numberOrVar,
-  percentage,
-  url,
-} from '../primitives';
-import { repeatStyle } from './background';
-import { lengthValue } from './length';
+import { isWhitespace, splitByComma, type ValueNode } from '..';
+import { image, isSlash, isVar, keyword, keywordOrVar } from '../primitives';
+import { position, repeatStyle, size } from './background';
+import { borderImageLayer } from './border';
 import { grammar, type Validator } from './shared';
 
 const GEOMETRY_BOXES = [
@@ -30,79 +23,63 @@ const GEOMETRY_BOXES = [
   'stroke-box',
   'view-box',
 ];
-const POSITION = ['top', 'bottom', 'center', 'left', 'right'];
-
-const upTo = (matcher: Matcher, max: number): Matcher =>
-  rep(matcher, 1, max, ws());
-
-const origin = keywordOrVar(...GEOMETRY_BOXES, 'content', 'padding', 'border');
-const clip = keywordOrVar(
+const ORIGINS = [...GEOMETRY_BOXES, 'content', 'padding', 'border'];
+const CLIPS = [
   ...GEOMETRY_BOXES,
   'no-clip',
   'border',
   'padding',
   'content',
   'text',
-);
-const composite = keywordOrVar('add', 'subtract', 'intersect', 'exclude');
-const mode = keywordOrVar('alpha', 'luminance', 'match-source');
-
-const optionally = (matcher: Matcher): Matcher => opt(then('any', matcher));
+];
+const COMPOSITES = ['add', 'subtract', 'intersect', 'exclude'];
+const MODES = ['alpha', 'luminance', 'match-source'];
 
 const mask = (): Validator => {
-  const lvp = lengthValue('mask');
-  const position = alt(keywordOrVar(...POSITION), lvp);
-  const size = alt(lvp, keyword('cover', 'contain', 'auto'));
-  const layer = seq(
-    alt(gradient, url),
-    optionally(upTo(position, 2)),
-    opt(seq(slash(), upTo(size, 2))),
-    optionally(repeatStyle),
-    optionally(origin),
-    optionally(clip),
-    optionally(composite),
-    optionally(mode),
-  );
-  return grammar(list(layer, comma('none', 'any')));
+  const layer = unordered([
+    alt(image, keyword('none')),
+    seq(position, opt(seq(slash(), size))),
+    repeatStyle,
+    keyword(...ORIGINS),
+    keyword(...CLIPS),
+    keyword(...COMPOSITES),
+    keyword(...MODES),
+  ]);
+  return (value) =>
+    splitByComma(value.nodes).every((group) => {
+      if (group.every(isWhitespace)) return false;
+      const rest = withoutLooseVars(group);
+      return (
+        rest.every(isWhitespace) ||
+        matchesNodes(layer, value.source, rest, { edges: true })
+      );
+    });
 };
 
-const maskBorder = (): Validator => {
-  const lvp = lengthValue('maskBorder');
-  const slice = upTo(alt(percentage, numberOrVar, keyword('fill')), 4);
-  const width = upTo(alt(lvp, numberOrVar, keyword('auto')), 4);
-  const outset = upTo(alt(lvp, numberOrVar), 4);
-  return grammar(
-    seq(
-      alt(gradient, url),
-      optionally(slice),
-      opt(seq(slash(), width)),
-      opt(seq(slash(), outset)),
-      optionally(alt(repeatStyle, keyword('no-repeat'))),
-      optionally(keywordOrVar('luminance', 'alpha')),
+function withoutLooseVars(nodes: ValueNode[]): ValueNode[] {
+  const items = nodes.filter((node) => !isWhitespace(node));
+  const loose = new Set(
+    items.filter(
+      (node, index) =>
+        isVar(node) &&
+        !(items[index - 1] && isSlash(items[index - 1])) &&
+        !(items[index + 1] && isSlash(items[index + 1])),
     ),
   );
-};
+  return nodes.filter((node) => !loose.has(node));
+}
 
-const commaList = (item: Matcher): Validator =>
-  grammar(list(item, comma('none', 'opt')));
+const commaList = (item: Matcher): Validator => grammar(list(item, comma()));
 
 export const maskValidators: Record<string, () => Validator> = {
   mask,
-  maskBorder,
-  maskSize: () => {
-    const item = alt(
-      lengthValue('maskSize'),
-      keyword('cover', 'contain', 'auto'),
-    );
-    return commaList(seq(item, optionally(item)));
-  },
+  maskBorder: () =>
+    grammar(borderImageLayer([keywordOrVar('luminance', 'alpha')])),
+  maskSize: () => commaList(size),
   maskRepeat: () => commaList(repeatStyle),
-  maskPosition: () =>
-    commaList(
-      upTo(alt(lengthValue('maskPosition'), keywordOrVar(...POSITION)), 4),
-    ),
-  maskOrigin: () => commaList(origin),
-  maskMode: () => commaList(mode),
-  maskComposite: () => commaList(composite),
-  maskClip: () => commaList(clip),
+  maskPosition: () => commaList(position),
+  maskOrigin: () => commaList(keywordOrVar(...ORIGINS)),
+  maskMode: () => commaList(keywordOrVar(...MODES)),
+  maskComposite: () => commaList(keywordOrVar(...COMPOSITES)),
+  maskClip: () => commaList(keywordOrVar(...CLIPS)),
 };
