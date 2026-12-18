@@ -18,6 +18,7 @@ import {
   keyword,
   keywordOrVar,
   length,
+  nonNegative,
   percentage,
   string,
   varRef,
@@ -105,12 +106,11 @@ const textDecorationLine: Validator = (value) => {
 
 const textShadow = (): Validator => {
   const lvp = lengthValue('textShadow');
-  const shadow = seq(
-    opt(seq(color, ws('any'))),
+  const offsets = seq(
     spaced('any', lvp, lvp),
-    opt(then('any', lvp)),
-    opt(then('any', color)),
+    opt(then('any', nonNegative(lvp))),
   );
+  const shadow = unordered([color, offsets], 1, ws('any'), [1]);
   return grammar(alt(list(shadow, comma()), keyword('none')));
 };
 
@@ -138,8 +138,8 @@ export const textValidators: Record<string, () => Validator> = {
     grammar(
       seq(
         lengthValue('textIndent'),
-        opt(then('one', keywordOrVar('hanging'))),
-        opt(then('one', keywordOrVar('each-line'))),
+        opt(then('any', keywordOrVar('hanging'))),
+        opt(then('any', keywordOrVar('each-line'))),
       ),
     ),
   textDecorationLine: () => textDecorationLine,
@@ -152,5 +152,5 @@ export const textValidators: Record<string, () => Validator> = {
         keywordOrVar('last'),
       ]),
     ),
-  quotes: () => grammar(rep(alt(string, varRef), 1, Infinity, ws('one'))),
+  quotes: () => grammar(rep(alt(string, varRef), 1, Infinity, ws())),
 };
