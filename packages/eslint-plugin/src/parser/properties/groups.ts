@@ -533,6 +533,11 @@ export const nonNegativeProperties = new Set([
   'r',
   'rx',
   'ry',
+  'flex',
+  'flexGrow',
+  'flexShrink',
+  'flexBasis',
+  'aspectRatio',
 ]);
 export const flexProperties = ['flex'];
 export const borderStyleProperties = ['borderStyle'];
