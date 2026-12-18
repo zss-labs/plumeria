@@ -87,7 +87,7 @@ export const transformValidators: Record<string, () => Validator> = {
     const lvp = lengthValue('translate');
     const axis = alt(lvp, percentage);
     return grammar(
-      alt(axis, spaced('one', axis, axis), spaced('one', axis, axis, lvp)),
+      alt(axis, spaced('any', axis, axis), spaced('any', axis, axis, lvp)),
     );
   },
   transform: () => grammar(rep(transformFunction, 0, Infinity)),
@@ -96,7 +96,7 @@ export const transformValidators: Record<string, () => Validator> = {
       lengthValue('transformOrigin'),
       keyword('left', 'center', 'right', 'top', 'bottom'),
     );
-    return grammar(rep(origin, 1, 3, ws('one')));
+    return grammar(rep(origin, 1, 3, ws()));
   },
   rotate: () =>
     grammar(
@@ -106,5 +106,5 @@ export const transformValidators: Record<string, () => Validator> = {
         angleOrVar,
       ),
     ),
-  scale: () => grammar(rep(alt(numberOrVar, percentage), 1, 3, ws('space'))),
+  scale: () => grammar(rep(alt(numberOrVar, percentage), 1, 3, ws())),
 };
