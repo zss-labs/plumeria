@@ -2,6 +2,15 @@ import { parseValue } from '../../../src/parser';
 import { layoutValidators } from '../../../src/parser/properties/layout';
 import { isValidValue, matchesValidator } from '../../../src/parser/validate';
 
+test.each([
+  ['columns', '1px -1'],
+  ['columns', '1px 0'],
+  ['columns', '1px 1.5'],
+  ['columns', '-1px 2'],
+])('rejects %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(false);
+});
+
 test('rejects empty input', () => {
   expect(layoutValidators.display()(parseValue(''))).toBe(false);
 });
