@@ -7,8 +7,9 @@ import {
   rep,
   seq,
   slash,
+  spaced,
   then,
-  ws,
+  unordered,
   type Matcher,
 } from '../grammar';
 import {
@@ -17,6 +18,7 @@ import {
   keywordOrVar,
   length,
   math,
+  nonNegative,
   percentage,
   varRef,
 } from '../primitives';
@@ -45,56 +47,61 @@ const BLEND_MODES = [
   'luminosity',
 ];
 
+const lp = alt(length, percentage, math, varRef);
+
+const side = (edges: string[]): Matcher =>
+  alt(keyword('center'), seq(keyword(...edges), opt(then('any', lp))));
+
+const position = alt(
+  alt(lp, keyword(...POSITION_KEYWORDS)),
+  spaced(
+    'any',
+    alt(lp, keyword('left', 'center', 'right')),
+    alt(lp, keyword('top', 'center', 'bottom')),
+  ),
+  unordered([side(['left', 'right']), side(['top', 'bottom'])], 2),
+);
+
+const sizeItem = alt(
+  nonNegative(alt(length, percentage)),
+  math,
+  varRef,
+  keyword('auto'),
+);
+
+const size = alt(keyword('cover', 'contain'), rep(sizeItem, 1, 2));
+
+export const repeatStyle = alt(
+  keyword('repeatx', 'repeaty'),
+  rep(keywordOrVar(...REPEAT_KEYWORDS), 1, 2),
+);
+
 const background = (): Validator => {
-  const lvp = lengthValue('background');
-  const size = seq(
-    slash(),
-    alt(keyword('cover', 'contain'), rep(lvp, 1, 3, ws('space'))),
-  );
-  const atom = alt(
-    keyword(
-      ...POSITION_KEYWORDS,
-      ...REPEAT_KEYWORDS,
-      'repeatx',
-      'repeaty',
-      'scroll',
-      'fixed',
-      'local',
-      ...BOXES,
-    ),
-    length,
-    percentage,
-    math,
-    image,
-    varRef,
-    size,
-  );
-  const layer = alt(
-    seq(rep(atom, 1, Infinity, ws('opt')), opt(then('opt', color))),
-    color,
-  );
-  return grammar(list(layer, comma()));
+  const layer = (final: boolean): Matcher =>
+    unordered([
+      alt(image, varRef),
+      seq(position, opt(seq(slash(), size))),
+      repeatStyle,
+      keywordOrVar('scroll', 'fixed', 'local'),
+      alt(rep(keyword(...BOXES), 1, 2), varRef),
+      ...(final ? [color] : []),
+    ]);
+  return grammar(seq(opt(seq(list(layer(false)), comma())), layer(true)));
 };
 
 const commaList = (item: Matcher): Validator => grammar(list(item, comma()));
 
 export const backgroundValidators: Record<string, () => Validator> = {
   background,
-  backgroundRepeat: () => {
-    const item = keywordOrVar(...REPEAT_KEYWORDS);
-    return grammar(
-      alt(seq(item, then('any', item)), keyword('repeatx', 'repeaty')),
-    );
-  },
+  backgroundRepeat: () => commaList(repeatStyle),
   backgroundAttachment: () =>
     commaList(keywordOrVar('scroll', 'fixed', 'local')),
   backgroundBlendMode: () => commaList(keywordOrVar(...BLEND_MODES)),
   backgroundImage: () => commaList(alt(image, varRef, keyword('none'))),
   backgroundOrigin: () => commaList(keywordOrVar(...BOXES)),
   backgroundClip: () => commaList(keywordOrVar(...BOXES)),
-  backgroundPosition: () =>
-    commaList(rep(lengthValue('backgroundPosition'), 1, 4)),
-  backgroundSize: () => commaList(rep(lengthValue('backgroundSize'), 1, 2)),
+  backgroundPosition: () => commaList(position),
+  backgroundSize: () => commaList(size),
   backgroundPositionX: () =>
     commaList(rep(lengthValue('backgroundPositionX'), 1, 2)),
   backgroundPositionY: () =>
