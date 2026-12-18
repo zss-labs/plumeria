@@ -4,10 +4,16 @@ import {
   keyword,
   length,
   math,
+  nonNegative,
   number,
   percentage,
   varRef,
 } from '../primitives';
+
+export const fitContent = fn(
+  ['fit-content'],
+  alt(nonNegative(alt(length, percentage)), math, varRef),
+);
 import {
   anchorSizeProperties,
   borderWidthProperties,
@@ -71,7 +77,7 @@ export function lengthValue(key: string): Matcher {
 
   const matchers: Matcher[] = [length, math, varRef];
   if (lengthPercentage.includes(key)) matchers.push(percentage);
-  if (FIT_CONTENT_PROPERTIES.has(key)) matchers.push(fn(['fit-content']));
+  if (FIT_CONTENT_PROPERTIES.has(key)) matchers.push(fitContent);
   if (NUMBER_PROPERTIES.has(key)) matchers.push(number);
   if (keywords.length) matchers.push(keyword(...keywords));
   if (insetProperties.includes(key)) matchers.push(fn(['anchor']));
