@@ -74,7 +74,7 @@ export const effectValidators: Record<string, () => Validator> = {
   filter,
   backdropFilter: filter,
   boxShadow,
-  scrollbarColor: () => grammar(seq(color, opt(then('one', color)))),
+  scrollbarColor: () => grammar(seq(color, opt(then('any', color)))),
   overflowClipMargin: () => {
     const lvp = lengthValue('overflowClipMargin');
     const box = keywordOrVar('border-box', 'padding-box', 'content-box');
@@ -83,5 +83,5 @@ export const effectValidators: Record<string, () => Validator> = {
     );
   },
   imageOrientation: () =>
-    grammar(seq(angleOrVar, opt(then('space', keywordOrVar('flip'))))),
+    grammar(seq(angleOrVar, opt(then('any', keywordOrVar('flip'))))),
 };
