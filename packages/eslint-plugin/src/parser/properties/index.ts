@@ -39,10 +39,8 @@ const factories: Record<string, () => Validator> = {
   ...transformValidators,
 };
 
-const hasTopLevelNegative = (source: string, nodes: ValueNode[]): boolean =>
-  nodes.some(
-    (node) => numericValue(node) !== null && source[node.start] === '-',
-  );
+const hasTopLevelNegative = (nodes: ValueNode[]): boolean =>
+  nodes.some((node) => (numericValue(node) ?? 0) < 0);
 
 const cache = new Map<string, Validator | null>();
 
@@ -54,8 +52,7 @@ export function getValidator(key: string): Validator | null {
   let validator = factory ? factory() : null;
   if (validator && nonNegativeProperties.has(key)) {
     const base = validator;
-    validator = (value) =>
-      !hasTopLevelNegative(value.source, value.nodes) && base(value);
+    validator = (value) => !hasTopLevelNegative(value.nodes) && base(value);
   }
   cache.set(key, validator);
   return validator;
