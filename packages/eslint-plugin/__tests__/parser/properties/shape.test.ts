@@ -1,6 +1,17 @@
 import { isValidValue, matchesValidator } from '../../../src/parser/validate';
 
 test.each([
+  ['r', '10px'],
+  ['r', '50%'],
+  ['padding', '-0px 2px'],
+  ['lineHeight', '-0.0'],
+  ['fill', 'url(#gradient)'],
+  ['fill', 'url(#gradient) red'],
+])('accepts %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+});
+
+test.each([
   ['markerEnd', 'url(#end)'],
   ['markerMid', 'url(#mid)'],
   ['markerStart', 'url(#start)'],
@@ -16,6 +27,10 @@ test.each([
   ['offsetPath', 'circle(var(--radius))'],
   ['stroke', 'red'],
   ['stroke', 'url(#gradient)'],
+  ['stroke', ' red'],
+  ['stroke', 'red '],
+  ['stroke', 'url(#a) red'],
+  ['stroke', 'url(#a) none'],
   ['shapeOutside', 'circle(50%)'],
   ['shapeOutside', 'margin-box'],
   ['offset', 'path("M 0 0 L 100 100")'],
@@ -40,7 +55,7 @@ test.each([['marker', 'url(var(--marker))']])(
 test.each([
   ['stroke', 'foo url(#a)'],
   ['stroke', 'linear-gradient(red, blue) junk'],
-  ['stroke', ' red'],
+  ['stroke', '  '],
 ])('rejects %s with %s', (key, value) => {
   expect(isValidValue(key, value)).toBe(false);
 });
