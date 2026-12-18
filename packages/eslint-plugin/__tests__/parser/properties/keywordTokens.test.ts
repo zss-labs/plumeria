@@ -2,6 +2,13 @@ import { parseValue } from '../../../src/parser';
 import { keywordTokenValidators } from '../../../src/parser/properties/keywordTokens';
 import { isValidValue, matchesValidator } from '../../../src/parser/validate';
 
+test.each([
+  ['whiteSpaceTrim', 'var(--a) var(--A)'],
+  ['imageResolution', 'var(--a) var(--A)'],
+])('accepts %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+});
+
 test('rejects empty input', () => {
   expect(keywordTokenValidators.positionArea()(parseValue(''))).toBe(false);
 });
