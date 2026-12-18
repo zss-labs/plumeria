@@ -196,14 +196,14 @@ export const url: Matcher = term((node) => {
   );
 });
 
-export const gradient: Matcher = fn([
+export const gradient: Matcher = fnWithContent(
   'linear-gradient',
   'radial-gradient',
   'conic-gradient',
   'repeating-linear-gradient',
   'repeating-radial-gradient',
   'repeating-conic-gradient',
-]);
+);
 
 export const imageSet: Matcher = fnWithContent('image-set');
 
@@ -215,4 +215,4 @@ export const separatedBy = (
   matcher: Matcher,
   min: number,
   max: number,
-): Matcher => rep(matcher, min, max, ws('space'));
+): Matcher => rep(matcher, min, max, ws());
