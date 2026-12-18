@@ -32,7 +32,8 @@ const isPreludeContent = (node: ValueNode): boolean =>
 
 export function isValidAtRule(rule: string): boolean {
   if (rule === '@starting-style') return true;
-  const { nodes } = parseValue(rule);
+  const { nodes, balanced } = parseValue(rule);
+  if (!balanced) return false;
   const keyword = atRuleName(rule, nodes);
   if (keyword === null || !VALID_AT_RULES.includes(keyword)) return false;
   const next = nodes[1];
@@ -52,6 +53,8 @@ export const validateAtRules: Rule.RuleModule = {
     messages: {
       missingCondition:
         "'{{ name }}' needs a condition, for example '{{ example }}'.",
+      unbalancedCondition:
+        "'{{ name }}' has unbalanced parentheses in its condition.",
       unexpectedCondition:
         "'@starting-style' takes no condition. Use '@starting-style' alone.",
       unsupportedAtRule:
@@ -77,7 +80,13 @@ export const validateAtRules: Rule.RuleModule = {
         const key = getKeyString(prop.key);
         if (key?.startsWith('@') && !isValidAtRule(key)) {
           const name = atRuleName(key) ?? '@';
-          if (name in conditionExamples) {
+          if (!parseValue(key).balanced) {
+            context.report({
+              node: prop.key,
+              messageId: 'unbalancedCondition',
+              data: { name },
+            });
+          } else if (name in conditionExamples) {
             context.report({
               node: prop.key,
               messageId: 'missingCondition',
