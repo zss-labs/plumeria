@@ -2,10 +2,11 @@
  * @fileoverview Validate CSS property values
  */
 
-import { Rule } from 'eslint';
+import { Rule, Scope } from 'eslint';
 import type {
   ImportSpecifier,
   Literal,
+  Node,
   ObjectExpression,
   Property,
   SpreadElement,
@@ -27,6 +28,30 @@ import {
   isValidValue,
   matchesValidator,
 } from '../parser/validate';
+
+const literalValue = (node: Node): Literal['value'] | undefined => {
+  if (node.type === 'Literal') return node.value;
+  if (node.type === 'TemplateLiteral' && node.expressions.length === 0)
+    return node.quasis[0].value.cooked ?? undefined;
+  if (
+    node.type === 'UnaryExpression' &&
+    (node.operator === '-' || node.operator === '+') &&
+    node.argument.type === 'Literal' &&
+    typeof node.argument.value === 'number'
+  )
+    return node.operator === '-' ? -node.argument.value : node.argument.value;
+  return undefined;
+};
+
+const numberValidatedProperties = new Set([
+  ...integerGroupProperties,
+  'animationIterationCount',
+  'borderImageSlice',
+  'maskBorderSlice',
+  'columns',
+  'fontWeight',
+  'strokeDasharray',
+]);
 
 const isNumberLiteral = (value: string): boolean => {
   const { nodes } = parseValue(value.trim());
@@ -78,6 +103,35 @@ export const validateValues: Rule.RuleModule = {
   create(context) {
     const plumeriaAliases: Record<string, string> = {};
 
+    const aliasOf = (node: Node): string | undefined => {
+      if (
+        node.type !== 'Identifier' ||
+        !Object.hasOwn(plumeriaAliases, node.name)
+      )
+        return undefined;
+      let scope: Scope.Scope | null = context.sourceCode.getScope(
+        node as Rule.Node,
+      );
+      while (scope) {
+        const variable = scope.set.get(node.name);
+        if (variable)
+          return variable.defs.some((def) => def.type === 'ImportBinding')
+            ? plumeriaAliases[node.name]
+            : undefined;
+        scope = scope.upper;
+      }
+      return undefined;
+    };
+
+    const staticKey = (property: Property): string | null => {
+      const { key } = property;
+      if (property.computed) return null;
+      if (key.type === 'Identifier') return key.name;
+      if (key.type === 'Literal' && typeof key.value === 'string')
+        return key.value;
+      return null;
+    };
+
     function checkStyleObject(node: Rule.Node) {
       const obj = node as ObjectExpression;
       obj.properties.forEach((prop: Property | SpreadElement) => {
@@ -88,9 +142,9 @@ export const validateValues: Rule.RuleModule = {
 
         // 1. Nested Object (Recursion first)
         if (property.value.type === 'ObjectExpression') {
-          if (!property.computed && property.key.type === 'Identifier') {
-            const keyName = property.key.name;
-            if (validData[keyName]) {
+          const keyName = staticKey(property);
+          if (keyName !== null) {
+            if (Object.hasOwn(validData, keyName)) {
               context.report({
                 node: property.value,
                 messageId: 'invalidPrimitive',
@@ -103,34 +157,11 @@ export const validateValues: Rule.RuleModule = {
         }
 
         // 2. Computed prop or non-identifier key check
-        if (
-          property.computed ||
-          property.key.type !== 'Identifier' ||
-          typeof property.key.name !== 'string'
-        ) {
-          return;
-        }
+        const key = staticKey(property);
+        if (key === null || !Object.hasOwn(validData, key)) return;
 
-        const key = property.key.name;
-        if (!validData[key]) return;
-
-        const valueNode = property.value;
-        let rawValue: Literal['value'];
-        if (valueNode.type === 'Literal') {
-          rawValue = valueNode.value;
-        } else if (
-          valueNode.type === 'UnaryExpression' &&
-          (valueNode.operator === '-' || valueNode.operator === '+') &&
-          valueNode.argument.type === 'Literal' &&
-          typeof valueNode.argument.value === 'number'
-        ) {
-          rawValue =
-            valueNode.operator === '-'
-              ? -valueNode.argument.value
-              : valueNode.argument.value;
-        } else {
-          return;
-        }
+        const rawValue = literalValue(property.value);
+        if (rawValue === undefined) return;
 
         // Boolean and null primitives
         if (typeof rawValue === 'boolean' || rawValue === null) {
@@ -155,7 +186,7 @@ export const validateValues: Rule.RuleModule = {
               data: { key },
             });
           } else if (
-            (integerGroupProperties.includes(key) &&
+            (numberValidatedProperties.has(key) &&
               !matchesValidator(key, String(rawValue))) ||
             (nonNegativeProperties.has(key) && rawValue < 0)
           ) {
@@ -203,8 +234,8 @@ export const validateValues: Rule.RuleModule = {
           initialValue = prop.value;
         }
       }
-      if (!initialValue || initialValue.type !== 'Literal') return;
-      const raw = initialValue.value;
+      if (!initialValue) return;
+      const raw = literalValue(initialValue);
       if (typeof raw !== 'string' && typeof raw !== 'number') return;
       const value = String(raw);
       const messageId = checkInitialValue(syntax, value);
@@ -245,55 +276,24 @@ export const validateValues: Rule.RuleModule = {
         }
         const calleeName =
           node.callee.type === 'MemberExpression'
-            ? node.callee.object.type === 'Identifier' &&
-              plumeriaAliases[node.callee.object.name] === 'NAMESPACE' &&
+            ? aliasOf(node.callee.object) === 'NAMESPACE' &&
               node.callee.property.type === 'Identifier'
               ? node.callee.property.name
               : null
-            : node.callee.type === 'Identifier'
-              ? plumeriaAliases[node.callee.name]
-              : null;
+            : aliasOf(node.callee);
         if (calleeName === 'varType') {
           checkVarType(node.arguments[0] as Rule.Node | undefined);
           return;
         }
 
-        let isCssProperties = false;
-
-        let isPositionTry = false;
-        if (node.callee.type === 'MemberExpression') {
-          if (
-            node.callee.object.type === 'Identifier' &&
-            plumeriaAliases[node.callee.object.name] === 'NAMESPACE'
-          ) {
-            const propertyName =
-              node.callee.property.type === 'Identifier'
-                ? node.callee.property.name
-                : null;
-            if (
-              propertyName === 'create' ||
-              propertyName === 'keyframes' ||
-              propertyName === 'viewTransitionClass' ||
-              propertyName === 'positionTry'
-            ) {
-              isCssProperties = true;
-              isPositionTry = propertyName === 'positionTry';
-            }
-          }
-        } else if (node.callee.type === 'Identifier') {
-          const alias = plumeriaAliases[node.callee.name];
-          if (
-            alias === 'create' ||
-            alias === 'keyframes' ||
-            alias === 'viewTransitionClass' ||
-            alias === 'positionTry'
-          ) {
-            isCssProperties = true;
-            isPositionTry = alias === 'positionTry';
-          }
-        }
-
-        if (!isCssProperties) return;
+        const isPositionTry = calleeName === 'positionTry';
+        if (
+          calleeName !== 'create' &&
+          calleeName !== 'keyframes' &&
+          calleeName !== 'viewTransitionClass' &&
+          !isPositionTry
+        )
+          return;
 
         node.arguments.forEach((arg) => {
           if (arg.type === 'ObjectExpression') {
