@@ -72,7 +72,7 @@ const sizeItem = alt(
 const size = alt(keyword('cover', 'contain'), rep(sizeItem, 1, 2));
 
 export const repeatStyle = alt(
-  keyword('repeatx', 'repeaty'),
+  keyword('repeat-x', 'repeat-y'),
   rep(keywordOrVar(...REPEAT_KEYWORDS), 1, 2),
 );
 
