@@ -1,5 +1,29 @@
 import { isValidValue, matchesValidator } from '../../../src/parser/validate';
 
+test.each([
+  ['animationDuration', 'auto, 1s'],
+  ['animationDuration', '1s, auto'],
+  ['animationIterationCount', '1 , 2'],
+])('accepts %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+});
+
+test.each([
+  ['animationDuration', '1s,2s'],
+  ['transitionDuration', '1s,2s'],
+  ['animationDelay', '-1s'],
+])('accepts %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+});
+
+test.each([
+  ['animationDuration', '-1s'],
+  ['transitionDuration', '-1s'],
+  ['animationIterationCount', '-1'],
+])('rejects %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(false);
+});
+
 test.each([['interestDelayEnd', '1s']])('accepts %s with %s', (key, value) => {
   expect(matchesValidator(key, value)).toBe(true);
 });
