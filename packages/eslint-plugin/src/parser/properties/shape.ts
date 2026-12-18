@@ -8,6 +8,7 @@ import {
   slash,
   spaced,
   then,
+  unordered,
   ws,
   type Matcher,
 } from '../grammar';
@@ -40,11 +41,14 @@ const POSITION = ['top', 'bottom', 'center', 'left', 'right'];
 
 const basicShape = alt(
   varRef,
-  fnWithContent('inset', 'circle', 'ellipse', 'polygon', 'rect', 'xywh'),
+  fnWithContent('inset', 'polygon', 'rect', 'xywh'),
+  fn(['circle', 'ellipse']),
   fn(['path'], string),
 );
 
 const ray = fnWithContent('ray');
+
+const rotate = unordered([keyword('auto', 'reverse'), angleOrVar]);
 
 const position = (key: string): Matcher =>
   rep(alt(lengthValue(key), percentage, keyword(...POSITION)), 1, 4, ws());
@@ -52,10 +56,6 @@ const position = (key: string): Matcher =>
 const offset = (): Validator => {
   const lvp = lengthValue('offset');
   const path = alt(ray, url, basicShape, keyword(...GEOMETRY_BOXES));
-  const rotate = seq(
-    alt(angleOrVar, keyword('auto', 'reverse')),
-    opt(then('any', angleOrVar)),
-  );
   const pathPart = seq(
     path,
     opt(then('any', alt(seq(lvp, opt(then('any', rotate))), rotate))),
@@ -105,13 +105,7 @@ export const shapeValidators: Record<string, () => Validator> = {
   offsetPath: () =>
     grammar(alt(ray, url, basicShape, keyword(...GEOMETRY_BOXES))),
   offset,
-  offsetRotate: () =>
-    grammar(
-      seq(
-        alt(angleOrVar, keyword('auto', 'reverse')),
-        opt(then('any', angleOrVar)),
-      ),
-    ),
+  offsetRotate: () => grammar(rotate),
   ...Object.fromEntries(
     [
       'objectPosition',
