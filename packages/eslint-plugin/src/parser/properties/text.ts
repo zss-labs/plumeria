@@ -12,8 +12,11 @@ import {
   unordered,
   ws,
 } from '../grammar';
+import { isWhitespace } from '..';
+import { validData } from '../../util/validData';
 import {
   calc,
+  containsVar,
   isVar,
   keyword,
   keywordOrVar,
@@ -122,7 +125,7 @@ export const textValidators: Record<string, () => Validator> = {
         seq(color, opt(then('any', emphasisStyle))),
       ),
     ),
-  textEmphasisStyle: () => grammar(alt(spaced('any', fill, shape), string)),
+  textEmphasisStyle: () => grammar(alt(unordered([fill, shape], 2), string)),
   textEmphasisPosition: () => {
     const overUnder = keywordOrVar('over', 'under');
     const leftRight = keywordOrVar('left', 'right');
@@ -136,11 +139,32 @@ export const textValidators: Record<string, () => Validator> = {
   textShadow,
   textIndent: () =>
     grammar(
-      seq(
-        lengthValue('textIndent'),
-        opt(then('any', keywordOrVar('hanging'))),
-        opt(then('any', keywordOrVar('each-line'))),
+      unordered(
+        [
+          lengthValue('textIndent'),
+          keywordOrVar('hanging'),
+          keywordOrVar('each-line'),
+        ],
+        1,
+        ws(),
+        [0],
       ),
+    ),
+  whiteSpace: () =>
+    grammar(
+      unordered([
+        keywordOrVar(...validData.whiteSpaceCollapse),
+        keywordOrVar('wrap', 'nowrap'),
+        alt(
+          keyword('none'),
+          varRef,
+          unordered([
+            keyword('discard-before'),
+            keyword('discard-after'),
+            keyword('discard-inner'),
+          ]),
+        ),
+      ]),
     ),
   textDecorationLine: () => textDecorationLine,
   textDecoration: () => textDecoration,
@@ -152,5 +176,11 @@ export const textValidators: Record<string, () => Validator> = {
         keywordOrVar('last'),
       ]),
     ),
-  quotes: () => grammar(rep(alt(string, varRef), 1, Infinity, ws())),
+  quotes: () => {
+    const base = grammar(rep(alt(string, varRef), 1, Infinity, ws()));
+    return (value) =>
+      base(value) &&
+      (containsVar(value.nodes) ||
+        value.nodes.filter((node) => !isWhitespace(node)).length % 2 === 0);
+  },
 };
