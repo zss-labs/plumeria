@@ -404,7 +404,7 @@ const validData: { [key: string]: readonly string[] } = {
   borderImage: ['none', 'stretch', 'repeat', 'round', 'space'], // 117
 
   // borderImageSlice
-  borderImageSlice: ['fill'], // 118
+  borderImageSlice: [], // 118
 
   // borderImageSlice
   borderImageRepeat: [], // 119
@@ -894,7 +894,7 @@ const validData: { [key: string]: readonly string[] } = {
     // 'space round',
     // 'space space',
   ], // 254
-  maskBorderSlice: ['fill'], // 255
+  maskBorderSlice: [], // 255
   maskBorderSource: ['none'], // 256
   maskBorderWidth: ['auto'], // 257
   maskClip: ['no-clip'], // 258
