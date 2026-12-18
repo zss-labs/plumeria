@@ -58,6 +58,14 @@ ruleTester.run('validate-at-rules', validateAtRules, {
   ],
   invalid: [
     {
+      code: "import * as css from '@plumeria/core'; css.create({ box: { '@media (width > 1px': { color: 'red' } } });",
+      errors: [{ messageId: 'unbalancedCondition' }],
+    },
+    {
+      code: "import * as css from '@plumeria/core'; css.create({ box: { '@supports (display:grid))': { color: 'red' } } });",
+      errors: [{ messageId: 'unbalancedCondition' }],
+    },
+    {
       code: "import * as css from '@plumeria/core'; css.create({ box: { '@': { color: 'red' } } });",
       errors: [{ messageId: 'unsupportedAtRule' }],
     },
