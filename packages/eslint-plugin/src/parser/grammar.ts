@@ -145,11 +145,13 @@ export function unordered(
   matchers: Matcher[],
   min = 1,
   separator: Matcher = ws('any'),
+  required: number[] = [],
 ): Matcher {
+  const mask = required.reduce((bits, index) => bits | (1 << index), 0);
   return (input, pos) => {
     const results = new Set<number>();
     const visit = (p: number, used: number, count: number) => {
-      if (count >= min) results.add(p);
+      if (count >= min && (used & mask) === mask) results.add(p);
       matchers.forEach((matcher, index) => {
         if (used & (1 << index)) return;
         const starts = count === 0 ? [p] : separator(input, p);
