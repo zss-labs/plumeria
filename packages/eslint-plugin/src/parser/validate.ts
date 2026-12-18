@@ -1,4 +1,10 @@
-import { isWhitespace, parseValue, type ParsedValue } from '.';
+import {
+  identValue,
+  isWhitespace,
+  parseValue,
+  type ParsedValue,
+  type ValueNode,
+} from '.';
 import { validData } from '../util/validData';
 import { getValidator } from './properties';
 import { globalValues } from './properties/groups';
@@ -39,6 +45,17 @@ const isKnownValue = (key: string, value: string): boolean => {
   return getFoldedValues(key).has(folded) || globalValues.includes(folded);
 };
 
+const isKnownWords = (key: string, nodes: ValueNode[]): boolean => {
+  const words: string[] = [];
+  for (const node of nodes) {
+    if (isWhitespace(node)) continue;
+    const word = identValue(node);
+    if (word === null) return false;
+    words.push(word.toLowerCase());
+  }
+  return words.length > 1 && getFoldedValues(key).has(words.join(' '));
+};
+
 export function isValidValue(key: string, value: string): boolean {
   if (isKnownValue(key, value)) return true;
   if (containsPlaceholder(value)) return false;
@@ -56,6 +73,7 @@ export function isValidValue(key: string, value: string): boolean {
     parsed = parseValue(trimmed);
   }
   if (!isWellFormed(parsed)) return false;
+  if (isKnownWords(key, parsed.nodes)) return true;
   if (isStandaloneVar(parsed.nodes)) return true;
   const validator = getValidator(key);
   return validator !== null && validator(parsed);
