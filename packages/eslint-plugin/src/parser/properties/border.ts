@@ -20,7 +20,6 @@ import {
   math,
   nonNegative,
   number,
-  numberOrVar,
   percentage,
   varRef,
 } from '../primitives';
@@ -55,8 +54,14 @@ export const lineStyle: Matcher = keywordOrVar(...LINE_STYLES);
 const lineStyleKeyword = keyword(...LINE_STYLES);
 const lineWidthKeyword = keyword('thin', 'medium', 'thick');
 
+const outlineStyleKeyword = keyword(
+  'auto',
+  ...LINE_STYLES.filter((style) => style !== 'hidden'),
+);
+
 const borderShorthand = (key: string): Validator => {
-  const width = alt(lineWidthKeyword, lengthValue(key));
+  const width = alt(lineWidthKeyword, nonNegative(lengthValue(key)));
+  const style = key === 'outline' ? outlineStyleKeyword : lineStyleKeyword;
   return (value) => {
     const words = wordsOf(value, true);
     if (!words.nodes.length || words.nodes.length > 3) return false;
@@ -68,7 +73,7 @@ const borderShorthand = (key: string): Validator => {
         matchesNodes(matcher, source, [node]);
       const group = single(width)
         ? 'width'
-        : single(lineStyleKeyword)
+        : single(style)
           ? 'style'
           : isColorNode(node, source)
             ? 'color'
@@ -81,21 +86,31 @@ const borderShorthand = (key: string): Validator => {
 };
 
 const borderImage = (): Validator => {
-  const width = alt(varRef, length, percentage, numberOrVar, keyword('auto'));
-  const outset = alt(varRef, length, numberOrVar);
-  return grammar(
-    seq(
-      alt(image, varRef, keyword('none')),
-      opt(then('any', alt(varRef, borderImageSliceValue))),
-      opt(seq(slash(), rep(width, 1, 4))),
-      opt(seq(slash(), rep(outset, 1, 4))),
-      rep(
-        then('any', keywordOrVar('stretch', 'repeat', 'round', 'space')),
-        0,
-        2,
-        (_, pos) => [pos],
-      ),
+  const widths = rep(
+    alt(
+      nonNegative(alt(length, percentage, number)),
+      math,
+      varRef,
+      keyword('auto'),
     ),
+    1,
+    4,
+  );
+  const outsets = rep(
+    alt(nonNegative(alt(length, number)), math, varRef),
+    1,
+    4,
+  );
+  const slice = seq(
+    borderImageSliceValue,
+    opt(alt(seq(slash(), widths), seq(slash(), opt(widths), slash(), outsets))),
+  );
+  return grammar(
+    unordered([
+      alt(image, varRef, keyword('none')),
+      slice,
+      rep(keywordOrVar('stretch', 'repeat', 'round', 'space'), 1, 2),
+    ]),
   );
 };
 
@@ -112,6 +127,8 @@ export const borderValidators: Record<string, () => Validator> = {
     borderColorProperties.map((key) => [key, () => grammar(rep(color, 1, 4))]),
   ),
   borderImage,
+  borderBlockStyle: () => grammar(rep(lineStyle, 1, 2)),
+  borderInlineStyle: () => grammar(rep(lineStyle, 1, 2)),
   borderImageRepeat: repeatPair,
   maskBorderRepeat: repeatPair,
 };
