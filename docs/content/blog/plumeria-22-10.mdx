@@ -1,0 +1,76 @@
+---
+title: 'Plumeria 22.10'
+description: 'ESLint follows units through CSS calculations, checks the shape of named grid areas, and accepts more valid CSS values.'
+date: '2026-12-18'
+---
+
+import { GitHubUser } from 'component/GitHubUser'
+
+<div style={{ display: 'flex', gap: 16, margin: '24px 0' }}>
+  <GitHubUser username="refirst11" subtext="Plumeria Core" />
+  <GitHubUser username="Anionix" subtext="Plumeria Core" />
+</div>
+
+## What type does calc() return?
+
+How many 500 ms intervals fit into one second? Both values are times, but the answer is a number. In Plumeria 22.10, `@plumeria/eslint-plugin` accepts this registration without a warning.
+
+```ts
+import * as css from '@plumeria/core';
+
+export const intervals = css.varType({
+  syntax: '<number>',
+  initialValue: 'calc(1s / 500ms)',
+});
+```
+
+Previously, `validate-values` saw the time units and reported a type mismatch. It now follows the operators and parentheses in the expression. Dividing one time by another cancels the units, even when one value uses seconds and the other uses milliseconds.
+
+The same check catches mistakes that used to pass. For a custom property declared with `syntax: '<length>'`, changing a single operator can change the result.
+
+| Initial value | What ESLint sees |
+| --- | --- |
+| `calc(1px * 2)` | A length. The number scales the length. |
+| `calc(1px + 2)` | An invalid sum. A length and a number cannot be added. |
+| `calc(1px / 1px)` | A number. The units cancel. |
+| `calc(2px * 3px / 1px)` | A length. The division cancels one of the two length factors. |
+
+## Named grid areas
+
+A typo in a grid can leave every row the right width and still break the layout. Consider these two values for `gridTemplateAreas`.
+
+```css
+"a b"
+"a b"
+```
+
+Here, each name occupies a full column. Swap the two cells in the second row and the two occurrences of each name sit diagonally across from each other.
+
+```css
+"a b"
+"b a"
+```
+
+`validate-values` now reports the second layout. It checks that every row has the same number of cells and that each named area fills a rectangle. If you see this warning, check the spelling of the names as well as the number of columns.
+
+## Fewer false positives
+
+Several values that previously triggered warnings now pass. The rule also checks the parts of each value that depend on the surrounding syntax.
+
+| Property | Accepted | Reported |
+| --- | --- | --- |
+| `gridTemplateRows` | `subgrid repeat(2, [foo])` | `subgrid repeat(2, 1fr)` |
+| `color` | `rgb(from red r g b / alpha)` | `rgb(from red foo bar baz)` |
+| `filter` | `blur()` | `blur(-1px)` |
+
+For example, a subgrid inherits its track sizes from its parent. You can repeat line names on that axis, but you cannot use `repeat()` to give those tracks a new size.
+
+The rule also accepts percentage bases in the `flex` shorthand, including `1 1 0%`. If you added a lint suppression for one of these values, you can remove it and run ESLint again.
+
+## 22.10.0 (Dec 18, 2026)
+
+- Fix: Accept valid CSS shorthands, relative colors, subgrids, and filters in `validate-values`.
+- Fix: Report malformed grid areas and out-of-range CSS values.
+- Fix: Check CSS math expressions against the declared syntax in `css.varType()`.
+- Fix: Report unmatched parentheses in at-rule conditions.
+- Update: Pin the compiler's `@emnapi/core` and `@emnapi/runtime` development dependencies to 1.11.3.
