@@ -74,7 +74,7 @@ export const effectValidators: Record<string, () => Validator> = {
   filter,
   backdropFilter: filter,
   boxShadow,
-  scrollbarColor: () => grammar(seq(color, opt(then('any', color)))),
+  scrollbarColor: () => grammar(spaced('any', color, color)),
   overflowClipMargin: () => {
     const lvp = lengthValue('overflowClipMargin');
     const box = keywordOrVar('border-box', 'padding-box', 'content-box');
