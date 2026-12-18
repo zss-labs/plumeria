@@ -107,6 +107,7 @@ export const lengthValueProperties = [
 ];
 
 export const lengthPercentage = [
+  'textIndent',
   'animationRange',
   'animationRangeEnd',
   'animationRangeStart',
@@ -417,6 +418,7 @@ export const dashedIdentListProperties = [
 export const keywordListProperties = [
   'animationComposition',
   'scrollTimelineAxis',
+  'transitionBehavior',
   'viewTimelineAxis',
 ];
 
@@ -548,6 +550,7 @@ export const nonNegativeProperties = new Set([
   'borderInlineStartWidth',
   'borderInlineEndWidth',
   'borderImageWidth',
+  'borderImageOutset',
   'borderSpacing',
   'gap',
   'rowGap',
