@@ -7,6 +7,7 @@ import {
   rep,
   seq,
   spaced,
+  term,
   then,
   unordered,
   ws,
@@ -15,13 +16,14 @@ import {
 import {
   angleOrVar,
   fn,
-  gradient,
+  isNumberNode,
   keyword,
   keywordOrVar,
   length,
   math,
   nonNegative,
-  numberOrVar,
+  number,
+  numericValue,
   percentage,
   url,
   varRef,
@@ -40,15 +42,24 @@ const filter = (): Validator => {
       'sepia',
       'saturate',
     ],
-    alt(numberOrVar, percentage),
+    opt(alt(nonNegative(alt(number, percentage)), math, varRef)),
   );
-  const blur = fn(['blur'], alt(length, math, varRef));
-  const hueRotate = fn(['hue-rotate'], angleOrVar);
+  const blur = fn(['blur'], opt(alt(nonNegative(length), math, varRef)));
+  const hueRotate = fn(
+    ['hue-rotate'],
+    opt(
+      alt(
+        angleOrVar,
+        math,
+        term((node) => isNumberNode(node) && numericValue(node) === 0),
+      ),
+    ),
+  );
   const dropShadow = fn(
     ['drop-shadow'],
     alt(varRef, shadow(lengthValue('boxShadow'), false)),
   );
-  const item = alt(amount, blur, hueRotate, dropShadow, url, gradient, varRef);
+  const item = alt(amount, blur, hueRotate, dropShadow, url, varRef);
   return grammar(rep(item, 1, Infinity, ws('opt')));
 };
 
