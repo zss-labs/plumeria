@@ -1,4 +1,10 @@
-import { identValue, isFunction, isWhitespace, type ValueNode } from '..';
+import {
+  identValue,
+  isFunction,
+  isWhitespace,
+  TokenType,
+  type ValueNode,
+} from '..';
 import {
   alt,
   comma,
@@ -6,9 +12,9 @@ import {
   rep,
   seq,
   slash,
-  spaced,
   term,
   then,
+  unordered,
   ws,
   type Matcher,
 } from '../grammar';
@@ -53,11 +59,6 @@ const lineNames: Matcher = alt(
         .every((child) => isLineName(identValue(child) ?? '')),
   ),
   varRef,
-);
-
-const trackKeyword = alt(
-  spaced('any', keyword('row', 'column'), keyword('dense')),
-  keyword('auto', 'min-content', 'max-content', 'masonry', 'row', 'column'),
 );
 
 const fixedBreadth = alt(nonNegative(alt(length, percentage)), math, varRef);
@@ -105,7 +106,7 @@ const varFunction = (...names: string[]): Matcher =>
 
 const track = (key: string, repeatable = true): Matcher =>
   alt(
-    trackKeyword,
+    keyword('auto', 'min-content', 'max-content'),
     nonNegative(alt(lengthValue(key), flex, percentage)),
     minmax,
     fitContent,
@@ -142,7 +143,7 @@ const autoRepeatCount = (nodes: ValueNode[]): number =>
 
 const trackList = (key: string): Validator => {
   const base = grammar(
-    alt(subgrid, rep(alt(track(key), lineNames), 1, Infinity)),
+    alt(subgrid, keyword('masonry'), repeatTracks(track(key))),
   );
   return (value) => autoRepeatCount(value.nodes) <= 1 && base(value);
 };
@@ -171,12 +172,65 @@ const template = (key: string, flow: boolean): Validator => {
   };
 };
 
+const stringValue = (node: ValueNode): string =>
+  node.kind === 'token' && node.token[0] === TokenType.String
+    ? node.token[4].value
+    : '';
+
+const AREA_CELL = /\.+|[\w\-\u0080-\u{10ffff}]+|\S/gu;
+
+const areaCells = (row: string): string[] => row.match(AREA_CELL) ?? [];
+
+const isAreaCell = (cell: string): boolean =>
+  cell[0] === '.' || /^[\w\-\u0080-\u{10ffff}]+$/u.test(cell);
+
+function isAreaGrid(rows: string[][]): boolean {
+  const width = rows[0]?.length ?? 0;
+  if (!width || rows.some((row) => row.length !== width)) return false;
+  const areas = new Map<
+    string,
+    { top: number; bottom: number; left: number; right: number; count: number }
+  >();
+  for (const [y, row] of rows.entries()) {
+    for (const [x, cell] of row.entries()) {
+      if (!isAreaCell(cell)) return false;
+      if (cell[0] === '.') continue;
+      const area = areas.get(cell);
+      if (!area) {
+        areas.set(cell, { top: y, bottom: y, left: x, right: x, count: 1 });
+        continue;
+      }
+      area.top = Math.min(area.top, y);
+      area.bottom = Math.max(area.bottom, y);
+      area.left = Math.min(area.left, x);
+      area.right = Math.max(area.right, x);
+      area.count++;
+    }
+  }
+  return [...areas.values()].every(
+    (area) =>
+      (area.bottom - area.top + 1) * (area.right - area.left + 1) ===
+      area.count,
+  );
+}
+
 export const gridValidators: Record<string, () => Validator> = {
   grid: () => template('grid', true),
   gridTemplate: () => template('gridTemplate', false),
   gridTemplateColumns: () => trackList('gridTemplateColumns'),
   gridTemplateRows: () => trackList('gridTemplateRows'),
-  gridTemplateAreas: () => grammar(rep(string, 1, Infinity)),
+  gridTemplateAreas: () => {
+    const base = grammar(rep(string, 1, Infinity));
+    return (value) =>
+      base(value) &&
+      isAreaGrid(
+        value.nodes
+          .filter((node) => !isWhitespace(node))
+          .map((node) => areaCells(stringValue(node))),
+      );
+  },
+  gridAutoFlow: () =>
+    grammar(unordered([keyword('row', 'column'), keyword('dense')])),
   gridAutoColumns: () =>
     grammar(rep(track('gridAutoColumns', false), 1, Infinity)),
   gridAutoRows: () => grammar(rep(track('gridAutoRows', false), 1, Infinity)),
