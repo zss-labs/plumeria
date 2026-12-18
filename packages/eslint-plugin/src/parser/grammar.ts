@@ -14,7 +14,7 @@ export interface Input {
 
 export type Matcher = (input: Input, pos: number) => number[];
 
-export type Gap = 'none' | 'opt' | 'any' | 'one' | 'space';
+export type Gap = 'none' | 'opt' | 'any';
 
 export function toInput(source: string, nodes: ValueNode[]): Input {
   const items: Item[] = [];
@@ -43,10 +43,6 @@ const gapOk = (gap: string, kind: Gap): boolean => {
       return true;
     case 'any':
       return gap.length > 0;
-    case 'one':
-      return gap.length === 1;
-    case 'space':
-      return gap === ' ';
   }
 };
 
