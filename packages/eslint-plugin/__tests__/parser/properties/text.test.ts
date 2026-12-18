@@ -19,6 +19,7 @@ test.each([
   ['textShadow', 'red 2px 2px 4px'],
   ['textIndent', '2em'],
   ['textIndent', '2em hanging'],
+  ['textIndent', '2em '],
   ['textDecorationLine', 'underline'],
   ['textDecorationLine', 'underline overline'],
   ['textDecorationLine', 'var(--decoration)'],
@@ -28,6 +29,6 @@ test.each([
   expect(isValidValue(key, value)).toBe(true);
 });
 
-test.each([['textIndent', '2em ']])('rejects %s with %s', (key, value) => {
+test.each([['textIndent', '  ']])('rejects %s with %s', (key, value) => {
   expect(isValidValue(key, value)).toBe(false);
 });
