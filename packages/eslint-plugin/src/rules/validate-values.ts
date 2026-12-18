@@ -6,6 +6,7 @@ import { Rule, Scope } from 'eslint';
 import type {
   ImportSpecifier,
   Literal,
+  MemberExpression,
   Node,
   ObjectExpression,
   Property,
@@ -41,6 +42,13 @@ const literalValue = (node: Node): Literal['value'] | undefined => {
   )
     return node.operator === '-' ? -node.argument.value : node.argument.value;
   return undefined;
+};
+
+const memberName = (callee: MemberExpression): string | null => {
+  if (!callee.computed)
+    return callee.property.type === 'Identifier' ? callee.property.name : null;
+  const raw = literalValue(callee.property);
+  return typeof raw === 'string' ? raw : null;
 };
 
 const numberValidatedProperties = new Set([
@@ -219,18 +227,13 @@ export const validateValues: Rule.RuleModule = {
       let syntax = '*';
       let initialValue: Property['value'] | null = null;
       for (const prop of arg.properties) {
-        if (
-          prop.type !== 'Property' ||
-          prop.computed ||
-          prop.key.type !== 'Identifier'
-        ) {
-          continue;
-        }
-        if (prop.key.name === 'syntax') {
-          if (prop.value.type !== 'Literal') return;
-          if (typeof prop.value.value !== 'string') return;
-          syntax = prop.value.value;
-        } else if (prop.key.name === 'initialValue') {
+        if (prop.type !== 'Property') continue;
+        const key = staticKey(prop);
+        if (key === 'syntax') {
+          const raw = literalValue(prop.value);
+          if (typeof raw !== 'string') return;
+          syntax = raw;
+        } else if (key === 'initialValue') {
           initialValue = prop.value;
         }
       }
@@ -276,9 +279,8 @@ export const validateValues: Rule.RuleModule = {
         }
         const calleeName =
           node.callee.type === 'MemberExpression'
-            ? aliasOf(node.callee.object) === 'NAMESPACE' &&
-              node.callee.property.type === 'Identifier'
-              ? node.callee.property.name
+            ? aliasOf(node.callee.object) === 'NAMESPACE'
+              ? memberName(node.callee)
               : null
             : aliasOf(node.callee);
         if (calleeName === 'varType') {
