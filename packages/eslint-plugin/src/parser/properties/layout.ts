@@ -5,7 +5,10 @@ import {
   keyword,
   keywordOrVar,
   length,
+  math,
+  nonNegative,
   numberOrVar,
+  positiveInteger,
   varRef,
 } from '../primitives';
 import { containIntrinsicProperties } from './groups';
@@ -86,7 +89,10 @@ const columns = (): Validator => {
   const auto = keyword('auto');
   return grammar(
     unordered(
-      [alt(lengthValue('columns'), auto), alt(numberOrVar, auto)],
+      [
+        alt(nonNegative(alt(length, math, varRef)), auto),
+        alt(positiveInteger, auto),
+      ],
       1,
       ws('opt'),
     ),
