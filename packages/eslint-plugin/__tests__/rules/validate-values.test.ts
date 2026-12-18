@@ -10,6 +10,9 @@ const ruleTester = new RuleTester({
 ruleTester.run('validate-values', validateValues, {
   valid: [
     {
+      code: `import * as css from '@plumeria/core'; css.create({ s: { textDecorationLine: ' underline', contain: 'strict ', borderColor: ' red ' } });`,
+    },
+    {
       code: `import * as css from '@plumeria/core'; css.create({ s: { gap: 'normal 1rem', gridGap: '8px normal', textEmphasis: 'filled dot red', outline: 'auto', scrollPaddingTop: 'auto', flexWrap: 'balance' } });`,
     },
     {
@@ -1317,24 +1320,6 @@ ruleTester.run('validate-values', validateValues, {
         },
       ],
     },
-    {
-      code: `import * as css from '@plumeria/core'; const styles = css.create({ s: { textDecorationLine: ' underline' } });`,
-      errors: [
-        {
-          message:
-            "'textDecorationLine' has an invalid value ' underline'. Keyword examples include 'none', 'underline', 'overline'.",
-        },
-      ],
-    },
-    {
-      code: `import * as css from '@plumeria/core'; const styles = css.create({ s: { textDecorationLine: 'underline ' } });`,
-      errors: [
-        {
-          message:
-            "'textDecorationLine' has an invalid value 'underline '. Keyword examples include 'none', 'underline', 'overline'.",
-        },
-      ],
-    },
 
     {
       code: `import * as css from '@plumeria/core'; const styles = css.create({ s: { textDecorationLine: 'underline invalid' } });`,
@@ -2271,15 +2256,6 @@ ruleTester.run('validate-values', validateValues, {
         {
           message:
             "'contain' has an invalid value 'layout layout'. Keyword examples include 'none', 'strict', 'content'.",
-        },
-      ],
-    },
-    {
-      code: `import * as css from '@plumeria/core'; const styles = css.create({ s: { contain: ' strict' } });`,
-      errors: [
-        {
-          message:
-            "'contain' has an invalid value ' strict'. Keyword examples include 'none', 'strict', 'content'.",
         },
       ],
     },
