@@ -12,6 +12,7 @@ import {
   varRef,
 } from '../primitives';
 import { containIntrinsicProperties } from './groups';
+import { validData } from '../../util/validData';
 import { lengthValue } from './length';
 import { grammar, wordsOf, type Validator } from './shared';
 
@@ -73,13 +74,14 @@ const contain: Validator = (value) => {
 };
 
 const flex = (): Validator => {
-  const lvp = lengthValue('flex');
-  const basis = alt(numberOrVar, lvp);
+  const factors = seq(numberOrVar, opt(then('any', numberOrVar)));
+  const basis = alt(lengthValue('flexBasis'), keyword(...validData.flexBasis));
   return grammar(
     alt(
+      factors,
       basis,
-      spaced('any', numberOrVar, basis),
-      spaced('any', numberOrVar, numberOrVar, alt(lvp, keyword('auto'))),
+      spaced('any', factors, basis),
+      spaced('any', basis, factors),
     ),
     { edges: true },
   );
@@ -111,11 +113,10 @@ export const layoutValidators: Record<string, () => Validator> = {
   columns,
   flexFlow: () =>
     grammar(
-      spaced(
-        'any',
+      unordered([
         keywordOrVar('row', 'row-reverse', 'column', 'column-reverse'),
         keywordOrVar('nowrap', 'wrap', 'wrap-reverse'),
-      ),
+      ]),
     ),
   overflow: () => {
     const item = keywordOrVar('visible', 'hidden', 'clip', 'scroll', 'auto');
@@ -123,19 +124,14 @@ export const layoutValidators: Record<string, () => Validator> = {
   },
   overscrollBehavior: () => {
     const item = keywordOrVar('auto', 'contain');
-    return grammar(alt(item, spaced('space', item, item)));
+    return grammar(alt(item, spaced('any', item, item)));
   },
   aspectRatio: () =>
     grammar(
-      seq(
-        opt(seq(keyword('auto'), ws('any'))),
-        alt(
-          varRef,
-          seq(numberOrVar, opt(seq(slash(), numberOrVar))),
-          keyword('auto'),
-        ),
-        opt(then('any', keyword('auto'))),
-      ),
+      unordered([
+        keyword('auto'),
+        seq(numberOrVar, opt(seq(slash(), numberOrVar))),
+      ]),
     ),
   ...Object.fromEntries(
     containIntrinsicProperties.map((key) => [
