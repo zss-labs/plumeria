@@ -111,10 +111,7 @@ export const ANY_VALUE_PROPERTIES = [
   'viewTimeline',
 ];
 
-const LINE_TERMINATORS = ['\n', '\r', '\u2028', '\u2029'];
-
-const anyValue: Validator = ({ source }) =>
-  source.length > 0 && !LINE_TERMINATORS.some((char) => source.includes(char));
+const anyValue: Validator = ({ source }) => source.length > 0;
 
 const isDashedIdent = (node: ValueNode): boolean => {
   const name = identValue(node);
