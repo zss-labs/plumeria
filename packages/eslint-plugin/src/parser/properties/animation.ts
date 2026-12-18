@@ -15,6 +15,9 @@ import {
   isNumberNode,
   keyword,
   keywordOrVar,
+  math,
+  nonNegative,
+  number,
   numberOrVar,
   numericValue,
   percentage,
@@ -115,8 +118,7 @@ const easing = alt(
   varRef,
 );
 
-const commaList = (item: Matcher, before: 'opt' | 'none' = 'opt'): Validator =>
-  grammar(list(item, comma(before, 'opt')));
+const commaList = (item: Matcher): Validator => grammar(list(item, comma()));
 
 const range = (key: string): Validator => {
   const lvp = lengthValue(key);
@@ -137,26 +139,26 @@ export const animationValidators: Record<string, () => Validator> = {
   animationTimingFunction: () => commaList(easing),
   transitionTimingFunction: () => commaList(easing),
   animationIterationCount: () =>
-    commaList(alt(numberOrVar, keyword('infinite')), 'none'),
-  animationPlayState: () =>
-    commaList(keywordOrVar('paused', 'running'), 'none'),
+    commaList(alt(nonNegative(number), math, varRef, keyword('infinite'))),
+  animationPlayState: () => commaList(keywordOrVar('paused', 'running')),
   animationFillMode: () =>
-    commaList(keywordOrVar('none', 'forwards', 'backwards', 'both'), 'none'),
+    commaList(keywordOrVar('none', 'forwards', 'backwards', 'both')),
   animationDirection: () =>
     commaList(
       keywordOrVar('normal', 'reverse', 'alternate', 'alternate-reverse'),
-      'none',
     ),
   ...Object.fromEntries(RANGE_PROPERTIES.map((key) => [key, () => range(key)])),
   ...Object.fromEntries(
-    [
-      'animationDelay',
-      'animationDuration',
-      'transitionDelay',
-      'transitionDuration',
-    ].map((key) => [
+    (
+      [
+        ['animationDelay', time],
+        ['animationDuration', alt(nonNegative(time), keyword('auto'))],
+        ['transitionDelay', time],
+        ['transitionDuration', nonNegative(time)],
+      ] as const
+    ).map(([key, item]) => [
       key,
-      () => grammar(list(alt(time, varRef), comma('none', 'one'))),
+      () => grammar(list(alt(item, math, varRef), comma())),
     ]),
   ),
   interestDelay: () =>
