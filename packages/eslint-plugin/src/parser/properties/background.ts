@@ -51,7 +51,7 @@ const lp = alt(length, percentage, math, varRef);
 const side = (edges: string[]): Matcher =>
   alt(keyword('center'), seq(keyword(...edges), opt(then('any', lp))));
 
-const position = alt(
+export const position = alt(
   alt(lp, keyword(...POSITION_KEYWORDS)),
   spaced(
     'any',
@@ -71,7 +71,7 @@ const sizeItem = alt(
   keyword('auto'),
 );
 
-const size = alt(keyword('cover', 'contain'), rep(sizeItem, 1, 2));
+export const size = alt(keyword('cover', 'contain'), rep(sizeItem, 1, 2));
 
 export const repeatStyle = alt(
   keyword('repeat-x', 'repeat-y'),
@@ -101,7 +101,13 @@ export const backgroundValidators: Record<string, () => Validator> = {
   backgroundBlendMode: () => commaList(keywordOrVar(...BLEND_MODES)),
   backgroundImage: () => commaList(alt(image, varRef, keyword('none'))),
   backgroundOrigin: () => commaList(keywordOrVar(...BOXES)),
-  backgroundClip: () => commaList(keywordOrVar(...BOXES)),
+  backgroundClip: () =>
+    commaList(
+      alt(
+        keywordOrVar(...BOXES),
+        unordered([keyword('border-area'), keyword('text')]),
+      ),
+    ),
   backgroundPosition: () => commaList(position),
   backgroundSize: () => commaList(size),
   backgroundPositionX: () =>
