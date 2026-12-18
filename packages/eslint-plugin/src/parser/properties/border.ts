@@ -85,7 +85,7 @@ const borderShorthand = (key: string): Validator => {
   };
 };
 
-const borderImage = (): Validator => {
+export const borderImageLayer = (extra: Matcher[] = []): Matcher => {
   const widths = rep(
     alt(
       nonNegative(alt(length, percentage, number)),
@@ -105,13 +105,12 @@ const borderImage = (): Validator => {
     borderImageSliceValue,
     opt(alt(seq(slash(), widths), seq(slash(), opt(widths), slash(), outsets))),
   );
-  return grammar(
-    unordered([
-      alt(image, varRef, keyword('none')),
-      slice,
-      rep(keywordOrVar('stretch', 'repeat', 'round', 'space'), 1, 2),
-    ]),
-  );
+  return unordered([
+    alt(image, varRef, keyword('none')),
+    slice,
+    rep(keywordOrVar('stretch', 'repeat', 'round', 'space'), 1, 2),
+    ...extra,
+  ]);
 };
 
 const repeatPair = (): Validator => {
@@ -126,7 +125,7 @@ export const borderValidators: Record<string, () => Validator> = {
   ...Object.fromEntries(
     borderColorProperties.map((key) => [key, () => grammar(rep(color, 1, 4))]),
   ),
-  borderImage,
+  borderImage: () => grammar(borderImageLayer()),
   borderBlockStyle: () => grammar(rep(lineStyle, 1, 2)),
   borderInlineStyle: () => grammar(rep(lineStyle, 1, 2)),
   borderImageRepeat: repeatPair,
