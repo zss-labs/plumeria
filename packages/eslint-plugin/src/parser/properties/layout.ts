@@ -152,9 +152,18 @@ export const layoutValidators: Record<string, () => Validator> = {
       ),
     ),
   scrollSnapAlign: () => {
-    const item = keywordOrVar('start', 'end', 'center');
+    const item = keywordOrVar('none', 'start', 'end', 'center');
     return grammar(alt(item, spaced('any', item, item)));
   },
+  scrollbarGutter: () =>
+    grammar(
+      unordered(
+        [keywordOrVar('stable'), keywordOrVar('both-edges')],
+        1,
+        ws(),
+        [0],
+      ),
+    ),
   paintOrder: () =>
     grammar(
       alt(
