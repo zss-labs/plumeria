@@ -5,16 +5,22 @@ import {
   someNode,
   splitByComma,
   splitByWhitespace,
+  TokenType,
+  type FunctionNode,
   type ValueNode,
 } from '.';
 import { isColorNode } from './color';
-import { alt, matchesNodes, type Matcher } from './grammar';
+import { alt, matchesNodes, term, type Matcher } from './grammar';
 import {
   angle,
-  calc,
+  hasContent,
   image,
   integer,
+  isAngleNode,
   isDimension,
+  isLengthNode,
+  isResolutionNode,
+  isTimeNode,
   isVar,
   length,
   number,
@@ -55,31 +61,183 @@ const exactly =
   (source, nodes) =>
     matchesNodes(alt(...matchers), source, nodes);
 
-const isAsciiCustomIdent = (name: string): boolean => {
-  const body = name.startsWith('-') ? name.slice(1) : name;
-  const first = body[0]?.toLowerCase();
-  if (!first || !((first >= 'a' && first <= 'z') || first === '_'))
-    return false;
-  return [...body].every((char) => {
-    const lower = char.toLowerCase();
-    return (
-      (lower >= 'a' && lower <= 'z') ||
-      (char >= '0' && char <= '9') ||
-      char === '_' ||
-      char === '-'
-    );
-  });
+type MathType = 'length' | 'percentage' | 'angle' | 'time' | 'resolution';
+
+const MATH_CONSTANTS = new Set(['pi', 'e', 'infinity', '-infinity', 'nan']);
+const ROUNDING_STRATEGIES = new Set(['nearest', 'up', 'down', 'to-zero']);
+
+interface Signature {
+  min: number;
+  max: number;
+  args: 'same' | 'number' | 'numberOrAngle' | 'any';
+  result: 'same' | 'number' | 'angle';
+}
+
+const signature = (
+  min: number,
+  max: number,
+  args: Signature['args'],
+  result: Signature['result'],
+): Signature => ({ min, max, args, result });
+
+const SIGNATURES: Record<string, Signature> = {
+  calc: signature(1, 1, 'same', 'same'),
+  min: signature(1, Infinity, 'same', 'same'),
+  max: signature(1, Infinity, 'same', 'same'),
+  hypot: signature(1, Infinity, 'same', 'same'),
+  clamp: signature(3, 3, 'same', 'same'),
+  round: signature(1, 2, 'same', 'same'),
+  mod: signature(2, 2, 'same', 'same'),
+  rem: signature(2, 2, 'same', 'same'),
+  abs: signature(1, 1, 'same', 'same'),
+  sign: signature(1, 1, 'any', 'number'),
+  sin: signature(1, 1, 'numberOrAngle', 'number'),
+  cos: signature(1, 1, 'numberOrAngle', 'number'),
+  tan: signature(1, 1, 'numberOrAngle', 'number'),
+  asin: signature(1, 1, 'number', 'angle'),
+  acos: signature(1, 1, 'number', 'angle'),
+  atan: signature(1, 1, 'number', 'angle'),
+  atan2: signature(2, 2, 'same', 'angle'),
+  pow: signature(2, 2, 'number', 'number'),
+  sqrt: signature(1, 1, 'number', 'number'),
+  exp: signature(1, 1, 'number', 'number'),
+  log: signature(1, 2, 'number', 'number'),
 };
 
+const categoryOf = (types: Set<MathType>): string => {
+  const units = [...types].filter((type) => type !== 'percentage').sort();
+  if (units.length) return units.join();
+  return types.size ? 'percentage' : 'number';
+};
+
+const compatible = (a: string, b: string): boolean =>
+  a === b ||
+  (a === 'percentage' && b !== 'number') ||
+  (b === 'percentage' && a !== 'number');
+
+const singleIdent = (nodes: ValueNode[]): string | null => {
+  const items = nodes.filter((node) => !isWhitespace(node));
+  return items.length === 1
+    ? (identValue(items[0])?.toLowerCase() ?? null)
+    : null;
+};
+
+const argumentFits = (args: Signature['args'], category: string): boolean => {
+  switch (args) {
+    case 'number':
+      return category === 'number';
+    case 'numberOrAngle':
+      return category === 'number' || category === 'angle';
+    default:
+      return true;
+  }
+};
+
+function functionTypes(node: FunctionNode, types: Set<MathType>): boolean {
+  if (!Object.hasOwn(SIGNATURES, node.name) || !hasContent(node)) return false;
+  const sig = SIGNATURES[node.name];
+  let args = splitByComma(node.children);
+  if (args.some((arg) => arg.every(isWhitespace))) return false;
+  if (
+    node.name === 'round' &&
+    ROUNDING_STRATEGIES.has(singleIdent(args[0]) ?? '')
+  )
+    args = args.slice(1);
+  if (args.length < sig.min || args.length > sig.max) return false;
+  const result = new Set<MathType>();
+  let category: string | null = null;
+  for (const [index, arg] of args.entries()) {
+    if (node.name === 'clamp' && index !== 1 && singleIdent(arg) === 'none')
+      continue;
+    const argTypes = new Set<MathType>();
+    if (!collectMathTypes(arg, argTypes)) return false;
+    const current = categoryOf(argTypes);
+    if (!argumentFits(sig.args, current)) return false;
+    if (sig.args === 'same') {
+      if (category !== null && !compatible(category, current)) return false;
+      if (category === null || category === 'percentage') category = current;
+    }
+    argTypes.forEach((type) => result.add(type));
+  }
+  if (
+    node.name === 'round' &&
+    args.length === 1 &&
+    categoryOf(result) !== 'number'
+  )
+    return false;
+  if (sig.result === 'angle') types.add('angle');
+  if (sig.result === 'same') result.forEach((type) => types.add(type));
+  return true;
+}
+
+function collectMathTypes(nodes: ValueNode[], types: Set<MathType>): boolean {
+  for (const node of nodes) {
+    if (node.kind === 'function') {
+      if (!functionTypes(node, types)) return false;
+      continue;
+    }
+    if (node.kind === 'block') {
+      if (!collectMathTypes(node.children, types)) return false;
+      continue;
+    }
+    switch (node.token[0]) {
+      case TokenType.Whitespace:
+      case TokenType.Comma:
+      case TokenType.Delim:
+      case TokenType.Number:
+        continue;
+      case TokenType.Percentage:
+        types.add('percentage');
+        continue;
+      case TokenType.Ident: {
+        const name = node.token[4].value.toLowerCase();
+        if (MATH_CONSTANTS.has(name)) continue;
+        return false;
+      }
+      case TokenType.Dimension: {
+        const type = isLengthNode(node)
+          ? 'length'
+          : isAngleNode(node)
+            ? 'angle'
+            : isTimeNode(node)
+              ? 'time'
+              : isResolutionNode(node)
+                ? 'resolution'
+                : null;
+        if (type === null) return false;
+        types.add(type);
+        continue;
+      }
+      default:
+        return false;
+    }
+  }
+  return true;
+}
+
+const typedMath = (...accepted: (MathType | 'number')[]): Matcher =>
+  term((node) => {
+    if (node.kind !== 'function') return false;
+    const types = new Set<MathType>();
+    if (!functionTypes(node, types)) return false;
+    return types.size === 0
+      ? accepted.includes('number')
+      : [...types].every((type) => accepted.includes(type));
+  });
+
 const syntaxChecks: Record<string, NodeCheck> = {
-  '<length>': exactly(length, calc),
-  '<number>': exactly(number, calc),
-  '<integer>': exactly(integer, calc),
-  '<percentage>': exactly(percentage, calc),
-  '<length-percentage>': exactly(length, percentage, calc),
-  '<angle>': exactly(angle, calc),
-  '<time>': exactly(time, calc),
-  '<resolution>': exactly(resolution, calc),
+  '<length>': exactly(length, typedMath('length')),
+  '<number>': exactly(number, typedMath('number')),
+  '<integer>': exactly(integer, typedMath('number')),
+  '<percentage>': exactly(percentage, typedMath('percentage')),
+  '<length-percentage>': exactly(
+    length,
+    percentage,
+    typedMath('length', 'percentage'),
+  ),
+  '<angle>': exactly(angle, typedMath('angle')),
+  '<time>': exactly(time, typedMath('time')),
+  '<resolution>': exactly(resolution, typedMath('resolution')),
   '<color>': (source, nodes) => {
     const items = nodes.filter((node) => !isWhitespace(node));
     return (
@@ -94,7 +252,6 @@ const syntaxChecks: Record<string, NodeCheck> = {
     return (
       name !== null &&
       source.slice(nodes[0].start, nodes[0].end) === name &&
-      isAsciiCustomIdent(name) &&
       !globalValues.includes(name.toLowerCase()) &&
       name.toLowerCase() !== 'default'
     );
