@@ -18,6 +18,7 @@ import {
   percentage,
   url,
 } from '../primitives';
+import { repeatStyle } from './background';
 import { lengthValue } from './length';
 import { grammar, type Validator } from './shared';
 
@@ -29,16 +30,11 @@ const GEOMETRY_BOXES = [
   'stroke-box',
   'view-box',
 ];
-const REPEAT = ['repeat', 'space', 'round', 'no-repeat'];
 const POSITION = ['top', 'bottom', 'center', 'left', 'right'];
 
 const upTo = (matcher: Matcher, max: number): Matcher =>
   rep(matcher, 1, max, ws('space'));
 
-const repeatStyle = seq(
-  keywordOrVar(...REPEAT),
-  opt(then('any', keywordOrVar(...REPEAT))),
-);
 const origin = keywordOrVar(...GEOMETRY_BOXES, 'content', 'padding', 'border');
 const clip = keywordOrVar(
   ...GEOMETRY_BOXES,
