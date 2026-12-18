@@ -54,7 +54,7 @@ const OPACITY_PROPERTIES = new Set([
 ]);
 
 const upTo = (matcher: Matcher, max: number): Matcher =>
-  rep(matcher, 1, max, ws('space'));
+  rep(matcher, 1, max, ws());
 
 const lengthPair = (key: string, first?: Matcher): Matcher => {
   const lvp = lengthValue(key);
@@ -148,7 +148,7 @@ export const numericValidators: Record<string, () => Validator> = {
     grammar(
       seq(
         numberOrVar,
-        opt(then('space', alt(integerOrVar, keyword('drop', 'raise')))),
+        opt(then('any', alt(integerOrVar, keyword('drop', 'raise')))),
       ),
     ),
   hyphenateLimitChars: () =>
