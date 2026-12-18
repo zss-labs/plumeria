@@ -22,7 +22,6 @@ import {
   percentage,
   varRef,
 } from '../primitives';
-import { lengthValue } from './length';
 import { grammar, type Validator } from './shared';
 
 const POSITION_KEYWORDS = ['top', 'bottom', 'center', 'left', 'right'];
@@ -62,6 +61,9 @@ const position = alt(
   unordered([side(['left', 'right']), side(['top', 'bottom'])], 2),
 );
 
+const axisPosition = (...edges: string[]): Matcher =>
+  alt(keyword('center'), seq(keywordOrVar(...edges), opt(then('any', lp))), lp);
+
 const sizeItem = alt(
   nonNegative(alt(length, percentage)),
   math,
@@ -79,7 +81,7 @@ export const repeatStyle = alt(
 const background = (): Validator => {
   const layer = (final: boolean): Matcher =>
     unordered([
-      alt(image, varRef),
+      alt(image, varRef, keyword('none')),
       seq(position, opt(seq(slash(), size))),
       repeatStyle,
       keywordOrVar('scroll', 'fixed', 'local'),
@@ -103,7 +105,7 @@ export const backgroundValidators: Record<string, () => Validator> = {
   backgroundPosition: () => commaList(position),
   backgroundSize: () => commaList(size),
   backgroundPositionX: () =>
-    commaList(rep(lengthValue('backgroundPositionX'), 1, 2)),
+    commaList(axisPosition('left', 'right', 'x-start', 'x-end')),
   backgroundPositionY: () =>
-    commaList(rep(lengthValue('backgroundPositionY'), 1, 2)),
+    commaList(axisPosition('top', 'bottom', 'y-start', 'y-end')),
 };
