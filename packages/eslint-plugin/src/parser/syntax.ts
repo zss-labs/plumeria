@@ -61,7 +61,18 @@ const exactly =
   (source, nodes) =>
     matchesNodes(alt(...matchers), source, nodes);
 
-type MathType = 'length' | 'percentage' | 'angle' | 'time' | 'resolution';
+interface CalcType {
+  dims: Record<string, number>;
+  hint: boolean;
+}
+
+const NUMBER_TYPE: CalcType = { dims: {}, hint: false };
+const ANGLE_TYPE: CalcType = { dims: { angle: 1 }, hint: false };
+
+const unitType = (dim: string): CalcType => ({
+  dims: { [dim]: 1 },
+  hint: false,
+});
 
 const MATH_CONSTANTS = new Set(['pi', 'e', 'infinity', '-infinity', 'nan']);
 const ROUNDING_STRATEGIES = new Set(['nearest', 'up', 'down', 'to-zero']);
@@ -104,16 +115,60 @@ const SIGNATURES: Record<string, Signature> = {
   log: signature(1, 2, 'number', 'number'),
 };
 
-const categoryOf = (types: Set<MathType>): string => {
-  const units = [...types].filter((type) => type !== 'percentage').sort();
-  if (units.length) return units.join();
-  return types.size ? 'percentage' : 'number';
+function multiply(a: CalcType, b: CalcType, sign: 1 | -1): CalcType {
+  if (a.hint || b.hint) {
+    a = asLength(a);
+    b = asLength(b);
+  }
+  const dims = { ...a.dims };
+  for (const [dim, power] of Object.entries(b.dims)) {
+    const next = (dims[dim] ?? 0) + sign * power;
+    if (next) dims[dim] = next;
+    else delete dims[dim];
+  }
+  return { dims, hint: a.hint || b.hint };
+}
+
+const sameDims = (a: CalcType, b: CalcType): boolean => {
+  const keys = Object.keys(a.dims);
+  return (
+    keys.length === Object.keys(b.dims).length &&
+    keys.every((dim) => a.dims[dim] === b.dims[dim])
+  );
 };
 
-const compatible = (a: string, b: string): boolean =>
-  a === b ||
-  (a === 'percentage' && b !== 'number') ||
-  (b === 'percentage' && a !== 'number');
+const soleDim = (type: CalcType): string | null => {
+  const entries = Object.entries(type.dims);
+  return entries.length === 1 && entries[0][1] === 1 ? entries[0][0] : null;
+};
+
+const isNumberType = (type: CalcType): boolean =>
+  !type.hint && !Object.keys(type.dims).length;
+
+function asLength(type: CalcType): CalcType {
+  const { percentage, ...dims } = type.dims;
+  if (!percentage) return type;
+  const power = (dims.length ?? 0) + percentage;
+  if (power) dims.length = power;
+  else delete dims.length;
+  return { dims, hint: true };
+}
+
+function add(a: CalcType, b: CalcType): CalcType | null {
+  if (sameDims(a, b)) return { dims: a.dims, hint: a.hint || b.hint };
+  const left = asLength(a);
+  const right = asLength(b);
+  return sameDims(left, right) ? { dims: left.dims, hint: true } : null;
+}
+
+function categoryOf(type: CalcType): string | null {
+  const entries = Object.entries(type.dims);
+  if (!entries.length) return type.hint ? null : 'number';
+  const dim = soleDim(type);
+  if (dim === null) return null;
+  if (!type.hint) return dim;
+  return dim === 'length' ? 'length-percentage' : null;
+}
 
 const singleIdent = (nodes: ValueNode[]): string | null => {
   const items = nodes.filter((node) => !isWhitespace(node));
@@ -122,107 +177,125 @@ const singleIdent = (nodes: ValueNode[]): string | null => {
     : null;
 };
 
-const argumentFits = (args: Signature['args'], category: string): boolean => {
+function dimensionType(node: ValueNode): CalcType | null {
+  if (isLengthNode(node)) return unitType('length');
+  if (isAngleNode(node)) return unitType('angle');
+  if (isTimeNode(node)) return unitType('time');
+  if (isResolutionNode(node)) return unitType('resolution');
+  return null;
+}
+
+function operandType(node: ValueNode): CalcType | null {
+  if (node.kind === 'function') return functionType(node);
+  if (node.kind === 'block')
+    return node.open === '(' ? expressionType(node.children) : null;
+  switch (node.token[0]) {
+    case TokenType.Number:
+      return NUMBER_TYPE;
+    case TokenType.Percentage:
+      return unitType('percentage');
+    case TokenType.Dimension:
+      return dimensionType(node);
+    case TokenType.Ident:
+      return MATH_CONSTANTS.has(node.token[4].value.toLowerCase())
+        ? NUMBER_TYPE
+        : null;
+    default:
+      return null;
+  }
+}
+
+const operatorOf = (node: ValueNode): string | null =>
+  node.kind === 'token' &&
+  node.token[0] === TokenType.Delim &&
+  '+-*/'.includes(node.token[4].value)
+    ? node.token[4].value
+    : null;
+
+const spacedAround = (nodes: ValueNode[], node: ValueNode): boolean => {
+  const index = nodes.indexOf(node);
+  return (
+    index > 0 &&
+    isWhitespace(nodes[index - 1]) &&
+    index + 1 < nodes.length &&
+    isWhitespace(nodes[index + 1])
+  );
+};
+
+function expressionType(nodes: ValueNode[]): CalcType | null {
+  const items = nodes.filter((node) => !isWhitespace(node));
+  if (items.length % 2 === 0) return null;
+  let sum: CalcType | null = null;
+  let product = operandType(items[0]);
+  for (let i = 1; product && i < items.length; i += 2) {
+    const operator = operatorOf(items[i]);
+    const right = operandType(items[i + 1]);
+    if (!operator || !right) return null;
+    if (
+      (operator === '+' || operator === '-') &&
+      !spacedAround(nodes, items[i])
+    )
+      return null;
+    if (operator === '*' || operator === '/') {
+      product = multiply(product, right, operator === '*' ? 1 : -1);
+      continue;
+    }
+    sum = sum ? add(sum, product) : product;
+    if (!sum) return null;
+    product = right;
+  }
+  if (!product) return null;
+  return sum ? add(sum, product) : product;
+}
+
+const argumentFits = (args: Signature['args'], type: CalcType): boolean => {
   switch (args) {
     case 'number':
-      return category === 'number';
+      return isNumberType(type);
     case 'numberOrAngle':
-      return category === 'number' || category === 'angle';
+      return isNumberType(type) || sameDims(type, ANGLE_TYPE);
     default:
       return true;
   }
 };
 
-function functionTypes(node: FunctionNode, types: Set<MathType>): boolean {
-  if (!Object.hasOwn(SIGNATURES, node.name) || !hasContent(node)) return false;
+function functionType(node: FunctionNode): CalcType | null {
+  if (!Object.hasOwn(SIGNATURES, node.name) || !hasContent(node)) return null;
   const sig = SIGNATURES[node.name];
   let args = splitByComma(node.children);
-  if (args.some((arg) => arg.every(isWhitespace))) return false;
+  if (args.some((arg) => arg.every(isWhitespace))) return null;
   if (
     node.name === 'round' &&
     ROUNDING_STRATEGIES.has(singleIdent(args[0]) ?? '')
   )
     args = args.slice(1);
-  if (args.length < sig.min || args.length > sig.max) return false;
-  const result = new Set<MathType>();
-  let category: string | null = null;
+  if (args.length < sig.min || args.length > sig.max) return null;
+  let folded: CalcType | null = null;
   for (const [index, arg] of args.entries()) {
     if (node.name === 'clamp' && index !== 1 && singleIdent(arg) === 'none')
       continue;
-    const argTypes = new Set<MathType>();
-    if (!collectMathTypes(arg, argTypes)) return false;
-    const current = categoryOf(argTypes);
-    if (!argumentFits(sig.args, current)) return false;
-    if (sig.args === 'same') {
-      if (category !== null && !compatible(category, current)) return false;
-      if (category === null || category === 'percentage') category = current;
-    }
-    argTypes.forEach((type) => result.add(type));
+    const type = expressionType(arg);
+    if (!type || !argumentFits(sig.args, type)) return null;
+    if (sig.args !== 'same') continue;
+    folded = folded ? add(folded, type) : type;
+    if (!folded) return null;
   }
-  if (
-    node.name === 'round' &&
-    args.length === 1 &&
-    categoryOf(result) !== 'number'
-  )
-    return false;
-  if (sig.result === 'angle') types.add('angle');
-  if (sig.result === 'same') result.forEach((type) => types.add(type));
-  return true;
+  if (node.name === 'round' && args.length === 1 && !isNumberType(folded!))
+    return null;
+  if (sig.result === 'angle') return ANGLE_TYPE;
+  if (sig.result === 'number') return NUMBER_TYPE;
+  return folded;
 }
 
-function collectMathTypes(nodes: ValueNode[], types: Set<MathType>): boolean {
-  for (const node of nodes) {
-    if (node.kind === 'function') {
-      if (!functionTypes(node, types)) return false;
-      continue;
-    }
-    if (node.kind === 'block') {
-      if (!collectMathTypes(node.children, types)) return false;
-      continue;
-    }
-    switch (node.token[0]) {
-      case TokenType.Whitespace:
-      case TokenType.Comma:
-      case TokenType.Delim:
-      case TokenType.Number:
-        continue;
-      case TokenType.Percentage:
-        types.add('percentage');
-        continue;
-      case TokenType.Ident: {
-        const name = node.token[4].value.toLowerCase();
-        if (MATH_CONSTANTS.has(name)) continue;
-        return false;
-      }
-      case TokenType.Dimension: {
-        const type = isLengthNode(node)
-          ? 'length'
-          : isAngleNode(node)
-            ? 'angle'
-            : isTimeNode(node)
-              ? 'time'
-              : isResolutionNode(node)
-                ? 'resolution'
-                : null;
-        if (type === null) return false;
-        types.add(type);
-        continue;
-      }
-      default:
-        return false;
-    }
-  }
-  return true;
-}
-
-const typedMath = (...accepted: (MathType | 'number')[]): Matcher =>
+const typedMath = (...accepted: string[]): Matcher =>
   term((node) => {
     if (node.kind !== 'function') return false;
-    const types = new Set<MathType>();
-    if (!functionTypes(node, types)) return false;
-    return types.size === 0
-      ? accepted.includes('number')
-      : [...types].every((type) => accepted.includes(type));
+    const type = functionType(node);
+    const category = type && categoryOf(type);
+    if (!category) return false;
+    return category === 'length-percentage'
+      ? accepted.includes('length') && accepted.includes('percentage')
+      : accepted.includes(category);
   });
 
 const syntaxChecks: Record<string, NodeCheck> = {
