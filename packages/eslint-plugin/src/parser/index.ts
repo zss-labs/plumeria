@@ -61,6 +61,28 @@ export function parseValue(source: string): ParsedValue {
     const start = token[2];
     const end = token[3] + 1;
 
+    if (type === TokenType.Whitespace || type === TokenType.Comment) {
+      const nodes = current();
+      const last = nodes[nodes.length - 1];
+      if (last && isWhitespace(last)) {
+        last.end = end;
+        continue;
+      }
+      nodes.push({
+        kind: 'token',
+        token: [
+          TokenType.Whitespace,
+          source.slice(start, end),
+          start,
+          end - 1,
+          undefined,
+        ],
+        start,
+        end,
+      });
+      continue;
+    }
+
     if (type === TokenType.Function) {
       const node: FunctionNode = {
         kind: 'function',
@@ -180,10 +202,7 @@ export const identValue = (node: ValueNode | undefined): string | null =>
     ? node.token[4].value
     : null;
 
-export function toWords(
-  source: string,
-  strictSpacing: boolean,
-): ValueNode[] | null {
+export function toWords(source: string): ValueNode[] | null {
   const parsed = parseValue(source);
   if (!parsed.balanced || parsed.nodes.length === 0) return null;
   const words: ValueNode[] = [];
@@ -191,8 +210,6 @@ export function toWords(
   for (const node of parsed.nodes) {
     const whitespace = isWhitespace(node);
     if (expectWord === whitespace) return null;
-    if (whitespace && strictSpacing && nodeText(source, node) !== ' ')
-      return null;
     if (!whitespace) words.push(node);
     expectWord = whitespace;
   }
