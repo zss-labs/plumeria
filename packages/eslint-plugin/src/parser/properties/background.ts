@@ -17,11 +17,11 @@ import {
   keyword,
   keywordOrVar,
   length,
-  math,
   nonNegative,
   percentage,
   varRef,
 } from '../primitives';
+import { lengthPercentageMath } from '../math';
 import { grammar, type Validator } from './shared';
 
 const POSITION_KEYWORDS = ['top', 'bottom', 'center', 'left', 'right'];
@@ -46,7 +46,7 @@ const BLEND_MODES = [
   'luminosity',
 ];
 
-const lp = alt(length, percentage, math, varRef);
+const lp = alt(length, percentage, lengthPercentageMath, varRef);
 
 const side = (edges: string[]): Matcher =>
   alt(keyword('center'), seq(keyword(...edges), opt(then('any', lp))));
@@ -66,7 +66,7 @@ const axisPosition = (...edges: string[]): Matcher =>
 
 const sizeItem = alt(
   nonNegative(alt(length, percentage)),
-  math,
+  lengthPercentageMath,
   varRef,
   keyword('auto'),
 );
