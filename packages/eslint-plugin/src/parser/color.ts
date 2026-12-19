@@ -8,21 +8,27 @@ import {
 import {
   alt,
   comma,
+  list,
   matchesNodes,
   opt,
+  rep,
   seq,
   slash,
   spaced,
   term,
   then,
+  ws,
   type Matcher,
 } from './grammar';
+import { angleMath, numberMath, percentageMath } from './math';
 import {
   angle,
   isIdent,
+  isPercentageNode,
   keyword,
   math,
   number,
+  numericValue,
   percentage,
   varRef,
 } from './primitives';
@@ -46,17 +52,24 @@ const isNamedColor = (node: ValueNode): boolean =>
   COLOR_NAMES.has(node.token[4].value.toLowerCase());
 
 const none = keyword('none');
-const channel = alt(number, percentage, varRef, math, none);
-const hue = alt(number, angle, varRef, math, none);
-const alpha = alt(number, percentage, varRef, math, none);
+const channel = alt(
+  number,
+  percentage,
+  varRef,
+  numberMath,
+  percentageMath,
+  none,
+);
+const hue = alt(number, angle, varRef, numberMath, angleMath, none);
+const alpha = alt(number, percentage, varRef, numberMath, percentageMath, none);
 
 const withAlpha = (...channels: Matcher[]): Matcher =>
   seq(spaced('any', ...channels), opt(seq(slash(), alpha)));
 
-const legacyNumber = alt(number, varRef, math);
-const legacyPercentage = alt(percentage, varRef, math);
-const legacyHue = alt(number, angle, varRef, math);
-const legacyAlpha = alt(number, percentage, varRef, math);
+const legacyNumber = alt(number, varRef, numberMath);
+const legacyPercentage = alt(percentage, varRef, percentageMath);
+const legacyHue = alt(number, angle, varRef, numberMath, angleMath);
+const legacyAlpha = alt(number, percentage, varRef, numberMath, percentageMath);
 
 const withLegacyAlpha = (...channels: Matcher[]): Matcher =>
   seq(
@@ -110,7 +123,13 @@ const relativeSpace = alt(
         node.token[0] === TokenType.Ident &&
         node.token[4].value.startsWith('--'),
     ),
-    then('any', withAlpha(customChannel, customChannel, customChannel)),
+    then(
+      'any',
+      seq(
+        rep(customChannel, 1, Infinity, ws()),
+        opt(seq(slash(), customChannel)),
+      ),
+    ),
   ),
 );
 
@@ -123,8 +142,15 @@ const predefinedSpace = term(
   (node) =>
     node.kind === 'token' &&
     node.token[0] === TokenType.Ident &&
-    (PREDEFINED_COLOR_SPACES.has(node.token[4].value.toLowerCase()) ||
-      node.token[4].value.startsWith('--')),
+    PREDEFINED_COLOR_SPACES.has(node.token[4].value.toLowerCase()),
+);
+
+const customSpace = term(
+  (node) =>
+    node.kind === 'token' &&
+    node.token[0] === TokenType.Ident &&
+    node.token[4].value.startsWith('--') &&
+    node.token[4].value.length > 2,
 );
 
 const POLAR_COLOR_SPACES = new Set(['hsl', 'hwb', 'lch', 'oklch']);
@@ -158,7 +184,26 @@ export const interpolation = seq(
   ),
 );
 
-const mixPercentage = alt(percentage, math, varRef);
+const mixPercentage = alt(
+  term((node) => {
+    const value = numericValue(node);
+    return (
+      isPercentageNode(node) && value !== null && value >= 0 && value <= 100
+    );
+  }),
+  percentageMath,
+  varRef,
+);
+
+const cmykComponent = alt(
+  number,
+  percentage,
+  varRef,
+  numberMath,
+  percentageMath,
+  none,
+);
+const legacyCmyk = alt(number, varRef, numberMath);
 
 const colorFunctions: Record<string, () => Matcher> = {
   rgb: () =>
@@ -180,6 +225,13 @@ const colorFunctions: Record<string, () => Matcher> = {
   color: () =>
     alt(
       seq(predefinedSpace, then('any', withAlpha(channel, channel, channel))),
+      seq(
+        customSpace,
+        then(
+          'any',
+          seq(rep(channel, 1, Infinity, ws()), opt(seq(slash(), alpha))),
+        ),
+      ),
       seq(from, then('any', color), then('any', relativeSpace)),
     ),
   'color-mix': () => {
@@ -188,9 +240,23 @@ const colorFunctions: Record<string, () => Matcher> = {
       spaced('any', color, mixPercentage),
       spaced('any', mixPercentage, color),
     );
-    return seq(interpolation, comma(), component, comma(), component);
+    return seq(opt(seq(interpolation, comma())), list(component, comma(), 2));
   },
   'light-dark': () => seq(color, comma(), color),
+  'contrast-color': () => color,
+  'device-cmyk': () =>
+    alt(
+      withAlpha(cmykComponent, cmykComponent, cmykComponent, cmykComponent),
+      seq(
+        legacyCmyk,
+        comma(),
+        legacyCmyk,
+        comma(),
+        legacyCmyk,
+        comma(),
+        legacyCmyk,
+      ),
+    ),
 };
 
 const aliases: Record<string, string> = {
