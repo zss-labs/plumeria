@@ -690,14 +690,7 @@ const validData: { [key: string]: readonly string[] } = {
   ], // 199
   fontVariantNumeric: ['normal'], // 200
   fontVariantPosition: ['normal', 'sub', 'super'], // 201
-  fontVariationSettings: [
-    'normal',
-    '"wght"',
-    '"wdth"',
-    '"slnt"',
-    '"ital"',
-    '"opsz"',
-  ], // 202
+  fontVariationSettings: ['normal'], // 202
   grid: ['none'], // 203
   gridArea: ['auto'], //187, // 204
   gridAutoColumns: ['auto'], // 205
