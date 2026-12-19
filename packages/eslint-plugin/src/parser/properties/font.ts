@@ -24,6 +24,7 @@ import {
   string,
   varRef,
 } from '../primitives';
+import { angleMath, numberMath } from '../math';
 import { grammar, keyOf, wordsOf, type Validator } from './shared';
 
 const FEATURE_TAGS = new Set([
@@ -285,6 +286,7 @@ const obliqueAngle = alt(
           (ANGLE_DEGREES[node.token[4].unit.toLowerCase()] ?? NaN),
       ) <= 90,
   ),
+  angleMath,
   varRef,
 );
 
@@ -320,7 +322,11 @@ const eastAsian: Validator = (value) => {
 };
 
 const fontSizeAdjust = (): Validator => {
-  const amount = alt(numberOrVar, keyword('from-font'));
+  const amount = alt(
+    nonNegative(numberOrVar),
+    numberMath,
+    keyword('from-font'),
+  );
   return grammar(
     alt(
       amount,
@@ -368,7 +374,9 @@ export const fontValidators: Record<string, () => Validator> = {
     ),
   fontVariant: () => exclusiveGroups(VARIANT_GROUPS),
   fontVariationSettings: () =>
-    grammar(list(spaced('any', axisTag, numberOrVar), comma())),
+    grammar(
+      list(spaced('any', axisTag, alt(numberOrVar, numberMath)), comma()),
+    ),
   fontVariantNumeric: () => exclusiveGroups(NUMERIC_GROUPS),
   fontVariantLigatures: () => exclusiveGroups(LIGATURE_GROUPS),
   fontVariantEastAsian: () => eastAsian,
