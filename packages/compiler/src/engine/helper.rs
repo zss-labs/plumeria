@@ -49,6 +49,7 @@ pub const EXCEPTION: &[&str] = &[
     "grid-row-end",
     "grid-row-start",
     "hyphenate-limit-chars",
+    "hyphenate-limit-lines",
     "initial-letter",
     "line-clamp",
     "line-height",
