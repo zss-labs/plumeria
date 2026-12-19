@@ -28,6 +28,7 @@ import {
   percentage,
   string,
   varRef,
+  varSpan,
 } from '../primitives';
 import { lengthValue } from './length';
 import { grammar, wordsOf, type Validator } from './shared';
@@ -124,9 +125,9 @@ const textDecorationLine: Validator = (value) => {
 
 const textShadow = (): Validator => {
   const lvp = lengthValue('textShadow');
-  const offsets = seq(
-    spaced('any', lvp, lvp),
-    opt(then('any', nonNegative(lvp))),
+  const offsets = alt(
+    seq(spaced('any', lvp, lvp), opt(then('any', nonNegative(lvp)))),
+    varSpan(lvp, 3),
   );
   const shadow = unordered([color, offsets], 1, ws('any'), [1]);
   return grammar(alt(list(shadow, comma()), keyword('none')));
