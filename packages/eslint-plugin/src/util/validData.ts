@@ -463,7 +463,7 @@ const validData: { [key: string]: readonly string[] } = {
   columnRuleStyle: [...lineStyle], // 150
   columnRuleWidth: [], // 151
   columnSpan: ['none', 'all'], // 152
-  columnWidth: ['auto', 'max-content', 'min-content'], // 153
+  columnWidth: ['auto'], // 153
   columns: [], // 154
   contain: [
     'none',
