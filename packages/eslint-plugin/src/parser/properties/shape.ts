@@ -26,6 +26,7 @@ import {
   url,
   varRef,
 } from '../primitives';
+import { lengthMath, lengthPercentageMath } from '../math';
 import { lengthValue } from './length';
 import { grammar, type Validator } from './shared';
 
@@ -51,7 +52,17 @@ const ray = fnWithContent('ray');
 const rotate = unordered([keyword('auto', 'reverse'), angleOrVar]);
 
 const position = (key: string): Matcher =>
-  rep(alt(lengthValue(key), percentage, keyword(...POSITION)), 1, 4, ws());
+  rep(
+    alt(
+      lengthValue(key),
+      percentage,
+      lengthPercentageMath,
+      keyword(...POSITION),
+    ),
+    1,
+    4,
+    ws(),
+  );
 
 const offset = (): Validator => {
   const lvp = lengthValue('offset');
@@ -70,7 +81,7 @@ const offset = (): Validator => {
   );
 };
 
-const clipEdge = alt(keyword('auto'), length, calc, varRef);
+const clipEdge = alt(keyword('auto'), length, lengthMath, varRef);
 
 const paint = alt(
   gradient,
