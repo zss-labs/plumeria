@@ -17,19 +17,33 @@ import {
   keyword,
   keywordOrVar,
   length,
-  math,
   nonNegative,
   number,
   percentage,
   varRef,
 } from '../primitives';
+import {
+  lengthMath,
+  lengthPercentageMath,
+  numberMath,
+  percentageMath,
+} from '../math';
 import { borderProperties, borderColorProperties } from './groups';
 import { lengthValue } from './length';
 import { grammar, wordsOf, type Validator } from './shared';
 
 export const borderImageSliceValue: Matcher = unordered(
   [
-    rep(alt(nonNegative(alt(number, percentage)), math, varRef), 1, 4),
+    rep(
+      alt(
+        nonNegative(alt(number, percentage)),
+        numberMath,
+        percentageMath,
+        varRef,
+      ),
+      1,
+      4,
+    ),
     keyword('fill'),
   ],
   1,
@@ -89,7 +103,8 @@ export const borderImageLayer = (extra: Matcher[] = []): Matcher => {
   const widths = rep(
     alt(
       nonNegative(alt(length, percentage, number)),
-      math,
+      numberMath,
+      lengthPercentageMath,
       varRef,
       keyword('auto'),
     ),
@@ -97,7 +112,7 @@ export const borderImageLayer = (extra: Matcher[] = []): Matcher => {
     4,
   );
   const outsets = rep(
-    alt(nonNegative(alt(length, number)), math, varRef),
+    alt(nonNegative(alt(length, number)), numberMath, lengthMath, varRef),
     1,
     4,
   );
