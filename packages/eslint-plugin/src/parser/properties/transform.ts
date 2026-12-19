@@ -20,7 +20,6 @@ import {
   keyword,
   keywordOrVar,
   length,
-  math,
   nonNegative,
   number,
   numberOrVar,
@@ -28,20 +27,26 @@ import {
   percentage,
   varRef,
 } from '../primitives';
-import { angleMath, lengthMath, numberMath, percentageMath } from '../math';
+import {
+  angleMath,
+  lengthMath,
+  lengthPercentageMath,
+  numberMath,
+  percentageMath,
+} from '../math';
 import { lengthValue } from './length';
 import { grammar, type Validator } from './shared';
 
-const num = alt(number, math, varRef);
-const numPct = alt(number, percentage, math, varRef);
+const num = alt(number, numberMath, varRef);
+const numPct = alt(number, percentage, numberMath, percentageMath, varRef);
 const ang = alt(
   angle,
   term((node) => isNumberNode(node) && numericValue(node) === 0),
-  math,
+  angleMath,
   varRef,
 );
-const len = alt(length, math, varRef);
-const lp = alt(length, percentage, math, varRef);
+const len = alt(length, lengthMath, varRef);
+const lp = alt(length, percentage, lengthPercentageMath, varRef);
 const args = (...matchers: Matcher[]): Matcher =>
   seq(
     ...matchers.flatMap((matcher, i) => (i ? [comma(), matcher] : [matcher])),
