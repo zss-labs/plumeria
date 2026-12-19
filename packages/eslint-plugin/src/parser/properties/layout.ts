@@ -1,17 +1,14 @@
 import { alt, opt, seq, slash, spaced, then, unordered, ws } from '../grammar';
 import {
-  calc,
   isVar,
   keyword,
   keywordOrVar,
   length,
-  math,
   nonNegative,
   numberOrVar,
-  positiveInteger,
   varRef,
 } from '../primitives';
-import { numberMath } from '../math';
+import { lengthMath, numberMath, typedPositiveInteger } from '../math';
 import { containIntrinsicProperties } from './groups';
 import { validData } from '../../util/validData';
 import { lengthValue } from './length';
@@ -94,8 +91,8 @@ const columns = (): Validator => {
   return grammar(
     unordered(
       [
-        alt(nonNegative(alt(length, math, varRef)), auto),
-        alt(positiveInteger, auto),
+        alt(nonNegative(length), lengthMath, varRef, auto),
+        alt(typedPositiveInteger, auto),
       ],
       1,
       ws('opt'),
@@ -105,7 +102,7 @@ const columns = (): Validator => {
 
 const intrinsicItem = seq(
   opt(seq(keyword('auto'), ws('any'))),
-  alt(keyword('none'), length, calc, varRef),
+  alt(keyword('none'), nonNegative(length), lengthMath, varRef),
 );
 
 export const layoutValidators: Record<string, () => Validator> = {
