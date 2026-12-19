@@ -114,7 +114,7 @@ const countRepeat = fn(
 
 const fixedRepeat = fn(
   ['repeat'],
-  seq(positiveInteger, comma(), repeatTracks(fixedSize)),
+  alt(varRef, seq(positiveInteger, comma(), repeatTracks(fixedSize))),
 );
 
 const autoRepeat = fn(
@@ -269,7 +269,7 @@ export const gridValidators: Record<string, () => Validator> = {
   gridTemplateColumns: trackList,
   gridTemplateRows: trackList,
   gridTemplateAreas: () => {
-    const base = grammar(rep(string, 1, Infinity));
+    const base = grammar(rep(string, 1, Infinity, ws('opt')));
     return (value) =>
       base(value) &&
       isAreaGrid(
