@@ -209,6 +209,51 @@ const valid: [string, string][] = [
   ['gridTemplateColumns', 'repeat(var(--tracks))'],
   ['gridAutoColumns', 'minmax(var(--range))'],
   ['gridTemplateRows', '[a] 10px repeat(auto-fill, [b] 20px) [c] 30px [d]'],
+  ...['animationTimingFunction', 'transitionTimingFunction'].flatMap(
+    (key): [string, string][] =>
+      [
+        'linear(0, 50% 0.4, 1)',
+        'linear(0, 20% 40% 0.5, 1)',
+        'linear(0, 0.4 50%, 1)',
+        'linear(0, 0.5 20% 40%, 1)',
+        'steps(calc(2 + 2), end)',
+        'cubic-bezier(calc(1 / 4), 0, 0.75, 1)',
+        'linear(0, calc(1 / 2) calc(25% + 25%), 1)',
+      ].map((value) => [key, value]),
+  ),
+  ['animationDuration', 'auto, calc(1s + 200ms)'],
+  ['transitionDuration', 'calc(100ms * 2)'],
+  ['animationDelay', 'calc(-1s)'],
+  ['transitionDelay', '0s, calc(1s / 2)'],
+  ['animationIterationCount', 'calc(1 + 0.5)'],
+  ['animationIterationCount', 'infinite, 2.5'],
+  ...['filter', 'backdropFilter'].flatMap((key): [string, string][] =>
+    [
+      'blur(calc(2px + 1px))',
+      'hue-rotate(calc(1turn / 2))',
+      'brightness(calc(50% + 25%))',
+    ].map((value) => [key, value]),
+  ),
+  ['transform', 'scale(calc(1 + 0.2))'],
+  ['transform', 'translateX(calc(50% - 1rem))'],
+  ['transform', 'translateZ(calc(10px))'],
+  ['transform', 'translateY(calc(env(safe-area-inset-bottom) + 8px))'],
+  ['paddingBottom', 'calc(env(safe-area-inset-bottom) + 8px)'],
+  ['rotate', 'calc(env(unknown-angle, 45deg) + 10deg)'],
+  ['rotate', 'env(unknown-angle, 45deg)'],
+  ['transform', 'translateY(env(safe-area-inset-bottom))'],
+  ['paddingBottom', 'env(safe-area-inset-bottom)'],
+  ['width', 'env(safe-area-inset-left)'],
+  ['margin', 'env(safe-area-inset-top) 0'],
+  ['paddingBottom', 'max(env(safe-area-inset-bottom), 16px)'],
+  ['zoom', 'env(preferred-text-scale)'],
+  ['rotate', 'env(safe-area-inset-unknown, 45deg)'],
+  ['rotate', 'env(SAFE-AREA-INSET-BOTTOM, 45deg)'],
+  ['paddingBottom', 'env(viewport-segment-width 0 0)'],
+  ['paddingBottom', 'env(keyboard-inset-height, 0px)'],
+  ['lineHeight', 'calc(1.2 * 1.1)'],
+  ['width', 'calc(100% - 2rem)'],
+  ['gridTemplateColumns', 'repeat(calc(1 + 2), 1fr)'],
   ['columnCount', 'calc(2 + 1)'],
   ['fillOpacity', '50%'],
   ['fillOpacity', '0.5'],
@@ -364,6 +409,47 @@ const invalid: [string, string][] = [
   ['gridTemplateColumns', 'minmax(1fr, var(--max))'],
   ['gridTemplateColumns', 'repeat(2, minmax(1fr, var(--max)))'],
   ['gridAutoColumns', 'minmax(1fr, var(--max))'],
+  ...['animationTimingFunction', 'transitionTimingFunction'].flatMap(
+    (key): [string, string][] =>
+      [
+        'linear(0, 50%, 1)',
+        'linear(0, 20% 40% 60% 0.5, 1)',
+        'steps(calc(2px + 2px), end)',
+        'cubic-bezier(calc(1s), 0, 0.75, 1)',
+        'linear(0, calc(1px) 50%, 1)',
+      ].map((value) => [key, value]),
+  ),
+  ['animationDuration', 'calc(10px)'],
+  ['transitionDuration', 'calc(1s + 2px)'],
+  ['animationDelay', 'calc(45deg)'],
+  ['transitionDelay', '0s, calc(50%)'],
+  ['animationIterationCount', 'calc(2s)'],
+  ['animationIterationCount', 'infinite, calc(3px)'],
+  ...['filter', 'backdropFilter'].flatMap((key): [string, string][] =>
+    ['blur(calc(1s))', 'hue-rotate(calc(2px))', 'brightness(calc(10px))'].map(
+      (value) => [key, value],
+    ),
+  ),
+  ['transform', 'rotate(calc(1px))'],
+  ['transform', 'scale(calc(1s))'],
+  ['transform', 'translateX(calc(90deg))'],
+  ['transform', 'translateZ(calc(50%))'],
+  ['transform', 'rotate(calc(env(safe-area-inset-bottom) + 1deg))'],
+  ['rotate', 'calc(env(unknown-length, 4px) + 10deg)'],
+  ['rotate', 'env(safe-area-inset-bottom)'],
+  ['paddingBottom', 'env(unknown, 45deg)'],
+  ['paddingBottom', 'env(unknown)'],
+  ['paddingBottom', 'env()'],
+  ['paddingBottom', 'env(safe-area-inset-bottom bogus)'],
+  ['paddingBottom', 'env(safe-area-inset-bottom 0)'],
+  ['paddingBottom', 'env(viewport-segment-width)'],
+  ['paddingBottom', 'env(SAFE-AREA-INSET-BOTTOM)'],
+  ['width', 'fit-content(calc(1s))'],
+  ['paddingBottom', 'calc(1s)'],
+  ['width', 'calc(45deg + 1deg)'],
+  ['lineHeight', 'calc(1px * 1s)'],
+  ['gridTemplateColumns', 'repeat(calc(2px), 1fr)'],
+  ['gridTemplateColumns', 'repeat(calc(1s), 80px) repeat(auto-fill, 100px)'],
   ['columnCount', '0'],
   ['columnCount', 'calc()'],
   ['fillOpacity', '50px'],
@@ -385,7 +471,11 @@ describe.each(valid)('%s: %s stays valid', (key, value) => {
     expect(isValidValue(key, variant)).toBe(true);
   });
   test('in upper case', () => {
-    expect(isValidValue(key, value.toUpperCase())).toBe(true);
+    const upper = value
+      .split(/(env\([^,)]*)/)
+      .map((part, index) => (index % 2 ? part : part.toUpperCase()))
+      .join('');
+    expect(isValidValue(key, upper)).toBe(true);
   });
 });
 
