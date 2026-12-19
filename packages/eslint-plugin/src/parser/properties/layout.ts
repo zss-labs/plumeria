@@ -148,7 +148,12 @@ export const layoutValidators: Record<string, () => Validator> = {
       ]),
     ),
   scrollMarkerGroup: () =>
-    grammar(unordered([keyword('before', 'after'), keyword('links', 'tabs')])),
+    grammar(
+      unordered([
+        keywordOrVar('before', 'after'),
+        keywordOrVar('links', 'tabs'),
+      ]),
+    ),
   overflow: () => {
     const item = keywordOrVar('visible', 'hidden', 'clip', 'scroll', 'auto');
     return grammar(alt(item, spaced('any', item, item)));
