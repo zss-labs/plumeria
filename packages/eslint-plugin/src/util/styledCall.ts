@@ -1,5 +1,5 @@
 import type { Rule } from 'eslint';
-import type { Node, ObjectExpression } from 'estree';
+import type { MemberExpression, Node, ObjectExpression } from 'estree';
 import { variableOf } from './coreImport';
 
 const REACT = '@plumeria/react';
@@ -21,6 +21,13 @@ function importedStyled(context: Rule.RuleContext, node: Node): boolean {
   });
 }
 
+const isStaticMember = (callee: MemberExpression): boolean =>
+  !callee.computed ||
+  (callee.property.type === 'Literal' &&
+    typeof callee.property.value === 'string') ||
+  (callee.property.type === 'TemplateLiteral' &&
+    callee.property.expressions.length === 0);
+
 export function styledRule(
   context: Rule.RuleContext,
   node: Node,
@@ -29,7 +36,7 @@ export function styledRule(
   const callee = node.callee;
   const styled =
     callee.type === 'MemberExpression'
-      ? !callee.computed && importedStyled(context, callee.object)
+      ? isStaticMember(callee) && importedStyled(context, callee.object)
       : callee.type === 'CallExpression' &&
         importedStyled(context, callee.callee);
   if (!styled) return null;
