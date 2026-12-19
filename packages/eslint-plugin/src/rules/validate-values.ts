@@ -73,6 +73,7 @@ const numberValidatedProperties = new Set([
   'strokeMiterlimit',
   'hyphenateLimitChars',
   'initialLetter',
+  'mathDepth',
 ]);
 
 const isNumberLiteral = (value: string): boolean => {
