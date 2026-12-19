@@ -8,15 +8,18 @@ import {
   rep,
   seq,
   spaced,
+  term,
   then,
   unordered,
   ws,
 } from '../grammar';
 import { isWhitespace } from '..';
 import { validData } from '../../util/validData';
-import { lengthPercentageMath } from '../math';
+import { lengthPercentageMath, percentageMath } from '../math';
 import {
   containsVar,
+  fn,
+  isIntegerNode,
   isVar,
   keyword,
   keywordOrVar,
@@ -50,6 +53,17 @@ const DECORATION_STYLES = new Set([
   'wavy',
 ]);
 
+const ALIGNMENT_BASELINES = [
+  'baseline',
+  'text-bottom',
+  'alphabetic',
+  'ideographic',
+  'middle',
+  'central',
+  'mathematical',
+  'text-top',
+];
+
 const fill = keywordOrVar(...EMPHASIS_FILL);
 const shape = keywordOrVar(...EMPHASIS_SHAPE);
 const emphasisStyle = alt(
@@ -60,7 +74,7 @@ const emphasisStyle = alt(
 );
 
 const decorationThickness = alt(
-  keyword('auto', 'from-font'),
+  keyword('auto', 'from-font', 'thin', 'medium', 'thick'),
   length,
   percentage,
   lengthPercentageMath,
@@ -151,7 +165,81 @@ export const textValidators: Record<string, () => Validator> = {
       ]),
     ),
   textOverflow: () =>
-    grammar(rep(alt(keywordOrVar('clip', 'ellipsis'), string), 1, 2)),
+    grammar(
+      rep(
+        alt(
+          keywordOrVar('clip', 'ellipsis', 'fade'),
+          string,
+          fn(
+            ['fade'],
+            alt(
+              nonNegative(alt(length, percentage)),
+              lengthPercentageMath,
+              varRef,
+            ),
+          ),
+        ),
+        1,
+        2,
+      ),
+    ),
+  textSizeAdjust: () =>
+    grammar(alt(nonNegative(percentage), percentageMath, varRef)),
+  rubyPosition: () =>
+    grammar(unordered([keyword('alternate'), keyword('over', 'under')])),
+  textCombineUpright: () =>
+    grammar(
+      seq(
+        keyword('digits'),
+        then(
+          'any',
+          term(
+            (node) =>
+              isIntegerNode(node) &&
+              node.token[4].value >= 2 &&
+              node.token[4].value <= 4,
+          ),
+        ),
+      ),
+    ),
+  textAlign: () => grammar(alt(keyword('justify-all'), string)),
+  textJustify: () =>
+    grammar(
+      unordered([
+        keyword('auto', 'none', 'inter-word', 'inter-character', 'ruby'),
+        keyword('no-compress'),
+      ]),
+    ),
+  textSpacingTrim: () =>
+    grammar(
+      alt(
+        keyword('trim-both', 'trim-all', 'auto'),
+        unordered([
+          keyword('trim-start', 'space-start', 'space-first'),
+          keyword('trim-adjacent', 'space-adjacent'),
+          keyword('trim-end', 'space-end', 'allow-end'),
+        ]),
+      ),
+    ),
+  initialLetterAlign: () => {
+    const base = keyword('alphabetic', 'ideographic', 'hanging', 'leading');
+    return grammar(
+      alt(seq(keyword('border-box'), opt(then('any', base))), base),
+    );
+  },
+  verticalAlign: () =>
+    grammar(
+      unordered([
+        keyword('first', 'last'),
+        keyword(...ALIGNMENT_BASELINES),
+        alt(
+          lengthValue('verticalAlign'),
+          percentage,
+          lengthPercentageMath,
+          keyword('sub', 'super', 'top', 'center', 'bottom'),
+        ),
+      ]),
+    ),
   textEmphasisPosition: () => {
     const overUnder = keywordOrVar('over', 'under');
     const leftRight = keywordOrVar('left', 'right');
