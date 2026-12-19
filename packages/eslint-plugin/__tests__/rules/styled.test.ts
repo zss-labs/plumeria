@@ -37,11 +37,21 @@ ruleTester.run(
       'theme.styled.div({});',
       'unbound.div({});',
       `${head}\nstyled.div(existingStyles);`,
+      `${head}\nstyled[tag]({});`,
+      `${head}\nstyled[\`\${tag}\`]({});`,
     ],
     invalid: [
       {
         code: `import { "styled" as s } from '@plumeria/react';\ns.div({});`,
         errors: [{ messageId: 'found', line: 2, column: 7 }],
+      },
+      {
+        code: `${head}\nstyled['div']({});`,
+        errors: [{ messageId: 'found', line: 2, column: 15 }],
+      },
+      {
+        code: `${head}\nstyled[\`div\`]({});`,
+        errors: [{ messageId: 'found', line: 2, column: 15 }],
       },
     ],
   },
@@ -85,10 +95,13 @@ for (const [name, rule, direct, nested] of cases) {
     valid: [
       `${head}\nstyled.div({ color: 'red', ':hover': { color: 'blue' }, '@media (width >= 640px)': { color: 'green' } });`,
       `${head}\nstyled.div({ color: (p: { c: string }) => p.c });`,
+      `${head}\nstyled['div']({ color: 'red' });`,
+      `${head}\nstyled[tag](${direct});`,
       ...ignored,
     ],
     invalid: [
       { code: `${head}\nstyled.div(${direct});`, errors: 1 },
+      { code: `${head}\nstyled['div'](${direct});`, errors: 1 },
       {
         code: `${head}\nconst Base = styled.div({});\nstyled(Base)(${direct});`,
         errors: 1,
