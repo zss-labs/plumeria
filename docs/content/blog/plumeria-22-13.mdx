@@ -1,0 +1,41 @@
+---
+title: 'Plumeria 22.13'
+description: 'ESLint now checks shorthands and functions that contain var(), and reports only the parts no substitution can fix.'
+date: '2026-12-19'
+---
+
+import { GitHubUser } from 'component/GitHubUser'
+
+<div style={{ display: 'flex', gap: 16, margin: '24px 0' }}>
+  <GitHubUser username="refirst11" subtext="Plumeria Core" />
+  <GitHubUser username="Anionix" subtext="Plumeria Core" />
+</div>
+
+## Values with var()
+
+Until 22.12, `validate-values` stopped checking a value as soon as it found `var()` in a shorthand, transform function, shape or image. In 22.13, those values are checked too.
+
+A variable can stand for any number of tokens, including commas, `at` or nothing at all. So only the fixed part that no substitution can fix is reported. Fallbacks and variable names are not used to guess what a variable holds.
+
+| Value | Result |
+| --- | --- |
+| `transform: 'var(--base) translateX(8px)'` | Accepted |
+| `transform: 'var(--base) rotate(2px)'` | Reported. A rotation takes an angle. |
+| `transform: 'scaleX(2px var(--x))'` | Reported. A scale takes a number. |
+| `boxShadow: 'inset var(--xy) red'` | Accepted |
+| `textShadow: 'inset var(--xy) red'` | Reported. A text shadow has no `inset`. |
+| `transition: 'opacity 1s 2s 3s var(--ease)'` | Reported. At most two times. |
+| `animation: 'fade 1s var(--next) spin 2s'` | Accepted |
+| `font: '16px var(--family),'` | Reported. The last family is empty. |
+| `clipPath: 'circle(var(--position) 50% 50%)'` | Accepted |
+| `clipPath: 'circle(var(--r), center)'` | Reported. A circle takes no comma. |
+| `image-set(var(--src) 1x, 42px)` | Reported. `42px` is not an image. |
+| `linear-gradient(var(--start),, blue)` | Reported. A color stop is empty. |
+
+`animation: 'fade 1s var(--next) spin 2s'` passes because `--next` may hold a comma that starts a second layer. In the same way, `--position` may hold `at`.
+
+## 22.13.0 (Dec 19, 2026)
+
+- Feat: Check shorthands, transform functions, shapes and images that contain `var()`, and report only the fixed parts no substitution can fix.
+- Fix: Accept `var()` between transform functions and for a shadow layer or offset pair.
+- Fix: Report empty font families, `shape()` commands and gradient color stops next to `var()`.
