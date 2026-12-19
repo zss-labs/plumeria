@@ -10,7 +10,8 @@ import {
   type Matcher,
 } from '../grammar';
 import { isWhitespace, splitByComma, type ValueNode } from '..';
-import { image, isSlash, isVar, keyword, keywordOrVar } from '../primitives';
+import { image } from '../image';
+import { isSlash, isVar, keyword, keywordOrVar } from '../primitives';
 import { position, repeatStyle, size } from './background';
 import { borderImageLayer } from './border';
 import { grammar, type Validator } from './shared';
@@ -51,7 +52,8 @@ const mask = (): Validator => {
       const rest = withoutLooseVars(group);
       return (
         rest.every(isWhitespace) ||
-        matchesNodes(layer, value.source, rest, { edges: true })
+        matchesNodes(layer, value.source, rest, { edges: true }) ||
+        matchesNodes(layer, value.source, group, { edges: true })
       );
     });
 };
