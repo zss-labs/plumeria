@@ -211,8 +211,8 @@ catalogs:
       specifier: 5.109.2
       version: 5.109.2
     zss-engine:
-      specifier: 3.6.1
-      version: 3.6.1
+      specifier: 3.6.2
+      version: 3.6.2
 
 overrides:
   '@vercel/og>sharp': '-'
@@ -283,7 +283,7 @@ importers:
         version: 8.73.0(eslint@10.15.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
       zss-engine:
         specifier: 'catalog:'
-        version: 3.6.1
+        version: 3.6.2
 
   docs:
     dependencies:
@@ -358,7 +358,7 @@ importers:
         version: 4.4.3
       zss-engine:
         specifier: 'catalog:'
-        version: 3.6.1
+        version: 3.6.2
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
@@ -1203,7 +1203,7 @@ importers:
         version: 1.87.0
       zss-engine:
         specifier: 'catalog:'
-        version: 3.6.1
+        version: 3.6.2
     devDependencies:
       '@types/eslint':
         specifier: ^9.6.1
@@ -1375,7 +1375,7 @@ importers:
         version: link:../compiler
       zss-engine:
         specifier: 'catalog:'
-        version: 3.6.1
+        version: 3.6.2
 
   packages/unplugin:
     dependencies:
@@ -1393,7 +1393,7 @@ importers:
         version: 3.8.0(@farmfe/core@1.7.11(@types/node@25.9.1)(supports-color@8.1.1))(@rsbuild/core@2.3.10(core-js@3.49.0))(@rspack/core@2.0.5(@swc/helpers@0.5.24))(esbuild@0.28.0)(rolldown@1.0.3)(rollup@4.60.4)(vite@8.0.14(@types/node@25.9.1)(esbuild@0.28.0)(jiti@2.7.0)(terser@5.48.0)(yaml@2.9.1))(webpack-cli@7.0.3)(webpack-dev-server@5.2.4)(webpack@5.109.2)
       zss-engine:
         specifier: 'catalog:'
-        version: 3.6.1
+        version: 3.6.2
     devDependencies:
       vite:
         specifier: ^8.0.13
@@ -1415,7 +1415,7 @@ importers:
         version: 8.5.26
       zss-engine:
         specifier: 'catalog:'
-        version: 3.6.1
+        version: 3.6.2
 
   packages/wind:
     dependencies:
@@ -12583,8 +12583,8 @@ packages:
   zod@4.4.3:
     resolution: {integrity: sha512-ytENFjIJFl2UwYglde2jchW2Hwm4GJFLDiSXWdTrJQBIN9Fcyp7n4DhxJEiWNAJMV1/BqWfW/kkg71UDcHJyTQ==}
 
-  zss-engine@3.6.1:
-    resolution: {integrity: sha512-lBdHFoYZMC8BUaniDVL8hKXygQLiC+Q0IxXBQLfUx/5C1zpFVDtjiKE2RQJ/zp/ujwRSdUkNxiLaxnWqdTTNqw==}
+  zss-engine@3.6.2:
+    resolution: {integrity: sha512-fSLTy20tG0VR4GpM9iO8xIIKTfj+AzNXt59gYib3R3I4jiemtzJ8p19G5RzHlNJQrc1i8HIy/B0YD+CIYJMqkw==}
 
   zwitch@2.0.4:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
@@ -24519,7 +24519,7 @@ snapshots:
 
   zod@4.4.3: {}
 
-  zss-engine@3.6.1:
+  zss-engine@3.6.2:
     dependencies:
       cssdefs: 1.2.0
 
