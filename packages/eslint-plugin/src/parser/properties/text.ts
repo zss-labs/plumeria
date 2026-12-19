@@ -15,7 +15,7 @@ import {
 } from '../grammar';
 import { isWhitespace } from '..';
 import { validData } from '../../util/validData';
-import { lengthPercentageMath, percentageMath } from '../math';
+import { lengthPercentageMath, numberMath, percentageMath } from '../math';
 import {
   containsVar,
   fn,
@@ -25,6 +25,7 @@ import {
   keywordOrVar,
   length,
   nonNegative,
+  numberOrVar,
   percentage,
   string,
   varRef,
@@ -143,6 +144,7 @@ export const textValidators: Record<string, () => Validator> = {
     ),
   textEmphasisStyle: () => grammar(alt(unordered([fill, shape], 2), string)),
   textDecorationThickness: () => grammar(alt(decorationThickness, varRef)),
+  textAutospaceSize: () => grammar(alt(nonNegative(numberOrVar), numberMath)),
   textWrap: () =>
     grammar(
       unordered([
