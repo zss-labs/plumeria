@@ -1,5 +1,11 @@
 import { validData } from '../../util/validData';
-import { isPercentageNode, isResolutionNode, isVar } from '../primitives';
+import { mathCategory } from '../math';
+import {
+  isPercentageNode,
+  isResolutionNode,
+  isVar,
+  numericValue,
+} from '../primitives';
 import type { ValueNode } from '..';
 import { wordsOf, type Validator } from './shared';
 
@@ -77,7 +83,9 @@ const rules: Record<string, KeywordTokenRule> = {
   imageResolution: {
     max: 3,
     keywords: ['snap'],
-    pattern: isResolutionNode,
+    pattern: (node) =>
+      (isResolutionNode(node) && (numericValue(node) ?? 0) >= 0) ||
+      ['resolution', 'any'].includes(mathCategory(node, true) ?? ''),
     check: (tokens) => tokens.some((token) => token !== 'snap'),
   },
   masonryAutoFlow: {
