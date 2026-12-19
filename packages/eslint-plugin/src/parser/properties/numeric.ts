@@ -26,6 +26,7 @@ import {
   percentage,
   varRef,
 } from '../primitives';
+import { numberMath, percentageMath } from '../syntax';
 import { borderImageSliceValue, lineStyle } from './border';
 import {
   borderRadiusProperties,
@@ -43,6 +44,7 @@ import { grammar, type Validator } from './shared';
 
 const positiveInteger = alt(
   term((node) => isIntegerNode(node) && node.token[4].value >= 1),
+  numberMath,
   varRef,
 );
 
@@ -51,14 +53,15 @@ const OPACITY_PROPERTIES = new Set([
   'stopOpacity',
   'strokeOpacity',
   'floodOpacity',
+  'fillOpacity',
 ]);
 
 const upTo = (matcher: Matcher, max: number): Matcher =>
   rep(matcher, 1, max, ws());
 
-const lengthPair = (key: string, first?: Matcher): Matcher => {
+const lengthPair = (key: string): Matcher => {
   const lvp = lengthValue(key);
-  return seq(first ?? lvp, opt(then('any', lvp)));
+  return seq(lvp, opt(then('any', lvp)));
 };
 
 const ruleInsetItem = alt(
@@ -106,13 +109,15 @@ export const numericGroupValidators: Record<string, () => Validator> = {
             varRef,
           )
         : OPACITY_PROPERTIES.has(key)
-          ? alt(numberOrVar, percentage)
-          : numberOrVar,
+          ? alt(numberOrVar, numberMath, percentage, percentageMath)
+          : alt(numberOrVar, numberMath),
     ),
   ),
   ...groupValidators(integerGroupProperties, (key) =>
     grammar(
-      positiveIntegerProperties.includes(key) ? positiveInteger : integerOrVar,
+      positiveIntegerProperties.includes(key)
+        ? positiveInteger
+        : alt(integerOrVar, numberMath),
     ),
   ),
 };
@@ -131,11 +136,10 @@ export const numericValidators: Record<string, () => Validator> = {
       'paddingInline',
       'scrollMarginBlock',
       'scrollMarginInline',
+      'insetBlock',
+      'insetInline',
     ],
     (key) => grammar(lengthPair(key)),
-  ),
-  ...groupValidators(['insetBlock', 'insetInline'], (key) =>
-    grammar(lengthPair(key, alt(lengthValue(key), keyword('auto')))),
   ),
   strokeMiterlimit: () => grammar(numberOrVar),
   strokeDasharray: () => {
