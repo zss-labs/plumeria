@@ -12,8 +12,8 @@ import {
   unordered,
   type Matcher,
 } from '../grammar';
+import { image } from '../image';
 import {
-  image,
   keyword,
   keywordOrVar,
   length,
@@ -49,7 +49,11 @@ const BLEND_MODES = [
 const lp = alt(length, percentage, lengthPercentageMath, varRef);
 
 const side = (edges: string[]): Matcher =>
-  alt(keyword('center'), seq(keyword(...edges), opt(then('any', lp))));
+  alt(
+    keyword('center'),
+    seq(keyword(...edges), opt(then('any', lp))),
+    seq(varRef, then('any', alt(length, percentage, lengthPercentageMath))),
+  );
 
 export const position = alt(
   alt(lp, keyword(...POSITION_KEYWORDS)),
