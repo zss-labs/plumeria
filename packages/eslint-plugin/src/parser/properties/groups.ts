@@ -341,6 +341,7 @@ export const mathDepthProperties = ['mathDepth'];
 export const initialLetterProperties = ['initialLetter'];
 export const hyphenateLimitCharsProperties = ['hyphenateLimitChars'];
 export const shapeImageThresholdProperties = ['shapeImageThreshold'];
+export const textAutospaceSizeProperties = ['textAutospaceSize'];
 export const columnsProperties = ['columns'];
 export const ruleInsetProperties = [
   'columnRuleInset',
@@ -663,6 +664,7 @@ export const allowsNumberSet = new Set([
   ...initialLetterProperties,
   ...hyphenateLimitCharsProperties,
   ...shapeImageThresholdProperties,
+  ...textAutospaceSizeProperties,
   ...columnsProperties,
   ...numberValueProperties,
 ]);
