@@ -1,19 +1,22 @@
 import {
   identValue,
+  isFunction,
   isWhitespace,
   splitByComma,
   TokenType,
   type FunctionNode,
   type ValueNode,
 } from '.';
-import { term, type Matcher } from './grammar';
+import { alt, term, type Matcher } from './grammar';
 import {
   hasContent,
   isAngleNode,
+  isIntegerNode,
   isLengthNode,
   isResolutionNode,
   isTimeNode,
   isVar,
+  varRef,
 } from './primitives';
 
 interface CalcType {
@@ -144,12 +147,54 @@ function dimensionType(node: ValueNode): CalcType | null {
   return null;
 }
 
+const SIDES = ['top', 'right', 'bottom', 'left'];
+const LENGTH_TYPE = unitType('length');
+
+const ENV_TYPES = new Map<string, [CalcType, number]>([
+  ...SIDES.flatMap((side): [string, [CalcType, number]][] => [
+    [`safe-area-inset-${side}`, [LENGTH_TYPE, 0]],
+    [`safe-area-max-inset-${side}`, [LENGTH_TYPE, 0]],
+  ]),
+  ...[...SIDES, 'width', 'height'].flatMap(
+    (side): [string, [CalcType, number]][] => [
+      [`keyboard-inset-${side}`, [LENGTH_TYPE, 0]],
+      [`viewport-segment-${side}`, [LENGTH_TYPE, 2]],
+    ],
+  ),
+  ...['x', 'y', 'width', 'height'].map((side): [string, [CalcType, number]] => [
+    `titlebar-area-${side}`,
+    [LENGTH_TYPE, 0],
+  ]),
+  ['preferred-text-scale', [NUMBER_TYPE, 0]],
+]);
+
+function envType(
+  node: FunctionNode,
+  varType: CalcType | null,
+): CalcType | null {
+  if (!varType) return null;
+  const [head, ...fallback] = splitByComma(node.children);
+  const [first, ...indices] = head.filter((child) => !isWhitespace(child));
+  const name = first && identValue(first);
+  if (
+    !name ||
+    !indices.every((index) => isIntegerNode(index) && index.token[4].value >= 0)
+  )
+    return null;
+  const known = ENV_TYPES.get(name);
+  if (known && known[1] === indices.length) return known[0];
+  return fallback.length === 1 ? expressionType(fallback[0], varType) : null;
+}
+
 function operandType(
   node: ValueNode,
   varType: CalcType | null,
 ): CalcType | null {
-  if (node.kind === 'function')
-    return isVar(node) ? varType : functionType(node, varType);
+  if (node.kind === 'function') {
+    if (isVar(node)) return varType;
+    if (isFunction(node, 'env')) return envType(node, varType);
+    return functionType(node, varType);
+  }
   if (node.kind === 'block')
     return node.open === '(' ? expressionType(node.children, varType) : null;
   switch (node.token[0]) {
@@ -262,7 +307,10 @@ export function mathCategory(
   allowVar: boolean,
 ): string | null {
   if (node.kind !== 'function' || isVar(node)) return null;
-  const type = functionType(node, allowVar ? ANY_TYPE : null);
+  const varType = allowVar ? ANY_TYPE : null;
+  const type = isFunction(node, 'env')
+    ? envType(node, varType)
+    : functionType(node, varType);
   if (!type) return null;
   return type === ANY_TYPE ? 'any' : categoryOf(type);
 }
@@ -277,6 +325,12 @@ export const numberMath = mathOf('number');
 export const percentageMath = mathOf('percentage');
 export const angleMath = mathOf('angle');
 export const lengthMath = mathOf('length');
+export const timeMath = mathOf('time');
+export const typedPositiveInteger = alt(
+  term((node) => isIntegerNode(node) && node.token[4].value >= 1),
+  numberMath,
+  varRef,
+);
 export const lengthPercentageMath = mathOf(
   'length',
   'percentage',
