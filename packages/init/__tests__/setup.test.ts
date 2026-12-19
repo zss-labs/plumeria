@@ -82,6 +82,9 @@ describe('source generators', () => {
       'withPlumeria({})',
     );
     expect(bundlerSource('astro', answers(), true)).toContain('vite:');
+    expect(bundlerSource('rsbuild', answers(), true)).toContain(
+      "from '@rsbuild/core'",
+    );
     expect(bundlerSource('webpack', answers(), true)).toBeUndefined();
     expect(eslintSource(answers(), false)).toContain('**/*.{js,jsx}');
     expect(eslintEntries(answers({ stylePropOnly: false }), false)).toEqual([
