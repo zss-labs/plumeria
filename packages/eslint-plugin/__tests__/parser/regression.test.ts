@@ -1,0 +1,181 @@
+import { checkInitialValue } from '../../src/parser/syntax';
+import { isValidValue } from '../../src/parser/validate';
+
+const outsideQuotes = (value: string, replace: (space: string) => string) =>
+  value.replace(/("[^"]*"|'[^']*')|( )/g, (match, quoted) =>
+    quoted ? match : replace(match),
+  );
+
+const variants = (value: string): [string, string][] => [
+  ['double spaces', outsideQuotes(value, () => '  ')],
+  ['tabs', outsideQuotes(value, () => '\t')],
+  ['line breaks', outsideQuotes(value, () => '\n  ')],
+  ['comments', outsideQuotes(value, () => ' /*c*/ ')],
+  ['padding', ` ${value} `],
+];
+
+const valid: [string, string][] = [
+  ['padding', '1px 2px'],
+  ['margin', '1px 2px 3px 4px'],
+  ['gap', '1rem 2rem'],
+  ['borderRadius', '10px 20px'],
+  ['transition', 'opacity 1s, color 2s'],
+  ['animation', 'fade 1s, slide 2s'],
+  ['fontFamily', 'Arial, sans-serif'],
+  ['display', 'inline flex'],
+  ['flex', '1 1 0%'],
+  ['flex', '10px 2 1'],
+  ['flexFlow', 'wrap row'],
+  ['aspectRatio', 'auto 16 / 9'],
+  ['textShadow', 'red 1px 1px'],
+  ['boxShadow', 'inset 0 0 2px red'],
+  ['gridAutoFlow', 'dense row'],
+  ['gridAutoFlow', 'row dense'],
+  ['gridTemplateColumns', '[a] 1fr [b c] 2fr [d]'],
+  ['gridTemplateAreas', '"a a ." "b b ."'],
+  ['fontVariant', 'small-caps lining-nums'],
+  ['fontVariantNumeric', 'lining-nums tabular-nums slashed-zero'],
+  ['fontStyle', 'oblique 10deg'],
+  ['borderImage', 'url(a) 30 / 10px / 2 round stretch'],
+  ['borderBlockStyle', 'solid dashed'],
+  ['outline', '2px auto red'],
+  ['offsetRotate', '45deg auto'],
+  ['scrollSnapAlign', 'none start'],
+  ['scrollbarGutter', 'both-edges stable'],
+  ['justifyItems', 'center legacy'],
+  ['textIndent', '1em each-line hanging'],
+  ['whiteSpace', 'preserve nowrap none'],
+  ['scrollbarColor', 'red blue'],
+  ['quotes', '"a" "b"'],
+  ['filter', 'blur(5px) grayscale()'],
+  ['backgroundClip', 'text border-area'],
+  ['mask', 'url(a) left 10px top 20px / 10px 20px no-repeat'],
+  ['mask', 'url(a) center / cover repeat-x var(--mode)'],
+  ['maskBorder', 'url(a) 30 / / 2'],
+  ['color', 'rgb(0 0 0)'],
+  ['color', 'color-mix(in oklch longer hue, red, blue)'],
+];
+
+const invalid: [string, string][] = [
+  ['flex', '1 1 -10px'],
+  ['flexBasis', '-1px'],
+  ['aspectRatio', 'auto auto'],
+  ['textShadow', 'red 1px 1px blue'],
+  ['gridTemplateColumns', '[foo] [bar]'],
+  ['gridTemplateAreas', '"a b" "b a"'],
+  ['fontVariant', 'small-caps small-caps'],
+  ['fontVariantNumeric', 'lining-nums oldstyle-nums'],
+  ['fontStyle', 'oblique 100deg'],
+  ['borderImage', 'url(a) 30 / -1'],
+  ['border', '-1px solid red'],
+  ['offsetRotate', '45deg 30deg'],
+  ['scrollbarGutter', 'both-edges'],
+  ['justifyContent', 'safe stretch'],
+  ['textIndent', '1em hanging hanging'],
+  ['whiteSpace', 'wrap nowrap'],
+  ['scrollbarColor', 'red'],
+  ['quotes', '"a" "b" "c"'],
+  ['filter', 'blur(-1px)'],
+  ['maskSize', 'cover auto'],
+  ['maskPosition', 'left left'],
+  ['mask', 'url(a) var(--x) url(b)'],
+  ['maskBorder', 'url(a) fill fill'],
+  ['color', 'color-mix(in srgb longer hue, red, blue)'],
+];
+
+describe.each(valid)('%s: %s stays valid', (key, value) => {
+  test('as written', () => {
+    expect(isValidValue(key, value)).toBe(true);
+  });
+  test.each(variants(value))('with %s', (_, variant) => {
+    expect(isValidValue(key, variant)).toBe(true);
+  });
+  test('in upper case', () => {
+    expect(isValidValue(key, value.toUpperCase())).toBe(true);
+  });
+});
+
+describe.each(invalid)('%s: %s stays invalid', (key, value) => {
+  test('as written', () => {
+    expect(isValidValue(key, value)).toBe(false);
+  });
+  test.each(variants(value))('with %s', (_, variant) => {
+    expect(isValidValue(key, variant)).toBe(false);
+  });
+});
+
+const varTypeValid: [string, string][] = [
+  ['<length>', 'calc(1px + 2px)'],
+  ['<number>', 'calc(1s / 500ms)'],
+  ['<length>', 'calc(10px * sin(30deg))'],
+  ['<length-percentage>', 'calc((10% + 2px) * 20% / 1px)'],
+  ['<length>', 'clamp(none, 2px, 3px)'],
+];
+
+const varTypeInvalid: [string, string][] = [
+  ['<length>', 'calc(1px + 2)'],
+  ['<length>', 'calc(1px / 1px)'],
+  ['<angle>', 'atan2(10%, 1s)'],
+  ['<length>', 'min(1px, 2)'],
+];
+
+describe.each(varTypeValid)('varType %s %s stays valid', (syntax, value) => {
+  test.each([['as written', value], ...variants(value)])('%s', (_, variant) => {
+    expect(checkInitialValue(syntax, variant)).toBeNull();
+  });
+});
+
+describe.each(varTypeInvalid)(
+  'varType %s %s stays invalid',
+  (syntax, value) => {
+    test.each([['as written', value], ...variants(value)])(
+      '%s',
+      (_, variant) => {
+        expect(checkInitialValue(syntax, variant)).toBe('varTypeMismatch');
+      },
+    );
+  },
+);
+
+const vars = (count: number) =>
+  Array.from({ length: count }, (_, i) => `var(--v${i})`).join(' ');
+
+test.each([
+  ['fontVariant', vars(6)],
+  ['fontVariantNumeric', vars(5)],
+  ['fontVariantAlternates', vars(7)],
+  ['fontVariantLigatures', vars(4)],
+  ['mask', vars(7)],
+  ['maskBorder', vars(5)],
+  ['background', vars(6)],
+  ['borderImage', vars(4)],
+  ['whiteSpace', vars(3)],
+  ['textIndent', vars(3)],
+  ['justifyItems', vars(2)],
+  ['textShadow', vars(4)],
+])('%s with many var() stays fast', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+  const start = performance.now();
+  for (let i = 0; i < 20; i++) isValidValue(key, value);
+  expect((performance.now() - start) / 20).toBeLessThan(20);
+});
+
+test.each(['__proto__', 'constructor', 'toString', 'hasOwnProperty'])(
+  'inherited name %s is never a known property or function',
+  (name) => {
+    expect(isValidValue(name, 'auto')).toBe(false);
+    expect(checkInitialValue('<number>', `${name}(1)`)).toBe('varTypeMismatch');
+  },
+);
+
+test.each([
+  ['color', 'var(--brand, red !important)', false],
+  ['color', 'var(--brand, red;)', false],
+  ['color', 'var(--a, var(--b, red !))', false],
+  ['fontFamily', 'var(--font, Arial, sans-serif;)', false],
+  ['fontFamily', 'var(--font, "A;B!", sans-serif)', true],
+  ['color', 'var(--a, var(--b, red))', true],
+  ['color', 'var(--brand,)', true],
+])('var() fallback %s: %s is %s', (key, value, expected) => {
+  expect(isValidValue(key, value)).toBe(expected);
+});
