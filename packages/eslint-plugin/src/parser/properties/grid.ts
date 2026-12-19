@@ -22,7 +22,6 @@ import {
   containsVar,
   flex,
   fn,
-  isSlash,
   keyword,
   length,
   math,
@@ -70,7 +69,7 @@ const breadth = alt(
 
 const trackBreadth = alt(breadth, nonNegative(flex));
 
-const minmax = fn(['minmax'], seq(breadth, comma(), trackBreadth));
+const minmax = fn(['minmax'], alt(varRef, seq(breadth, comma(), trackBreadth)));
 
 const fixedSize = alt(
   fixedBreadth,
@@ -81,6 +80,12 @@ const fixedSize = alt(
       seq(breadth, comma(), fixedBreadth),
     ),
   ),
+  (input, pos) => {
+    const node = input.items[pos]?.node;
+    return node && isFunction(node, 'minmax') && containsVar(node.children)
+      ? minmax(input, pos)
+      : [];
+  },
 );
 
 const repeatTracks = (size: Matcher): Matcher =>
@@ -89,20 +94,27 @@ const repeatTracks = (size: Matcher): Matcher =>
     opt(then('opt', lineNames)),
   );
 
-const repeatFn = fn(
+const countRepeat = fn(
   ['repeat'],
   alt(
+    varRef,
     seq(
       positiveInteger,
       comma(),
       repeatTracks(alt(trackBreadth, minmax, fitContent)),
     ),
-    seq(keyword('auto-fill', 'auto-fit'), comma(), repeatTracks(fixedSize)),
   ),
 );
 
-const varFunction = (...names: string[]): Matcher =>
-  term((node) => isFunction(node, ...names) && containsVar(node.children));
+const fixedRepeat = fn(
+  ['repeat'],
+  seq(positiveInteger, comma(), repeatTracks(fixedSize)),
+);
+
+const autoRepeat = fn(
+  ['repeat'],
+  seq(keyword('auto-fill', 'auto-fit'), comma(), repeatTracks(fixedSize)),
+);
 
 const track = (key: string, repeatable = true): Matcher =>
   alt(
@@ -110,65 +122,104 @@ const track = (key: string, repeatable = true): Matcher =>
     nonNegative(alt(lengthValue(key), flex, percentage)),
     minmax,
     fitContent,
-    ...(repeatable
-      ? [repeatFn, varFunction('minmax', 'repeat')]
-      : [varFunction('minmax')]),
+    ...(repeatable ? [countRepeat] : []),
     varRef,
   );
 
-const isAutoRepeat = (node: ValueNode): boolean =>
-  isFunction(node, 'repeat') &&
-  ['auto-fill', 'auto-fit'].includes(
-    identValue(
-      node.children.find((child) => !isWhitespace(child)),
-    )?.toLowerCase() ?? '',
-  );
+const namedTrack = (size: Matcher): Matcher =>
+  seq(opt(seq(lineNames, ws('opt'))), size);
 
-const nameRepeat = fn(
-  ['repeat'],
-  seq(
-    alt(positiveInteger, keyword('auto-fill')),
-    comma(),
-    rep(lineNames, 1, Infinity, ws('opt')),
-  ),
+const fixedTracks = rep(
+  namedTrack(alt(fixedSize, fixedRepeat)),
+  1,
+  Infinity,
+  ws('opt'),
+);
+
+const autoTrackList = seq(
+  opt(seq(fixedTracks, ws('opt'))),
+  namedTrack(autoRepeat),
+  opt(then('opt', fixedTracks)),
+  opt(then('opt', lineNames)),
+);
+
+const axisTracks = (key: string): Matcher =>
+  alt(repeatTracks(track(key)), autoTrackList);
+
+const nameRepeat = (count: Matcher): Matcher =>
+  fn(['repeat'], seq(count, comma(), rep(lineNames, 1, Infinity, ws('opt'))));
+
+const nameList = rep(
+  alt(lineNames, nameRepeat(positiveInteger)),
+  1,
+  Infinity,
+  ws('opt'),
 );
 
 const subgrid = seq(
   keyword('subgrid'),
-  opt(then('any', rep(alt(lineNames, nameRepeat), 1, Infinity, ws('opt')))),
+  opt(
+    then(
+      'any',
+      alt(
+        nameList,
+        seq(
+          opt(seq(nameList, ws('opt'))),
+          nameRepeat(keyword('auto-fill')),
+          opt(then('opt', nameList)),
+        ),
+      ),
+    ),
+  ),
 );
 
-const autoRepeatCount = (nodes: ValueNode[]): number =>
-  nodes.filter(isAutoRepeat).length;
+const trackList = (key: string): Validator =>
+  grammar(alt(subgrid, keyword('masonry'), axisTracks(key)));
 
-const trackList = (key: string): Validator => {
-  const base = grammar(
-    alt(subgrid, keyword('masonry'), repeatTracks(track(key))),
+const autoFlow = unordered(
+  [keyword('auto-flow'), keyword('dense')],
+  1,
+  ws('any'),
+  [0],
+);
+
+const flowSide = (key: string): Matcher =>
+  seq(
+    autoFlow,
+    opt(then('any', rep(track(key, false), 1, Infinity, ws('opt')))),
   );
-  return (value) => autoRepeatCount(value.nodes) <= 1 && base(value);
-};
 
-const autoFlow = seq(
-  keyword('auto-flow'),
-  opt(seq(ws('any'), keyword('dense'))),
-);
-
-const side = (atoms: Matcher): Matcher => rep(atoms, 1, Infinity, ws('opt'));
+const isStringNode = (node: ValueNode): boolean =>
+  node.kind === 'token' && node.token[0] === TokenType.String;
 
 const template = (key: string, flow: boolean): Validator => {
-  const tracks = alt(track(key), lineNames, ...(flow ? [autoFlow] : []));
-  const rows = alt(subgrid, side(alt(tracks, string)));
-  const columns = alt(subgrid, side(tracks));
+  const axis = alt(keyword('none'), subgrid, axisTracks(key));
+  const size = track(key, false);
+  const areaRow = seq(
+    namedTrack(string),
+    opt(then('opt', size)),
+    opt(then('opt', lineNames)),
+  );
+  const areas = seq(
+    rep(areaRow, 1, Infinity, ws('opt')),
+    opt(seq(slash(), repeatTracks(size))),
+  );
   const base = grammar(
-    alt(seq(rows, opt(seq(slash(), columns))), seq(slash(), columns)),
+    alt(
+      seq(axis, slash(), axis),
+      areas,
+      ...(flow
+        ? [seq(axis, slash(), flowSide(key)), seq(flowSide(key), slash(), axis)]
+        : []),
+    ),
   );
   return (value) => {
-    const split = value.nodes.findIndex(isSlash);
-    const sides =
-      split === -1
-        ? [value.nodes]
-        : [value.nodes.slice(0, split), value.nodes.slice(split + 1)];
-    return sides.every((nodes) => autoRepeatCount(nodes) <= 1) && base(value);
+    if (!base(value)) return false;
+    const rows = value.nodes.filter(isStringNode);
+    return (
+      !rows.length ||
+      isAreaGrid(rows.map((node) => areaCells(stringValue(node))))
+    );
   };
 };
 
