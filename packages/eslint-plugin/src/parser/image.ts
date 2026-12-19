@@ -1,9 +1,10 @@
-import { isFunction, TokenType, type ValueNode } from '.';
+import { isFunction, splitByComma, TokenType, type ValueNode } from '.';
 import { color, isColorNode } from './color';
 import {
   alt,
   comma,
   list,
+  matchesNodes,
   opt,
   rep,
   seq,
@@ -18,6 +19,7 @@ import {
   containsVar,
   fn,
   hasContent,
+  hasEmptyItem,
   isIdent,
   isPercentageNode,
   isVar,
@@ -46,6 +48,7 @@ export const gradient: Matcher = term(
   (node, input) =>
     isFunction(node, ...GRADIENTS) &&
     hasContent(node) &&
+    !hasEmptyItem(node.children) &&
     (containsVar(node.children) || hasColorStop(node.children, input.source)),
 );
 
@@ -81,10 +84,15 @@ const imageSetOption = seq(
 export const imageSet: Matcher = alt(
   fn(['image-set'], list(imageSetOption, comma())),
   term(
-    (node) =>
+    (node, input) =>
       isFunction(node, 'image-set') &&
       hasContent(node) &&
-      containsVar(node.children),
+      containsVar(node.children) &&
+      splitByComma(node.children).every(
+        (part) =>
+          containsVar(part) ||
+          matchesNodes(imageSetOption, input.source, part, { edges: true }),
+      ),
   ),
 );
 
