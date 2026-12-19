@@ -304,7 +304,7 @@ ruleTester.run('validate-values', validateValues, {
     },
     // Coverage for compted property branch
     {
-      code: `import * as css from '@plumeria/core'; const styles = css.create({ s: { ['color']: {} } });`,
+      code: `import * as css from '@plumeria/core'; const styles = css.create({ s: { [dynamicKey]: {} } });`,
     },
     {
       code: `
@@ -2551,7 +2551,7 @@ ruleTester.run('validate-values', validateValues, {
       errors: [
         {
           message:
-            "'alignmentBaseline' has an invalid value 'invalid'. Property keywords: auto, baseline, before-edge, text-before-edge, middle, central, after-edge, text-after-edge, ideographic, alphabetic, hanging, mathematical.",
+            "'alignmentBaseline' has an invalid value 'invalid'. Property keywords: auto, baseline, before-edge, text-before-edge, middle, central, after-edge, text-after-edge, ideographic, alphabetic, hanging, mathematical, text-top, text-bottom.",
         },
       ],
     },
@@ -2584,7 +2584,7 @@ ruleTester.run('validate-values', validateValues, {
       errors: [
         {
           message:
-            "'containerType' has an invalid value 'invalid'. Property keywords: size, inline-size, normal, scroll-state.",
+            "'containerType' has an invalid value 'invalid'. Keyword examples include 'size', 'inline-size', 'normal'.",
         },
       ],
     },
@@ -2666,7 +2666,7 @@ ruleTester.run('validate-values', validateValues, {
       errors: [
         {
           message:
-            "'textSizeAdjust' has an invalid value 'invalid'. Property keywords: none, auto.",
+            "'textSizeAdjust' has an invalid value 'invalid'. Keyword examples include 'none', 'auto'.",
         },
       ],
     },
