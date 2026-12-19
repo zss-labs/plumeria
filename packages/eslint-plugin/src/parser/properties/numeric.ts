@@ -75,7 +75,7 @@ const lengthPair = (key: string): Matcher => {
 const ruleInsetItem = alt(
   length,
   percentage,
-  calc,
+  lengthPercentageMath,
   keyword('overlap-join'),
   varRef,
 );
@@ -139,8 +139,14 @@ export const numericGroupValidators: Record<string, () => Validator> = {
 export const numericValidators: Record<string, () => Validator> = {
   zoom: () => grammar(alt(numberOrVar, percentage, numberMath, percentageMath)),
   columnWidth: () => grammar(alt(length, lengthMath, varRef)),
-  ...groupValidators(ruleInsetProperties, () =>
-    grammar(seq(ruleInsetPair, opt(seq(slash(), ruleInsetPair)))),
+  ...groupValidators(ruleInsetProperties, (key) =>
+    grammar(
+      /(Start|End)$/.test(key)
+        ? ruleInsetItem
+        : /(Cap|Junction)$/.test(key)
+          ? ruleInsetPair
+          : seq(ruleInsetPair, opt(seq(slash(), ruleInsetPair))),
+    ),
   ),
   ...groupValidators(
     [
@@ -159,11 +165,17 @@ export const numericValidators: Record<string, () => Validator> = {
   ),
   strokeMiterlimit: () => grammar(atLeast(isNumberNode, 1)),
   strokeDasharray: () => {
-    const item = nonNegative(alt(numberOrVar, lengthValue('strokeDasharray')));
+    const item = nonNegative(
+      alt(numberOrVar, numberMath, lengthValue('strokeDasharray')),
+    );
     return grammar(list(item, alt(comma(), ws('any'))));
   },
-  shapeImageThreshold: () => grammar(alt(numberOrVar, percentage)),
-  mathDepth: () => grammar(alt(fn(['add'], integerOrVar), integerOrVar)),
+  shapeImageThreshold: () =>
+    grammar(alt(numberOrVar, numberMath, percentage, percentageMath)),
+  mathDepth: () => {
+    const depth = alt(integerOrVar, numberMath);
+    return grammar(alt(fn(['add'], depth), depth));
+  },
   initialLetter: () => {
     const size = atLeast(isNumberNode, 1);
     const sink = keyword('drop', 'raise');
