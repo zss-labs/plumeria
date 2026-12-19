@@ -27,10 +27,10 @@ import {
   math,
   nonNegative,
   percentage,
-  positiveInteger,
   string,
   varRef,
 } from '../primitives';
+import { typedPositiveInteger as positiveInteger } from '../math';
 import { fitContent, lengthValue } from './length';
 import { grammar, type Validator } from './shared';
 
