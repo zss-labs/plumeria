@@ -6,6 +6,7 @@ import {
   length,
   nonNegative,
   numberOrVar,
+  string,
   varRef,
 } from '../primitives';
 import { lengthMath, numberMath, typedPositiveInteger } from '../math';
@@ -100,6 +101,11 @@ const columns = (): Validator => {
   );
 };
 
+const flexWrap = unordered([
+  keywordOrVar('wrap', 'wrap-reverse'),
+  keyword('balance'),
+]);
+
 const intrinsicItem = seq(
   opt(seq(keyword('auto'), ws('any'))),
   alt(keyword('none'), nonNegative(length), lengthMath, varRef),
@@ -110,13 +116,39 @@ export const layoutValidators: Record<string, () => Validator> = {
   contain: () => contain,
   flex,
   columns,
+  flexWrap: () => grammar(flexWrap),
   flexFlow: () =>
     grammar(
       unordered([
         keywordOrVar('row', 'row-reverse', 'column', 'column-reverse'),
-        keywordOrVar('nowrap', 'wrap', 'wrap-reverse'),
+        alt(keywordOrVar('nowrap'), flexWrap),
       ]),
     ),
+  containerType: () =>
+    grammar(
+      unordered([keyword('size', 'inline-size'), keyword('scroll-state')]),
+    ),
+  marginTrim: () =>
+    grammar(
+      alt(
+        unordered([keyword('block'), keyword('inline')]),
+        unordered([
+          keyword('block-start'),
+          keyword('block-end'),
+          keyword('inline-start'),
+          keyword('inline-end'),
+        ]),
+      ),
+    ),
+  lineClamp: () =>
+    grammar(
+      unordered([
+        typedPositiveInteger,
+        alt(keyword('auto', 'no-ellipsis'), string),
+      ]),
+    ),
+  scrollMarkerGroup: () =>
+    grammar(unordered([keyword('before', 'after'), keyword('links', 'tabs')])),
   overflow: () => {
     const item = keywordOrVar('visible', 'hidden', 'clip', 'scroll', 'auto');
     return grammar(alt(item, spaced('any', item, item)));
