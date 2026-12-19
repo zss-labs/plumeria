@@ -129,7 +129,10 @@ export const layoutValidators: Record<string, () => Validator> = {
     grammar(
       unordered([
         keyword('auto'),
-        seq(numberOrVar, opt(seq(slash(), numberOrVar))),
+        seq(
+          alt(numberOrVar, numberMath),
+          opt(seq(slash(), alt(numberOrVar, numberMath))),
+        ),
       ]),
     ),
   ...Object.fromEntries(
