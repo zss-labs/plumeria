@@ -28,7 +28,12 @@ import {
   percentage,
   varRef,
 } from '../primitives';
-import { lengthMath, numberMath, percentageMath } from '../math';
+import {
+  lengthMath,
+  numberMath,
+  percentageMath,
+  typedPositiveInteger,
+} from '../math';
 import { borderImageSliceValue, lineStyle } from './border';
 import {
   borderRadiusProperties,
@@ -43,12 +48,6 @@ import {
 } from './groups';
 import { lengthValue } from './length';
 import { grammar, type Validator } from './shared';
-
-const positiveInteger = alt(
-  term((node) => isIntegerNode(node) && node.token[4].value >= 1),
-  numberMath,
-  varRef,
-);
 
 const OPACITY_PROPERTIES = new Set([
   'opacity',
@@ -125,7 +124,7 @@ export const numericGroupValidators: Record<string, () => Validator> = {
   ...groupValidators(integerGroupProperties, (key) =>
     grammar(
       positiveIntegerProperties.includes(key)
-        ? positiveInteger
+        ? typedPositiveInteger
         : alt(integerOrVar, numberMath),
     ),
   ),
