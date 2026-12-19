@@ -91,13 +91,8 @@ export const transformFunction: Matcher = alt(
 export const transformList: Matcher = rep(transformFunction, 1, Infinity);
 
 export const transformValidators: Record<string, () => Validator> = {
-  translate: () => {
-    const lvp = lengthValue('translate');
-    const axis = alt(lvp, percentage);
-    return grammar(
-      alt(axis, spaced('any', axis, axis), spaced('any', axis, axis, lvp)),
-    );
-  },
+  translate: () =>
+    grammar(alt(lp, spaced('any', lp, lp), spaced('any', lp, lp, len))),
   transform: () => grammar(rep(transformFunction, 0, Infinity)),
   transformOrigin: () => {
     const lp = lengthValue('transformOrigin');
