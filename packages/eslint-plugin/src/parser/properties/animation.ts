@@ -13,12 +13,12 @@ import {
 } from '../grammar';
 import { globalValues } from './groups';
 import {
-  containsVar,
   fn,
   isIdent,
   isIntegerNode,
   isNumberNode,
   isStringNode,
+  isVar,
   keyword,
   keywordOrVar,
   nonNegative,
@@ -127,6 +127,7 @@ type LayerCheck = (
   items: ValueNode[],
   source: string,
   layerCount: number,
+  hasVar: boolean,
 ) => boolean;
 
 const shorthandLayers =
@@ -134,9 +135,17 @@ const shorthandLayers =
   (value) => {
     const layers = splitByComma(value.nodes);
     return layers.every((layer) => {
-      if (containsVar(layer)) return true;
-      const items = layer.filter((node) => !isWhitespace(node));
-      return items.length > 0 && check(items, value.source, layers.length);
+      const filled = layer.filter((node) => !isWhitespace(node));
+      if (!filled.some(isVar))
+        return (
+          filled.length > 0 && check(filled, value.source, layers.length, false)
+        );
+      const runs: ValueNode[][] = [[]];
+      for (const node of filled) {
+        if (isVar(node)) runs.push([]);
+        else runs[runs.length - 1].push(node);
+      }
+      return runs.every((run) => check(run, value.source, layers.length, true));
     });
   };
 
@@ -158,13 +167,13 @@ const isName = (node: ValueNode): boolean => {
   );
 };
 
-const transition = shorthandLayers((items, source, layerCount) => {
+const transition = shorthandLayers((items, source, layerCount, hasVar) => {
   const used = new Set<string>();
   let times = 0;
   const claim = (slot: string) => !used.has(slot) && !!used.add(slot);
   return items.every((node) => {
     if (isTime(node, source)) {
-      if (times === 0 && (numericValue(node) ?? 0) < 0) return false;
+      if (times === 0 && !hasVar && (numericValue(node) ?? 0) < 0) return false;
       return ++times <= 2;
     }
     if (isEasing(node, source) && claim('easing')) return true;
@@ -182,13 +191,13 @@ const KEYWORD_SLOTS: [string, string[]][] = [
   ['play', ['running', 'paused']],
 ];
 
-const animation = shorthandLayers((items, source) => {
+const animation = shorthandLayers((items, source, _, hasVar) => {
   const used = new Set<string>();
   let times = 0;
   const claim = (slot: string) => !used.has(slot) && !!used.add(slot);
   return items.every((node) => {
     if (isTime(node, source) || (times === 0 && isIdent(node, 'auto'))) {
-      if (times === 0 && (numericValue(node) ?? 0) < 0) return false;
+      if (times === 0 && !hasVar && (numericValue(node) ?? 0) < 0) return false;
       return ++times <= 2;
     }
     if (isEasing(node, source) && claim('easing')) return true;
