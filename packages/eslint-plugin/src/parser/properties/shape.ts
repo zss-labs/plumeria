@@ -26,7 +26,7 @@ import {
   url,
   varRef,
 } from '../primitives';
-import { lengthMath, lengthPercentageMath } from '../math';
+import { angleMath, lengthMath, lengthPercentageMath } from '../math';
 import { lengthValue } from './length';
 import { grammar, type Validator } from './shared';
 
@@ -49,7 +49,10 @@ const basicShape = alt(
 
 const ray = fnWithContent('ray');
 
-const rotate = unordered([keyword('auto', 'reverse'), angleOrVar]);
+const rotate = unordered([
+  keyword('auto', 'reverse'),
+  alt(angleOrVar, angleMath),
+]);
 
 const position = (key: string): Matcher =>
   rep(
