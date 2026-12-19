@@ -4,7 +4,37 @@ import { variableOf } from './coreImport';
 
 const REACT = '@plumeria/react';
 
+function namespaceStyled(context: Rule.RuleContext, node: Node): boolean {
+  if (
+    node.type !== 'MemberExpression' ||
+    node.object.type !== 'Identifier' ||
+    !isStaticMember(node) ||
+    memberKey(node) !== 'styled'
+  )
+    return false;
+  const variable = variableOf(context, node.object);
+  return (
+    variable?.defs.some(
+      (def) =>
+        def.type === 'ImportBinding' &&
+        def.parent.source.value === REACT &&
+        def.node.type === 'ImportNamespaceSpecifier',
+    ) ?? false
+  );
+}
+
+const memberKey = (node: MemberExpression): string | null => {
+  const { property } = node;
+  if (!node.computed && property.type === 'Identifier') return property.name;
+  if (property.type === 'Literal' && typeof property.value === 'string')
+    return property.value;
+  if (property.type === 'TemplateLiteral' && property.expressions.length === 0)
+    return property.quasis[0].value.cooked ?? null;
+  return null;
+};
+
 function importedStyled(context: Rule.RuleContext, node: Node): boolean {
+  if (namespaceStyled(context, node)) return true;
   if (node.type !== 'Identifier') return false;
   const variable = variableOf(context, node);
   if (!variable) return false;
