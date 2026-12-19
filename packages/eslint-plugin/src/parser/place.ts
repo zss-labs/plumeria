@@ -53,7 +53,7 @@ const alignContent: Sequence[] = [
 const justifyContent: Sequence[] = [
   keyword('normal'),
   [CONTENT_DISTRIBUTION],
-  [CONTENT_POSITION],
+  [CONTENT_POSITION_LR],
   [OVERFLOW, CONTENT_POSITION_LR],
 ];
 
@@ -83,7 +83,7 @@ const alignSelf: Sequence[] = [
 const justifySelf: Sequence[] = [
   keyword('auto', 'normal', 'stretch', 'anchor-center'),
   ...baseline,
-  [SELF_POSITION],
+  [SELF_POSITION_LR],
   [OVERFLOW, SELF_POSITION_LR],
 ];
 
