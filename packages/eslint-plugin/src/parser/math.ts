@@ -267,13 +267,18 @@ export function mathCategory(
   return type === ANY_TYPE ? 'any' : categoryOf(type);
 }
 
-const mathOf = (category: string): Matcher =>
+const mathOf = (...categories: string[]): Matcher =>
   term((node) => {
     const found = mathCategory(node, true);
-    return found === 'any' || found === category;
+    return found === 'any' || (found !== null && categories.includes(found));
   });
 
 export const numberMath = mathOf('number');
 export const percentageMath = mathOf('percentage');
 export const angleMath = mathOf('angle');
 export const lengthMath = mathOf('length');
+export const lengthPercentageMath = mathOf(
+  'length',
+  'percentage',
+  'length-percentage',
+);
