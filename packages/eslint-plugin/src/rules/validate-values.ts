@@ -2,9 +2,8 @@
  * @fileoverview Validate CSS property values
  */
 
-import { Rule, Scope } from 'eslint';
+import { Rule } from 'eslint';
 import type {
-  ImportSpecifier,
   Literal,
   MemberExpression,
   Node,
@@ -16,6 +15,7 @@ import { validData } from '../util/validData';
 import { suggestKeyword } from '../util/keywordSuggestion';
 import { styleObjectFromValue } from '../util/styleObject';
 import { styledRule } from '../util/styledCall';
+import { variableOf } from '../util/coreImport';
 import { parseValue, TokenType } from '../parser';
 import {
   allowsNumberSet,
@@ -120,24 +120,19 @@ export const validateValues: Rule.RuleModule = {
     schema: [],
   },
   create(context) {
-    const plumeriaAliases: Record<string, string> = {};
-
     const aliasOf = (node: Node): string | undefined => {
-      if (
-        node.type !== 'Identifier' ||
-        !Object.hasOwn(plumeriaAliases, node.name)
-      )
-        return undefined;
-      let scope: Scope.Scope | null = context.sourceCode.getScope(
-        node as Rule.Node,
-      );
-      while (scope) {
-        const variable = scope.set.get(node.name);
-        if (variable)
-          return variable.defs.some((def) => def.type === 'ImportBinding')
-            ? plumeriaAliases[node.name]
-            : undefined;
-        scope = scope.upper;
+      if (node.type !== 'Identifier') return undefined;
+      for (const def of variableOf(context, node)?.defs ?? []) {
+        if (
+          def.type !== 'ImportBinding' ||
+          def.parent.source.value !== '@plumeria/core'
+        )
+          continue;
+        const specifier = def.node;
+        if (specifier.type !== 'ImportSpecifier') return 'NAMESPACE';
+        return specifier.imported.type === 'Identifier'
+          ? specifier.imported.name
+          : String(specifier.imported.value);
       }
       return undefined;
     };
@@ -264,25 +259,6 @@ export const validateValues: Rule.RuleModule = {
     }
 
     return {
-      ImportDeclaration(node) {
-        if (node.source.value === '@plumeria/core') {
-          node.specifiers.forEach((specifier) => {
-            if (
-              specifier.type === 'ImportNamespaceSpecifier' ||
-              specifier.type === 'ImportDefaultSpecifier'
-            ) {
-              plumeriaAliases[specifier.local.name] = 'NAMESPACE';
-            } else {
-              const spec = specifier as ImportSpecifier;
-              const importedName =
-                spec.imported.type === 'Identifier'
-                  ? spec.imported.name
-                  : String(spec.imported.value);
-              plumeriaAliases[specifier.local.name] = importedName;
-            }
-          });
-        }
-      },
       CallExpression(node) {
         const styled = styledRule(context, node);
         if (styled) {
