@@ -1,0 +1,100 @@
+---
+title: 'Plumeria 22.11'
+description: 'ESLint checks what each CSS calculation returns, catches negative sizes and broken grid templates, and finds calls it used to skip.'
+date: '2026-12-19'
+---
+
+import { GitHubUser } from 'component/GitHubUser'
+
+<div style={{ display: 'flex', gap: 16, margin: '24px 0' }}>
+  <GitHubUser username="refirst11" subtext="Plumeria Core" />
+  <GitHubUser username="Anionix" subtext="Plumeria Core" />
+</div>
+
+## Is `calc(1s)` a width?
+
+Plumeria 22.10 taught `css.varType()` to follow units through `calc()`. In 22.11, `@plumeria/eslint-plugin` uses the same type inference for property values. Before, any math function was accepted wherever a value could go. Now `validate-values` works out what the expression returns and compares it with what the property expects.
+
+| Property | Accepted | Reported |
+| --- | --- | --- |
+| `translate` | `calc(50% - 1rem) 0` | `0 0 calc(50%)` |
+| `gridTemplateColumns` | `repeat(2, calc(50% - 8px))` | `repeat(2, calc(1s))` |
+| `backgroundSize` | `max(10px, 20%) auto` | `calc(45deg) auto` |
+| `transitionDuration` | `calc(1s / 2)` | `calc(10px)` |
+| `fontWeight` | `calc(400 + 100)` | `calc(10px)` |
+| `aspectRatio` | `calc(8 * 2) / 9` | `16 / calc(9s)` |
+
+The third value of `translate` is a depth on the z-axis, so a percentage is rejected there, even inside `calc()`. The same goes for `border-image`. A percentage is fine in the width part, but not in the outset part.
+
+Some properties used to accept a plain value and reject the same value written as math. `calc(50% - 8px) 1fr` failed in `gridTemplateColumns` while `50% 1fr` passed. Values like that now pass, and `env(safe-area-inset-bottom)` counts as a length.
+
+## Values that should never be negative
+
+Some properties have no meaning below zero. A negative width is invalid CSS, and the browser drops the whole declaration.
+
+```ts
+import * as css from '@plumeria/core';
+
+const styles = css.create({
+  card: {
+    width: -1, // reported
+    zoom: '-50%', // reported
+    containIntrinsicInlineSize: -1, // reported
+  },
+});
+```
+
+The check covers the logical sizes, `zoom`, `columnWidth`, `perspective`, `tabSize`, `fontSizeAdjust`, `fontWidth` and the `contain-intrinsic` properties. Margins and positions can still be negative.
+
+Integer properties also reject plain JavaScript numbers that would not survive as CSS. `mathDepth: 1.5` and `strokeMiterlimit: 0.5` are reported, just like their string forms.
+
+## Grid templates
+
+In `gridTemplate` and `grid`, `none` stands for a whole axis. A missing axis is not the same thing.
+
+| Value | Result |
+| --- | --- |
+| `none / 1fr` | Accepted |
+| `1fr` | Reported. A track list needs both sides of the slash. |
+| `"a b" "b a"` | Reported. Each named area must fill a rectangle. |
+| `"a a" 40px "b c" auto / 1fr 1fr` | Accepted |
+
+The area check from `gridTemplateAreas` now also runs on areas written inside `gridTemplate` and `grid`.
+
+## Calls ESLint never saw
+
+In some files, `validate-values` never checked the styles at all.
+
+```ts
+const styles = css.create({ s: { color: 'gren' } });
+import * as css from '@plumeria/core';
+```
+
+Imports are hoisted, so this works at runtime, but the rule skipped every call made above the import. It now resolves the import through scope. That also covers an import renamed to `__proto__` and `styled` calls written with a string key in brackets.
+
+Literals that are not CSS values are reported too: BigInt (`10n`), regular expressions, and numbers too large to be finite, such as `1e309`. Inside a `var()` fallback, a bare `;` or `!important` is reported instead of being passed to the browser.
+
+## Fewer false positives
+
+Valid combinations that used to be reported now pass.
+
+| Property | Now accepted |
+| --- | --- |
+| `textWrap` | `wrap balance` |
+| `textTransform` | `uppercase full-width` |
+| `placeContent` | `center left` |
+| `overscrollBehavior` | `none auto` |
+| `rotate` | `45deg z` |
+| `imageOrientation` | `flip 90deg` |
+| `animationTimingFunction` | `linear(0, 50% 0.5, 1)` |
+
+One value went the other way. `fontVariationSettings: '"wght"'` used to pass, but an axis tag needs a value after it, as in `'"wght" 400'`. It is now reported.
+
+## 22.11.0 (Dec 19, 2026)
+
+- Fix: Check the type of CSS math expressions against each property in `validate-values`.
+- Fix: Report negative sizes, out-of-range numbers, and non-integer JavaScript numbers where CSS requires an integer.
+- Fix: Validate `gridTemplate` and `grid` axes, auto-flow order and named areas.
+- Fix: Check `@plumeria/core` calls made before the import, through a `__proto__` alias, or through `styled` bracket keys.
+- Fix: Report BigInt, RegExp and non-finite literals, and `;` or `!` in `var()` fallbacks.
+- Fix: Accept valid combinations in text, alignment, transform, easing and image orientation properties.
