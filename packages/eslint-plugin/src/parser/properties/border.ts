@@ -1,6 +1,9 @@
+import { identValue, splitByComma } from '..';
 import { color, isColorNode } from '../color';
 import {
   alt,
+  comma,
+  list,
   matchesNodes,
   opt,
   rep,
@@ -11,8 +14,8 @@ import {
   ws,
   type Matcher,
 } from '../grammar';
+import { image } from '../image';
 import {
-  image,
   isVar,
   keyword,
   keywordOrVar,
@@ -73,16 +76,23 @@ const outlineStyleKeyword = keyword(
   ...LINE_STYLES.filter((style) => style !== 'hidden'),
 );
 
+const RULE_SHORTHANDS = new Set(['columnRule', 'rowRule', 'rule']);
+
 const borderShorthand = (key: string): Validator => {
   const width = alt(lineWidthKeyword, nonNegative(lengthValue(key)));
   const style = key === 'outline' ? outlineStyleKeyword : lineStyleKeyword;
-  return (value) => {
+  const validate: Validator = (value) => {
     const words = wordsOf(value, true);
     if (!words.nodes.length || words.nodes.length > 3) return false;
     const used = new Set<string>();
     const source = value.source;
+    let autoCount = 0;
     for (const node of words.nodes) {
       if (isVar(node)) continue;
+      if (key === 'outline' && identValue(node)?.toLowerCase() === 'auto') {
+        autoCount++;
+        continue;
+      }
       const single = (matcher: Matcher) =>
         matchesNodes(matcher, source, [node]);
       const group = single(width)
@@ -95,9 +105,20 @@ const borderShorthand = (key: string): Validator => {
       if (group === null || used.has(group)) return false;
       used.add(group);
     }
+    for (let i = 0; i < autoCount; i++) {
+      const group = ['style', 'color'].find((name) => !used.has(name));
+      if (!group) return false;
+      used.add(group);
+    }
     return true;
   };
+  if (!RULE_SHORTHANDS.has(key)) return validate;
+  return (value) =>
+    splitByComma(value.nodes).every((nodes) => validate({ ...value, nodes }));
 };
+
+const RULE_STYLE_KEYS = ['columnRuleStyle', 'rowRuleStyle', 'ruleStyle'];
+const RULE_WIDTH_KEYS = ['columnRuleWidth', 'rowRuleWidth', 'ruleWidth'];
 
 export const borderImageLayer = (extra: Matcher[] = []): Matcher => {
   const widths = rep(
@@ -139,6 +160,21 @@ export const borderValidators: Record<string, () => Validator> = {
   ),
   ...Object.fromEntries(
     borderColorProperties.map((key) => [key, () => grammar(rep(color, 1, 4))]),
+  ),
+  ...Object.fromEntries(
+    RULE_STYLE_KEYS.map((key) => [
+      key,
+      () => grammar(list(lineStyle, comma())),
+    ]),
+  ),
+  ...Object.fromEntries(
+    RULE_WIDTH_KEYS.map((key) => [
+      key,
+      () =>
+        grammar(
+          list(alt(lineWidthKeyword, nonNegative(lengthValue(key))), comma()),
+        ),
+    ]),
   ),
   borderImage: () => grammar(borderImageLayer()),
   borderBlockStyle: () => grammar(rep(lineStyle, 1, 2)),
