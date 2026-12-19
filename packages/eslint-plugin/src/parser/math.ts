@@ -1,5 +1,6 @@
 import {
   identValue,
+  isDelim,
   isFunction,
   isWhitespace,
   splitByComma,
@@ -7,17 +8,36 @@ import {
   type FunctionNode,
   type ValueNode,
 } from '.';
-import { alt, term, type Matcher } from './grammar';
 import {
+  alt,
+  comma,
+  empty,
+  matchesNodes,
+  opt,
+  seq,
+  term,
+  unordered,
+  ws,
+  type Matcher,
+} from './grammar';
+import {
+  fn,
   hasContent,
   isAngleNode,
   isIntegerNode,
   isLengthNode,
+  isNumberNode,
   isResolutionNode,
   isTimeNode,
   isVar,
+  keyword,
+  length,
+  numericValue,
+  percentage,
+  unitCategory,
   varRef,
 } from './primitives';
+import { globalValues } from './properties/groups';
 
 interface CalcType {
   dims: Record<string, number>;
@@ -27,6 +47,115 @@ interface CalcType {
 const NUMBER_TYPE: CalcType = { dims: {}, hint: false };
 const ANGLE_TYPE: CalcType = { dims: { angle: 1 }, hint: false };
 const ANY_TYPE: CalcType = { dims: {}, hint: false };
+const ZERO_TYPE: CalcType = { dims: {}, hint: false };
+
+interface MathContext {
+  source: string;
+  lengthFunctions: readonly string[];
+  size: boolean;
+}
+
+let context: MathContext = { source: '', lengthFunctions: [], size: false };
+
+const withContext = <T>(next: MathContext, run: () => T): T => {
+  const previous = context;
+  context = next;
+  try {
+    return run();
+  } finally {
+    context = previous;
+  }
+};
+
+const RESERVED_ENV_NAMES = new Set([...globalValues, 'default']);
+
+const dashedIdent = term((node) => {
+  const name = identValue(node);
+  return name !== null && name.startsWith('--') && name.length > 2;
+});
+
+const anchorFallback: Matcher = (input, pos) =>
+  alt(length, percentage, lengthPercentageMath, varRef, anchor)(input, pos);
+
+export const anchor: Matcher = fn(
+  ['anchor'],
+  seq(
+    unordered(
+      [
+        dashedIdent,
+        alt(
+          keyword(
+            'inside',
+            'outside',
+            'top',
+            'left',
+            'right',
+            'bottom',
+            'start',
+            'end',
+            'self-start',
+            'self-end',
+            'center',
+          ),
+          percentage,
+          varRef,
+        ),
+      ],
+      1,
+      ws(),
+      [1],
+    ),
+    opt(seq(comma(), anchorFallback)),
+  ),
+);
+
+const anchorSizeName = unordered([
+  dashedIdent,
+  alt(
+    keyword('width', 'height', 'block', 'inline', 'self-block', 'self-inline'),
+    varRef,
+  ),
+]);
+
+export const anchorSize: Matcher = fn(
+  ['anchor-size'],
+  alt(empty, anchorSizeName, seq(opt(anchorSizeName), comma(), anchorFallback)),
+);
+
+const LENGTH_FUNCTIONS: Record<string, Matcher> = {
+  anchor,
+  'anchor-size': anchorSize,
+};
+
+const SYNTAX_TYPES: Record<string, CalcType> = {
+  length: { dims: { length: 1 }, hint: false },
+  percentage: { dims: { percentage: 1 }, hint: false },
+  'length-percentage': { dims: { length: 1 }, hint: true },
+  angle: { dims: { angle: 1 }, hint: false },
+  time: { dims: { time: 1 }, hint: false },
+  resolution: { dims: { resolution: 1 }, hint: false },
+  number: NUMBER_TYPE,
+  integer: NUMBER_TYPE,
+};
+
+function attrType(node: FunctionNode): CalcType | null {
+  const [head] = splitByComma(node.children);
+  const items = head.filter((child) => !isWhitespace(child));
+  if (items.length !== 2 || identValue(items[0]) === null) return null;
+  const [, typeNode] = items;
+  if (isDelim(typeNode, '%')) return SYNTAX_TYPES.percentage;
+  if (isFunction(typeNode, 'type')) {
+    const name = typeNode.children
+      .map((child) => identValue(child))
+      .find((value) => value !== null);
+    return name ? (SYNTAX_TYPES[name.toLowerCase()] ?? null) : null;
+  }
+  const word = identValue(typeNode)?.toLowerCase();
+  if (!word) return null;
+  if (word === 'number') return NUMBER_TYPE;
+  const category = unitCategory(word);
+  return category ? unitType(category) : null;
+}
 
 const unitType = (dim: string): CalcType => ({
   dims: { [dim]: 1 },
@@ -72,6 +201,7 @@ const SIGNATURES: Record<string, Signature> = {
   sqrt: signature(1, 1, 'number', 'number'),
   exp: signature(1, 1, 'number', 'number'),
   log: signature(1, 2, 'number', 'number'),
+  progress: signature(3, 3, 'same', 'number'),
 };
 
 function multiply(a: CalcType, b: CalcType, sign: 1 | -1): CalcType {
@@ -168,22 +298,52 @@ const ENV_TYPES = new Map<string, [CalcType, number]>([
   ['preferred-text-scale', [NUMBER_TYPE, 0]],
 ]);
 
+const isForbiddenFallbackToken = (node: ValueNode): boolean =>
+  node.kind === 'token' &&
+  (node.token[0] === TokenType.Semicolon || isDelim(node, '!'));
+
+function envParts(node: FunctionNode) {
+  const [head, ...fallback] = splitByComma(node.children);
+  const [first, ...indices] = head.filter((child) => !isWhitespace(child));
+  const name = first ? identValue(first) : null;
+  const valid =
+    name !== null &&
+    !RESERVED_ENV_NAMES.has(name.toLowerCase()) &&
+    indices.every((index) => isIntegerNode(index) && index.token[4].value >= 0);
+  const known = name !== null ? ENV_TYPES.get(name) : undefined;
+  return {
+    valid,
+    fallback,
+    known: known && known[1] === indices.length ? known[0] : null,
+  };
+}
+
 function envType(
   node: FunctionNode,
   varType: CalcType | null,
+  standalone = false,
 ): CalcType | null {
   if (!varType) return null;
-  const [head, ...fallback] = splitByComma(node.children);
-  const [first, ...indices] = head.filter((child) => !isWhitespace(child));
-  const name = first && identValue(first);
-  if (
-    !name ||
-    !indices.every((index) => isIntegerNode(index) && index.token[4].value >= 0)
-  )
+  const { valid, fallback, known } = envParts(node);
+  if (!valid || fallback.some((part) => part.some(isForbiddenFallbackToken)))
     return null;
-  const known = ENV_TYPES.get(name);
-  if (known && known[1] === indices.length) return known[0];
-  return fallback.length === 1 ? expressionType(fallback[0], varType) : null;
+  if (known) return known;
+  if (fallback.length !== 1) return null;
+  if (standalone) {
+    const items = fallback[0].filter((child) => !isWhitespace(child));
+    if (items.length !== 1) return null;
+    if (isNumberNode(items[0]) && numericValue(items[0]) === 0)
+      return ZERO_TYPE;
+  }
+  return expressionType(fallback[0], varType);
+}
+
+function expandEnv(arg: ValueNode[], varType: CalcType | null): ValueNode[][] {
+  const items = arg.filter((node) => !isWhitespace(node));
+  if (!varType || items.length !== 1 || !isFunction(items[0], 'env'))
+    return [arg];
+  const { valid, fallback, known } = envParts(items[0]);
+  return valid && !known && fallback.length > 1 ? fallback : [arg];
 }
 
 function operandType(
@@ -193,6 +353,16 @@ function operandType(
   if (node.kind === 'function') {
     if (isVar(node)) return varType;
     if (isFunction(node, 'env')) return envType(node, varType);
+    if (isFunction(node, 'attr')) return attrType(node);
+    const lengthFunction = context.lengthFunctions.find((name) =>
+      isFunction(node, name),
+    );
+    if (lengthFunction)
+      return matchesNodes(LENGTH_FUNCTIONS[lengthFunction], context.source, [
+        node,
+      ])
+        ? LENGTH_TYPE
+        : null;
     return functionType(node, varType);
   }
   if (node.kind === 'block')
@@ -205,6 +375,8 @@ function operandType(
     case TokenType.Dimension:
       return dimensionType(node);
     case TokenType.Ident:
+      if (context.size && node.token[4].value.toLowerCase() === 'size')
+        return LENGTH_TYPE;
       return MATH_CONSTANTS.has(node.token[4].value.toLowerCase())
         ? NUMBER_TYPE
         : null;
@@ -236,6 +408,14 @@ function expressionType(
 ): CalcType | null {
   const items = nodes.filter((node) => !isWhitespace(node));
   if (items.length % 2 === 0) return null;
+  if (varType && items.some((item, i) => i % 2 === 1 && isVar(item)))
+    return items.every((item, i) =>
+      i % 2 === 1
+        ? isVar(item) || operatorOf(item) !== null
+        : operandType(item, varType) !== null,
+    )
+      ? varType
+      : null;
   let sum: CalcType | null = null;
   let product = operandType(items[0], varType);
   for (let i = 1; product && i < items.length; i += 2) {
@@ -273,18 +453,21 @@ const argumentFits = (args: Signature['args'], type: CalcType): boolean => {
 
 function functionType(
   node: FunctionNode,
-  varType: CalcType | null = null,
+  varType: CalcType | null,
 ): CalcType | null {
   if (!Object.hasOwn(SIGNATURES, node.name) || !hasContent(node)) return null;
   const sig = SIGNATURES[node.name];
   let args = splitByComma(node.children);
   if (args.some((arg) => arg.every(isWhitespace))) return null;
+  args = args.flatMap((arg) => expandEnv(arg, varType));
   if (
     node.name === 'round' &&
     ROUNDING_STRATEGIES.has(singleIdent(args[0]) ?? '')
   )
     args = args.slice(1);
-  if (args.length < sig.min || args.length > sig.max) return null;
+  const variadic = varType !== null && args.some((arg) => arg.some(isVar));
+  if ((args.length < sig.min && !variadic) || args.length > sig.max)
+    return null;
   let folded: CalcType | null = null;
   for (const [index, arg] of args.entries()) {
     if (node.name === 'clamp' && index !== 1 && singleIdent(arg) === 'none')
@@ -309,30 +492,87 @@ export function mathCategory(
   if (node.kind !== 'function' || isVar(node)) return null;
   const varType = allowVar ? ANY_TYPE : null;
   const type = isFunction(node, 'env')
-    ? envType(node, varType)
+    ? envType(node, varType, true)
     : functionType(node, varType);
   if (!type) return null;
+  if (type === ZERO_TYPE) return 'zero';
   return type === ANY_TYPE ? 'any' : categoryOf(type);
 }
 
-const mathOf = (...categories: string[]): Matcher =>
-  term((node) => {
-    const found = mathCategory(node, true);
+const INTRINSIC_SIZES = new Set([
+  'auto',
+  'min-content',
+  'max-content',
+  'fit-content',
+  'stretch',
+  'contain',
+  'any',
+]);
+
+function calcSizeCategory(
+  node: FunctionNode,
+  varType: CalcType | null,
+): string | null {
+  const args = splitByComma(node.children);
+  if (args.length !== 2) return null;
+  const [basis, sum] = args;
+  const basisItems = basis.filter((child) => !isWhitespace(child));
+  const basisOk =
+    INTRINSIC_SIZES.has(singleIdent(basis) ?? '') ||
+    (basisItems.length === 1 &&
+      (isVar(basisItems[0]) ||
+        (isFunction(basisItems[0], 'calc-size') &&
+          calcSizeCategory(basisItems[0], varType) !== null))) ||
+    ['length', 'percentage', 'length-percentage'].includes(
+      categoryOf(expressionType(basis, varType) ?? { dims: {}, hint: true }) ??
+        '',
+    );
+  if (!basisOk) return null;
+  const type = withContext({ ...context, size: true }, () =>
+    expressionType(sum, varType),
+  );
+  if (!type) return null;
+  if (type === ANY_TYPE) return 'any';
+  const category = categoryOf(type);
+  return category === 'length' || category === 'length-percentage'
+    ? category
+    : null;
+}
+
+const mathOf = (
+  categories: string[],
+  lengthFunctions: readonly string[] = [],
+): Matcher =>
+  term((node, input) => {
+    const found = withContext(
+      { source: input.source, lengthFunctions, size: false },
+      () => mathCategory(node, true),
+    );
     return found === 'any' || (found !== null && categories.includes(found));
   });
 
-export const numberMath = mathOf('number');
-export const percentageMath = mathOf('percentage');
-export const angleMath = mathOf('angle');
-export const lengthMath = mathOf('length');
-export const timeMath = mathOf('time');
+export const numberMath = mathOf(['number', 'zero']);
+export const percentageMath = mathOf(['percentage']);
+export const angleMath = mathOf(['angle']);
+export const lengthMath = mathOf(['length', 'zero']);
+export const timeMath = mathOf(['time']);
+export const calcSize: Matcher = term(
+  (node) =>
+    isFunction(node, 'calc-size') && calcSizeCategory(node, ANY_TYPE) !== null,
+);
+export const lengthMathWith = (lengthFunctions: readonly string[]): Matcher =>
+  mathOf(
+    ['length', 'percentage', 'length-percentage', 'zero'],
+    lengthFunctions,
+  );
 export const typedPositiveInteger = alt(
   term((node) => isIntegerNode(node) && node.token[4].value >= 1),
   numberMath,
   varRef,
 );
-export const lengthPercentageMath = mathOf(
+export const lengthPercentageMath = mathOf([
   'length',
   'percentage',
   'length-percentage',
-);
+  'zero',
+]);
