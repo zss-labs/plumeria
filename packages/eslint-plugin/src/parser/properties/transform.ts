@@ -1,7 +1,8 @@
-import { isFunction } from '..';
+import { splitByComma } from '..';
 import {
   alt,
   comma,
+  matchesNodes,
   opt,
   rep,
   seq,
@@ -54,46 +55,74 @@ const args = (...matchers: Matcher[]): Matcher =>
 const upTo = (matcher: Matcher, max: number): Matcher =>
   rep(matcher, 1, max, comma());
 
-const TRANSFORM_ARGS: Record<string, Matcher> = {
-  matrix: args(...Array<Matcher>(6).fill(num)),
-  matrix3d: args(...Array<Matcher>(16).fill(num)),
-  perspective: alt(nonNegative(len), keyword('none')),
-  rotate: ang,
-  rotate3d: args(num, num, num, ang),
-  rotatex: ang,
-  rotatey: ang,
-  rotatez: ang,
-  scale: upTo(numPct, 2),
-  scale3d: args(numPct, numPct, numPct),
-  scalex: numPct,
-  scaley: numPct,
-  scalez: numPct,
-  skew: upTo(ang, 2),
-  skewx: ang,
-  skewy: ang,
-  translate: upTo(lp, 2),
-  translate3d: args(lp, lp, len),
-  translatex: lp,
-  translatey: lp,
-  translatez: len,
+const TRANSFORM_PARAMS: Record<string, Matcher[]> = {
+  matrix: Array<Matcher>(6).fill(num),
+  matrix3d: Array<Matcher>(16).fill(num),
+  perspective: [alt(nonNegative(len), keyword('none'))],
+  rotate: [ang],
+  rotate3d: [num, num, num, ang],
+  rotatex: [ang],
+  rotatey: [ang],
+  rotatez: [ang],
+  scale: [numPct, numPct],
+  scale3d: [numPct, numPct, numPct],
+  scalex: [numPct],
+  scaley: [numPct],
+  scalez: [numPct],
+  skew: [ang, ang],
+  skewx: [ang],
+  skewy: [ang],
+  translate: [lp, lp],
+  translate3d: [lp, lp, len],
+  translatex: [lp],
+  translatey: [lp],
+  translatez: [len],
 };
 
-const TRANSFORM_NAMES = Object.keys(TRANSFORM_ARGS);
+const OPTIONAL_SECOND = new Set(['scale', 'skew', 'translate']);
+
+const variableArgs = term((node, input) => {
+  if (node.kind !== 'function' || !containsVar(node.children)) return false;
+  const params = Object.hasOwn(TRANSFORM_PARAMS, node.name.toLowerCase())
+    ? TRANSFORM_PARAMS[node.name.toLowerCase()]
+    : null;
+  if (!params) return false;
+  const parts = splitByComma(node.children);
+  if (parts.length > params.length) return false;
+  let shifted = false;
+  return parts.every((part, index) => {
+    if (containsVar(part)) {
+      shifted = true;
+      return true;
+    }
+    const candidates = shifted ? params.slice(index) : [params[index]];
+    return candidates.some((matcher) =>
+      matchesNodes(matcher, input.source, part, { edges: true }),
+    );
+  });
+});
 
 export const transformFunction: Matcher = alt(
-  ...Object.entries(TRANSFORM_ARGS).map(([name, inner]) => fn([name], inner)),
-  term(
-    (node) =>
-      isFunction(node, ...TRANSFORM_NAMES) && containsVar(node.children),
+  ...Object.entries(TRANSFORM_PARAMS).map(([name, params]) =>
+    fn(
+      [name],
+      OPTIONAL_SECOND.has(name) ? upTo(params[0], 2) : args(...params),
+    ),
   ),
+  variableArgs,
 );
 
-export const transformList: Matcher = rep(transformFunction, 1, Infinity);
+export const transformList: Matcher = rep(
+  transformFunction,
+  1,
+  Infinity,
+  ws('opt'),
+);
 
 export const transformValidators: Record<string, () => Validator> = {
   translate: () =>
     grammar(alt(lp, spaced('any', lp, lp), spaced('any', lp, lp, len))),
-  transform: () => grammar(rep(transformFunction, 0, Infinity)),
+  transform: () => grammar(transformList),
   transformOrigin: () => {
     const lp = lengthValue('transformOrigin');
     const horizontal = keyword('left', 'center', 'right');
