@@ -16,6 +16,12 @@ ruleTester.run('validate-values', validateValues, {
       code: `import * as css from '@plumeria/core'; css.create({ s: { animationIterationCount: 2.5, columns: 3, borderImageSlice: 1.5, width: 100, zIndex: -1, opacity: 0.5, lineHeight: 1.5, flex: 1 } });`,
     },
     {
+      code: `import * as css from '@plumeria/core'; css.create({ s: { mathDepth: 0, zIndex: 0 } });`,
+    },
+    {
+      code: `import * as css from '@plumeria/core'; css.create({ s: { mathDepth: -1, zIndex: 0 } });`,
+    },
+    {
       code: `import * as css from '@plumeria/core'; css.create({ s: { columns: 0, animationIterationCount: 0, borderImageSlice: 0 } });`,
     },
     {
@@ -633,6 +639,8 @@ ruleTester.run('validate-values', validateValues, {
       ['animationIterationCount', -1],
       ['columns', -1],
       ['columns', 1.5],
+      ['mathDepth', 1.5],
+      ['mathDepth', -1.5],
       ['borderImageSlice', -1],
       ['maskBorderSlice', -1],
       ['lineHeight', -1],
@@ -2246,7 +2254,7 @@ ruleTester.run('validate-values', validateValues, {
       errors: [
         {
           message:
-            "'fontVariationSettings' has an invalid value 'invalid'. Keyword examples include 'normal', '\"wght\"', '\"wdth\"'.",
+            "'fontVariationSettings' has an invalid value 'invalid'. Keyword examples include 'normal'.",
         },
       ],
     },
