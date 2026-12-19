@@ -1339,7 +1339,7 @@ const validData: { [key: string]: readonly string[] } = {
   ruleVisibilityItems: ['all', 'around', 'between', 'normal'], // 457
   scrollAxisLock: ['auto', 'none'], // 458
   scrollInitialTarget: ['none', 'nearest'], // 459
-  scrollMarkerGroup: ['none', 'before', 'after'], // 460
+  scrollMarkerGroup: ['none', 'before', 'after', 'links', 'tabs'], // 460
   scrollSnapTypeX: ['none', 'mandatory', 'proximity'], // 461
   scrollSnapTypeY: ['none', 'mandatory', 'proximity'], // 462
   scrollTargetGroup: ['none', 'auto'], // 463
@@ -1614,6 +1614,8 @@ const validData: { [key: string]: readonly string[] } = {
   viewTransitionGroup: ['normal', 'contain', 'nearest'], // 617
   viewTransitionName: ['none', 'match-element'], // 618
   whiteSpaceTrim: ['none', 'discard-before', 'discard-after', 'discard-inner'], // 619
+  textAutospaceSize: [], // 620
+  textDecorationSkipSpaces: ['none', 'all', 'start', 'end'], // 621
 };
 
 export { validData };
