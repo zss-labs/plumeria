@@ -1,3 +1,16 @@
+## 22.13.0
+
+### Minor Changes
+
+- 42e08ce: - Feat: Check shorthands, transform functions, shapes and images that contain `var()`, and report only the fixed parts no substitution can fix.
+  - Fix: Accept `var()` between transform functions and for a shadow layer or offset pair.
+  - Fix: Report empty font families, `shape()` commands and gradient color stops next to `var()`.
+
+### Patch Changes
+
+- Updated dependencies [42e08ce]
+  - @plumeria/compiler@22.13.0
+
 ## 22.12.0
 
 ### Minor Changes
