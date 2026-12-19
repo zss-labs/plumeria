@@ -1,5 +1,13 @@
 # Release Notes
 
+## 22.14.0 (Dec 19, 2026)
+
+- Update: Update cssdefs to 1.2.1 and zss-engine to 3.6.3.
+
+- Feat: Validate `textAutospaceSize`, `textDecorationSkipSpaces` and the `links` and `tabs` keywords of `scrollMarkerGroup`.
+
+- Fix: Keep `textAutospaceSize` unitless when it is a JS number.
+
 ## 22.13.0 (Dec 19, 2026)
 
 - Feat: Check shorthands, transform functions, shapes and images that contain `var()`, and report only the fixed parts no substitution can fix.
