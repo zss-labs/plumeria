@@ -41,6 +41,12 @@ const unitData = [
   'lvi',
   'dvb',
   'dvi',
+  'svmin',
+  'svmax',
+  'lvmin',
+  'lvmax',
+  'dvmin',
+  'dvmax',
   // ContainerCSSUnit
   'cqw',
   'cqh',
