@@ -1,6 +1,7 @@
 import { validData } from '../../util/validData';
 import { alt, opt, rep, seq, slash, then, type Matcher } from '../grammar';
-import { fn, keyword, varRef } from '../primitives';
+import { numberMath } from '../math';
+import { fn, keyword, number, varRef } from '../primitives';
 import { cornerProperties, cornerShapeProperties } from './groups';
 import { lengthValue } from './length';
 import { grammar, type Validator } from './shared';
@@ -19,8 +20,13 @@ const SINGLE_CORNERS = new Set([
 const cornerCount = (corner: string): number =>
   corner === 'corner' ? 4 : SINGLE_CORNERS.has(corner) ? 1 : 2;
 
+const superellipse = fn(
+  ['superellipse'],
+  alt(number, numberMath, keyword('infinity', '-infinity'), varRef),
+);
+
 const shapeOf = (key: string): Matcher =>
-  alt(keyword(...validData[key]), fn(['superellipse']), varRef);
+  alt(keyword(...validData[key]), superellipse, varRef);
 
 const upTo = (matcher: Matcher, max: number): Matcher => rep(matcher, 1, max);
 
