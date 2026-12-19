@@ -185,10 +185,14 @@ function dimensionType(node: ValueNode): CalcType | null {
   return null;
 }
 
-function operandType(node: ValueNode): CalcType | null {
-  if (node.kind === 'function') return functionType(node);
+function operandType(
+  node: ValueNode,
+  varType: CalcType | null,
+): CalcType | null {
+  if (node.kind === 'function')
+    return isVar(node) ? varType : functionType(node, varType);
   if (node.kind === 'block')
-    return node.open === '(' ? expressionType(node.children) : null;
+    return node.open === '(' ? expressionType(node.children, varType) : null;
   switch (node.token[0]) {
     case TokenType.Number:
       return NUMBER_TYPE;
@@ -222,14 +226,17 @@ const spacedAround = (nodes: ValueNode[], node: ValueNode): boolean => {
   );
 };
 
-function expressionType(nodes: ValueNode[]): CalcType | null {
+function expressionType(
+  nodes: ValueNode[],
+  varType: CalcType | null,
+): CalcType | null {
   const items = nodes.filter((node) => !isWhitespace(node));
   if (items.length % 2 === 0) return null;
   let sum: CalcType | null = null;
-  let product = operandType(items[0]);
+  let product = operandType(items[0], varType);
   for (let i = 1; product && i < items.length; i += 2) {
     const operator = operatorOf(items[i]);
-    const right = operandType(items[i + 1]);
+    const right = operandType(items[i + 1], varType);
     if (!operator || !right) return null;
     if (
       (operator === '+' || operator === '-') &&
@@ -259,7 +266,10 @@ const argumentFits = (args: Signature['args'], type: CalcType): boolean => {
   }
 };
 
-function functionType(node: FunctionNode): CalcType | null {
+function functionType(
+  node: FunctionNode,
+  varType: CalcType | null = null,
+): CalcType | null {
   if (!Object.hasOwn(SIGNATURES, node.name) || !hasContent(node)) return null;
   const sig = SIGNATURES[node.name];
   let args = splitByComma(node.children);
@@ -274,7 +284,7 @@ function functionType(node: FunctionNode): CalcType | null {
   for (const [index, arg] of args.entries()) {
     if (node.name === 'clamp' && index !== 1 && singleIdent(arg) === 'none')
       continue;
-    const type = expressionType(arg);
+    const type = expressionType(arg, varType);
     if (!type || !argumentFits(sig.args, type)) return null;
     if (sig.args !== 'same') continue;
     folded = folded ? add(folded, type) : type;
@@ -297,6 +307,16 @@ const typedMath = (...accepted: string[]): Matcher =>
       ? accepted.includes('length') && accepted.includes('percentage')
       : accepted.includes(category);
   });
+
+const mathOf = (category: string): Matcher =>
+  term((node) => {
+    if (node.kind !== 'function' || isVar(node)) return false;
+    const type = functionType(node, NUMBER_TYPE);
+    return !!type && categoryOf(type) === category;
+  });
+
+export const numberMath = mathOf('number');
+export const percentageMath = mathOf('percentage');
 
 const syntaxChecks: Record<string, NodeCheck> = {
   '<length>': exactly(length, typedMath('length')),
