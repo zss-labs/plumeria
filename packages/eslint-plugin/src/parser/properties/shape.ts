@@ -1,12 +1,23 @@
+import {
+  identValue,
+  isFunction,
+  isWhitespace,
+  splitByComma,
+  TokenType,
+} from '..';
 import { color } from '../color';
+import { gradient, image } from '../image';
 import {
   alt,
   comma,
+  empty,
+  list,
   opt,
   rep,
   seq,
   slash,
   spaced,
+  term,
   then,
   unordered,
   ws,
@@ -15,18 +26,27 @@ import {
 import {
   angleOrVar,
   calc,
+  containsVar,
   fn,
-  fnWithContent,
-  gradient,
+  hasContent,
+  isIdent,
+  isPercentageNode,
+  isVar,
   keyword,
   keywordOrVar,
   length,
+  nonNegative,
+  numericValue,
   percentage,
-  string,
   url,
   varRef,
 } from '../primitives';
-import { angleMath, lengthMath, lengthPercentageMath } from '../math';
+import {
+  angleMath,
+  lengthMath,
+  lengthPercentageMath,
+  percentageMath,
+} from '../math';
 import { lengthValue } from './length';
 import { grammar, type Validator } from './shared';
 
@@ -40,14 +60,154 @@ const GEOMETRY_BOXES = [
 ];
 const POSITION = ['top', 'bottom', 'center', 'left', 'right'];
 
-const basicShape = alt(
+const containingVar =
+  (matcher: Matcher): Matcher =>
+  (input, pos) =>
+    matcher(input, pos).filter((end) =>
+      input.items.slice(pos, end).some((item) => isVar(item.node)),
+    );
+
+const positionOf = (lp: Matcher): Matcher => {
+  const x = alt(lp, keyword('left', 'center', 'right'));
+  const y = alt(lp, keyword('top', 'center', 'bottom'));
+  const pair = (...edges: string[]) => seq(keyword(...edges), then('any', lp));
+  return alt(
+    lp,
+    keyword(...POSITION),
+    spaced('any', x, y),
+    spaced(
+      'any',
+      keyword('top', 'center', 'bottom'),
+      keyword('left', 'center', 'right'),
+    ),
+    unordered([pair('left', 'right'), pair('top', 'bottom')], 2),
+    containingVar(rep(alt(lp, keyword(...POSITION)), 1, 4, ws())),
+  );
+};
+
+const lp = alt(length, percentage, lengthPercentageMath, varRef);
+const nonNegativeLp = alt(
+  nonNegative(alt(length, percentage)),
+  lengthPercentageMath,
   varRef,
-  fnWithContent('inset', 'polygon', 'rect', 'xywh'),
-  fn(['circle', 'ellipse']),
-  fn(['path'], string),
+);
+const shapePosition = positionOf(lp);
+
+const shapeFn = (name: string, inner: Matcher): Matcher =>
+  alt(
+    fn([name], inner),
+    term(
+      (node) =>
+        isFunction(node, name) && hasContent(node) && containsVar([node]),
+    ),
+  );
+
+const radius = seq(
+  rep(nonNegativeLp, 1, 4, ws()),
+  opt(seq(slash(), rep(nonNegativeLp, 1, 4, ws()))),
+);
+const round = opt(seq(ws(), keyword('round'), then('any', radius)));
+
+const inset = shapeFn('inset', seq(rep(lp, 1, 4, ws()), round));
+const rect = shapeFn(
+  'rect',
+  seq(rep(alt(lp, keyword('auto')), 4, 4, ws()), round),
+);
+const xywh = shapeFn(
+  'xywh',
+  seq(spaced('any', lp, lp, nonNegativeLp, nonNegativeLp), round),
+);
+const rectShape = alt(inset, rect, xywh);
+
+const extent = keyword(
+  'closest-side',
+  'farthest-side',
+  'closest-corner',
+  'farthest-corner',
+);
+const atPosition = seq(keyword('at'), then('any', shapePosition));
+const radial = (size: Matcher): Matcher =>
+  alt(
+    empty,
+    size,
+    atPosition,
+    spaced('any', size, keyword('at'), shapePosition),
+  );
+const circle = shapeFn('circle', radial(alt(nonNegativeLp, extent)));
+const ellipse = shapeFn(
+  'ellipse',
+  radial(alt(extent, spaced('any', nonNegativeLp, nonNegativeLp))),
 );
 
-const ray = fnWithContent('ray');
+const fillRule = keyword('nonzero', 'evenodd');
+const vertex = alt(spaced('any', lp, lp), varRef);
+const polygon = shapeFn(
+  'polygon',
+  seq(
+    opt(
+      seq(
+        alt(
+          fillRule,
+          seq(keyword('round'), then('any', lp)),
+          spaced('any', fillRule, keyword('round'), lp),
+        ),
+        comma(),
+      ),
+    ),
+    list(vertex),
+  ),
+);
+
+const pathData = alt(
+  term(
+    (node) =>
+      node.kind === 'token' &&
+      node.token[0] === TokenType.String &&
+      node.token[4].value.trim().length > 0,
+  ),
+  varRef,
+);
+const path = fn(['path'], pathData);
+const clipPathShape = fn(['path'], seq(opt(seq(fillRule, comma())), pathData));
+
+const shapeFunction = term((node) => {
+  if (!isFunction(node, 'shape') || !hasContent(node)) return false;
+  if (containsVar([node])) return true;
+  const [head, ...commands] = splitByComma(node.children).map((part) =>
+    part.filter((child) => !isWhitespace(child)),
+  );
+  return (
+    head.length > 1 &&
+    isIdent(head[0], 'from') &&
+    commands.length > 0 &&
+    commands.every((command) => identValue(command[0]) !== null)
+  );
+});
+
+const basicShape = alt(
+  varRef,
+  rectShape,
+  polygon,
+  circle,
+  ellipse,
+  path,
+  shapeFunction,
+);
+
+const ray = shapeFn(
+  'ray',
+  unordered(
+    [
+      alt(angleOrVar, angleMath),
+      alt(extent, keyword('sides')),
+      keyword('contain'),
+      atPosition,
+    ],
+    1,
+    ws(),
+    [0],
+  ),
+);
 
 const rotate = unordered([
   keyword('auto', 'reverse'),
@@ -55,34 +215,56 @@ const rotate = unordered([
 ]);
 
 const position = (key: string): Matcher =>
-  rep(
-    alt(
-      lengthValue(key),
-      percentage,
-      lengthPercentageMath,
-      keyword(...POSITION),
-    ),
-    1,
-    4,
-    ws(),
-  );
+  positionOf(alt(lengthValue(key), percentage, lengthPercentageMath));
+
+const offsetPath = unordered([
+  alt(ray, url, basicShape),
+  keyword(...GEOMETRY_BOXES),
+]);
 
 const offset = (): Validator => {
   const lvp = lengthValue('offset');
-  const path = alt(ray, url, basicShape, keyword(...GEOMETRY_BOXES));
+  const place = alt(keyword('normal', 'auto'), position('offset'));
   const pathPart = seq(
-    path,
-    opt(then('any', alt(seq(lvp, opt(then('any', rotate))), rotate))),
+    alt(keyword('none'), offsetPath),
+    opt(then('any', unordered([lvp, rotate]))),
   );
-  const anchor = seq(slash(), position('offset'));
+  const anchor = seq(slash(), alt(keyword('auto'), position('offset')));
   return grammar(
-    alt(
-      seq(position('offset'), opt(then('opt', pathPart)), opt(anchor)),
-      seq(pathPart, opt(anchor)),
-      anchor,
-    ),
+    seq(alt(seq(place, opt(then('opt', pathPart))), pathPart), opt(anchor)),
   );
 };
+
+const mixPercentage = alt(
+  term((node) => {
+    const value = numericValue(node);
+    return (
+      isPercentageNode(node) && value !== null && value >= 0 && value <= 100
+    );
+  }),
+  percentageMath,
+  varRef,
+);
+
+const rangeLimitMix: Matcher = (input, pos) =>
+  fn(
+    ['dynamic-range-limit-mix'],
+    list(
+      unordered(
+        [
+          alt(
+            keyword('standard', 'no-limit', 'constrained'),
+            rangeLimitMix,
+            varRef,
+          ),
+          mixPercentage,
+        ],
+        2,
+      ),
+      comma(),
+      2,
+    ),
+  )(input, pos);
 
 const clipEdge = alt(keyword('auto'), length, lengthMath, varRef);
 
@@ -104,20 +286,26 @@ export const shapeValidators: Record<string, () => Validator> = {
       alt(
         seq(basicShape, opt(then('any', box))),
         seq(box, opt(then('any', basicShape))),
-        gradient,
-        url,
+        image,
       ),
     );
   },
   clipPath: () => {
-    const shape = alt(basicShape, spaced('any', varRef, varRef));
+    const shape = alt(basicShape, clipPathShape, spaced('any', varRef, varRef));
     const box = keywordOrVar(...GEOMETRY_BOXES, 'margin-box');
     return grammar(
-      alt(shape, box, spaced('any', box, shape), spaced('any', shape, box)),
+      alt(
+        url,
+        shape,
+        box,
+        spaced('any', box, shape),
+        spaced('any', shape, box),
+      ),
     );
   },
-  offsetPath: () =>
-    grammar(alt(ray, url, basicShape, keyword(...GEOMETRY_BOXES))),
+  offsetPath: () => grammar(offsetPath),
+  objectFit: () =>
+    grammar(unordered([keyword('contain', 'cover'), keyword('scale-down')])),
   offset,
   offsetRotate: () => grammar(rotate),
   ...Object.fromEntries(
@@ -133,7 +321,7 @@ export const shapeValidators: Record<string, () => Validator> = {
   markerEnd: () => grammar(url),
   markerMid: () => grammar(url),
   markerStart: () => grammar(url),
-  d: () => grammar(alt(fn(['path'], string), varRef)),
+  d: () => grammar(alt(path, varRef)),
   clip: () =>
     grammar(
       alt(
@@ -155,9 +343,8 @@ export const shapeValidators: Record<string, () => Validator> = {
         varRef,
       ),
     ),
-  objectViewBox: () => grammar(alt(fn(['inset', 'xywh', 'rect']), varRef)),
-  dynamicRangeLimit: () =>
-    grammar(alt(fn(['dynamic-range-limit-mix']), varRef)),
+  objectViewBox: () => grammar(alt(rectShape, varRef)),
+  dynamicRangeLimit: () => grammar(alt(rangeLimitMix, varRef)),
   fill: () => grammar(paint),
   stroke: () => grammar(paint),
   scrollSnapCoordinate: () => {
