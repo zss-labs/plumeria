@@ -214,9 +214,6 @@ ruleTester.run('validate-values', validateValues, {
     {
       code: `import * as css from '@plumeria/core'; const styles = css.create({ s: { color: myVar } });`,
     },
-    {
-      code: `import * as css from '@plumeria/core'; const styles = css.create({ s: { color: /abc/ } });`,
-    },
 
     {
       code: `import * as css from '@plumeria/core'; const styles = css.create({ s: { animationRangeStart: 20 } });`,
@@ -458,9 +455,26 @@ ruleTester.run('validate-values', validateValues, {
     {
       code: `import * as css from '@plumeria/core'; const create = 'unrelated'; css[create]({ s: { color: 'bogus' } });`,
     },
+    ...[
+      ['width', '10'],
+      ['color', `'red'`],
+      ['opacity', '1e-1'],
+      ['opacity', '0'],
+    ].map(([key, value]) => ({
+      code: `import * as css from '@plumeria/core'; css.create({ s: { ${key}: ${value} } });`,
+    })),
   ],
 
   invalid: [
+    ...[
+      ['width', '10n', 'invalidPrimitive'],
+      ['color', '/red/i', 'invalidPrimitive'],
+      ['opacity', '1e309', 'validateValue'],
+      ['opacity', '+1e309', 'validateValue'],
+    ].map(([key, value, messageId]) => ({
+      code: `import * as css from '@plumeria/core'; css.create({ s: { ${key}: ${value} } });`,
+      errors: [{ messageId }],
+    })),
     ...[
       ['fieldSizing', `'auto'`],
       ['readingFlow', `'grid'`],
