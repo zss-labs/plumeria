@@ -28,7 +28,7 @@ import {
   percentage,
   varRef,
 } from '../primitives';
-import { numberMath, percentageMath } from '../math';
+import { lengthMath, numberMath, percentageMath } from '../math';
 import { borderImageSliceValue, lineStyle } from './border';
 import {
   borderRadiusProperties,
@@ -132,6 +132,8 @@ export const numericGroupValidators: Record<string, () => Validator> = {
 };
 
 export const numericValidators: Record<string, () => Validator> = {
+  zoom: () => grammar(alt(numberOrVar, percentage, numberMath, percentageMath)),
+  columnWidth: () => grammar(alt(length, lengthMath, varRef)),
   ...groupValidators(ruleInsetProperties, () =>
     grammar(seq(ruleInsetPair, opt(seq(slash(), ruleInsetPair)))),
   ),
