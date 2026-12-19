@@ -1,7 +1,9 @@
+import { identValue, isWhitespace, splitByComma, type ValueNode } from '..';
 import {
   alt,
   comma,
   list,
+  matchesNodes,
   opt,
   rep,
   seq,
@@ -9,10 +11,14 @@ import {
   then,
   type Matcher,
 } from '../grammar';
+import { globalValues } from './groups';
 import {
+  containsVar,
   fn,
+  isIdent,
   isIntegerNode,
   isNumberNode,
+  isStringNode,
   keyword,
   keywordOrVar,
   nonNegative,
@@ -117,10 +123,90 @@ const easing = alt(
 
 const commaList = (item: Matcher): Validator => grammar(list(item, comma()));
 
+type LayerCheck = (
+  items: ValueNode[],
+  source: string,
+  layerCount: number,
+) => boolean;
+
+const shorthandLayers =
+  (check: LayerCheck): Validator =>
+  (value) => {
+    const layers = splitByComma(value.nodes);
+    return layers.every((layer) => {
+      if (containsVar(layer)) return true;
+      const items = layer.filter((node) => !isWhitespace(node));
+      return items.length > 0 && check(items, value.source, layers.length);
+    });
+  };
+
+const matches =
+  (matcher: Matcher) =>
+  (node: ValueNode, source: string): boolean =>
+    matchesNodes(matcher, source, [node]);
+
+const isTime = matches(alt(time, timeMath));
+const isEasing = matches(easing);
+const isIterationCount = matches(
+  alt(nonNegative(number), numberMath, keyword('infinite')),
+);
+
+const isName = (node: ValueNode): boolean => {
+  const name = identValue(node)?.toLowerCase();
+  return (
+    name !== undefined && name !== 'default' && !globalValues.includes(name)
+  );
+};
+
+const transition = shorthandLayers((items, source, layerCount) => {
+  const used = new Set<string>();
+  let times = 0;
+  const claim = (slot: string) => !used.has(slot) && !!used.add(slot);
+  return items.every((node) => {
+    if (isTime(node, source)) {
+      if (times === 0 && (numericValue(node) ?? 0) < 0) return false;
+      return ++times <= 2;
+    }
+    if (isEasing(node, source) && claim('easing')) return true;
+    if (isIdent(node, 'normal', 'allow-discrete') && claim('behavior'))
+      return true;
+    if (!isName(node) || (isIdent(node, 'none') && layerCount > 1))
+      return false;
+    return claim('property');
+  });
+});
+
+const KEYWORD_SLOTS: [string, string[]][] = [
+  ['direction', ['normal', 'reverse', 'alternate', 'alternate-reverse']],
+  ['fill', ['none', 'forwards', 'backwards', 'both']],
+  ['play', ['running', 'paused']],
+];
+
+const animation = shorthandLayers((items, source) => {
+  const used = new Set<string>();
+  let times = 0;
+  const claim = (slot: string) => !used.has(slot) && !!used.add(slot);
+  return items.every((node) => {
+    if (isTime(node, source) || (times === 0 && isIdent(node, 'auto'))) {
+      if (times === 0 && (numericValue(node) ?? 0) < 0) return false;
+      return ++times <= 2;
+    }
+    if (isEasing(node, source) && claim('easing')) return true;
+    if (isIterationCount(node, source) && claim('iteration')) return true;
+    for (const [slot, words] of KEYWORD_SLOTS) {
+      if (isIdent(node, ...words) && claim(slot)) return true;
+    }
+    return (isName(node) || isStringNode(node)) && claim('name');
+  });
+});
+
 const range = (key: string): Validator => {
   const lvp = lengthValue(key);
   const bound = alt(
-    keyword('normal'),
+    keyword(
+      'normal',
+      ...(key.startsWith('timelineTriggerActiveRange') ? ['auto'] : []),
+    ),
     lvp,
     seq(keyword(...RANGE_NAMES), opt(then('any', lvp))),
   );
@@ -130,9 +216,11 @@ const range = (key: string): Validator => {
   return commaList(segment);
 };
 
-const interestItem = alt(keyword('normal'), time, varRef);
+const interestItem = alt(keyword('normal'), time, timeMath, varRef);
 
 export const animationValidators: Record<string, () => Validator> = {
+  transition: () => transition,
+  animation: () => animation,
   animationTimingFunction: () => commaList(easing),
   transitionTimingFunction: () => commaList(easing),
   animationIterationCount: () =>
