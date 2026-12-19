@@ -3,6 +3,8 @@ import {
   identValue,
   isDelim,
   isFunction,
+  isWhitespace,
+  splitByComma,
   TokenType,
   type BlockNode,
   type FunctionNode,
@@ -195,6 +197,24 @@ export const containsVar = (nodes: ValueNode[]): boolean =>
     (node) =>
       isVar(node) || (node.kind !== 'token' && containsVar(node.children)),
   );
+
+export const hasEmptyItem = (nodes: ValueNode[]): boolean =>
+  splitByComma(nodes).some((part) => part.every(isWhitespace));
+
+export const varSpan =
+  (item: Matcher, max: number): Matcher =>
+  (input, pos) => {
+    const ends: number[] = [];
+    let fixed = 0;
+    let hasVar = false;
+    for (let p = pos; p < input.items.length; p++) {
+      if (p > pos && !input.items[p].gap) break;
+      if (isVar(input.items[p].node)) hasVar = true;
+      else if (!item(input, p).includes(p + 1) || ++fixed > max) break;
+      if (hasVar) ends.push(p + 1);
+    }
+    return ends;
+  };
 
 export const url: Matcher = term((node) => {
   if (node.kind === 'token') {
