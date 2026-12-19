@@ -19,7 +19,9 @@ import { variableOf } from '../util/coreImport';
 import { parseValue, TokenType } from '../parser';
 import {
   allowsNumberSet,
+  gridItemProperties,
   integerGroupProperties,
+  nonNegativeNumberProperties,
   nonNegativeProperties,
   positiveIntegerProperties,
 } from '../parser/properties/groups';
@@ -30,7 +32,17 @@ import {
   matchesValidator,
 } from '../parser/validate';
 
-const literalValue = (node: Node): Literal['value'] | undefined => {
+const TYPE_ONLY_WRAPPERS = new Set(['TSAsExpression', 'TSSatisfiesExpression']);
+
+const unwrapType = (node: Node): Node => {
+  let current = node as Node & { expression?: Node };
+  while (TYPE_ONLY_WRAPPERS.has(current.type) && current.expression)
+    current = current.expression as Node & { expression?: Node };
+  return current;
+};
+
+const literalValue = (input: Node): Literal['value'] | undefined => {
+  const node = unwrapType(input);
   if (node.type === 'Literal') return node.value;
   if (node.type === 'TemplateLiteral' && node.expressions.length === 0)
     return node.quasis[0].value.cooked ?? undefined;
@@ -143,23 +155,39 @@ export const validateValues: Rule.RuleModule = {
 
     const staticKey = (property: Property): string | null => {
       const { key } = property;
-      if (property.computed) return null;
-      if (key.type === 'Identifier') return key.name;
-      if (key.type === 'Literal' && typeof key.value === 'string')
-        return key.value;
-      return null;
+      if (!property.computed && key.type === 'Identifier') return key.name;
+      const raw = key.type === 'Identifier' ? undefined : literalValue(key);
+      return typeof raw === 'string' ? raw : null;
     };
 
     function checkStyleObject(node: Rule.Node) {
       const obj = node as ObjectExpression;
       obj.properties.forEach((prop: Property | SpreadElement) => {
+        if (prop.type === 'SpreadElement') {
+          if (prop.argument.type === 'ObjectExpression')
+            checkStyleObject(prop.argument as Rule.Node);
+          return;
+        }
         const property = prop as Property;
         if (property.type !== 'Property' || !property.key || !property.value) {
           return;
         }
 
+        const inner = unwrapType(property.value);
+        if (inner.type === 'ArrayExpression') {
+          const keyName = staticKey(property);
+          if (keyName !== null && Object.hasOwn(validData, keyName)) {
+            context.report({
+              node: property.value,
+              messageId: 'invalidPrimitive',
+              data: { key: keyName, type: 'array', value: 'array' },
+            });
+          }
+          return;
+        }
+
         // 1. Nested Object (Recursion first)
-        if (property.value.type === 'ObjectExpression') {
+        if (inner.type === 'ObjectExpression') {
           const keyName = staticKey(property);
           if (keyName !== null) {
             if (Object.hasOwn(validData, keyName)) {
@@ -170,7 +198,7 @@ export const validateValues: Rule.RuleModule = {
               });
             }
           }
-          checkStyleObject(property.value as Rule.Node);
+          checkStyleObject(inner as Rule.Node);
           return;
         }
 
@@ -205,9 +233,13 @@ export const validateValues: Rule.RuleModule = {
             });
           } else if (
             !Number.isFinite(rawValue) ||
+            (gridItemProperties.includes(key) &&
+              (!Number.isInteger(rawValue) || rawValue === 0)) ||
             (numberValidatedProperties.has(key) &&
               !matchesValidator(key, String(rawValue))) ||
-            (nonNegativeProperties.has(key) && rawValue < 0)
+            ((nonNegativeProperties.has(key) ||
+              nonNegativeNumberProperties.includes(key)) &&
+              rawValue < 0)
           ) {
             context.report({
               node: property.value,
@@ -289,17 +321,24 @@ export const validateValues: Rule.RuleModule = {
         )
           return;
 
-        node.arguments.forEach((arg) => {
+        node.arguments.forEach((input) => {
+          const arg = unwrapType(input);
           if (arg.type === 'ObjectExpression') {
             if (isPositionTry) {
               checkStyleObject(arg as Rule.Node);
               return;
             }
-            arg.properties.forEach((prop) => {
-              if (prop.type !== 'Property') return;
-              const style = styleObjectFromValue(prop.value);
-              if (style) checkStyleObject(style as Rule.Node);
-            });
+            const checkStyles = (styles: ObjectExpression) =>
+              styles.properties.forEach((prop) => {
+                if (prop.type === 'SpreadElement') {
+                  if (prop.argument.type === 'ObjectExpression')
+                    checkStyles(prop.argument);
+                  return;
+                }
+                const style = styleObjectFromValue(prop.value);
+                if (style) checkStyleObject(style as Rule.Node);
+              });
+            checkStyles(arg);
           }
         });
       },
