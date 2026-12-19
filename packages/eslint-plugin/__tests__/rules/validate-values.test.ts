@@ -463,6 +463,11 @@ ruleTester.run('validate-values', validateValues, {
     ].map(([key, value]) => ({
       code: `import * as css from '@plumeria/core'; css.create({ s: { ${key}: ${value} } });`,
     })),
+    `const styles = css.create({ s: { color: 'red' } });\nimport * as css from '@plumeria/core';`,
+    `const styles = make({ s: { color: 'red' } });\nimport { create as make } from '@plumeria/core';`,
+    `import { create as __proto__ } from '@plumeria/core';\n__proto__({ s: { color: 'red' } });`,
+    `import { create } from 'other-package';\ncreate({ s: { color: 'gren' } });`,
+    `import { create } from '@plumeria/core';\nfunction f(create) { return create({ s: { color: 'gren' } }); }`,
   ],
 
   invalid: [
@@ -475,6 +480,11 @@ ruleTester.run('validate-values', validateValues, {
       code: `import * as css from '@plumeria/core'; css.create({ s: { ${key}: ${value} } });`,
       errors: [{ messageId }],
     })),
+    ...[
+      `const styles = css.create({ s: { color: 'gren' } });\nimport * as css from '@plumeria/core';`,
+      `const styles = make({ s: { color: 'gren' } });\nimport { create as make } from '@plumeria/core';`,
+      `import { create as __proto__ } from '@plumeria/core';\n__proto__({ s: { color: 'gren' } });`,
+    ].map((code) => ({ code, errors: [{ messageId: 'validateValue' }] })),
     ...[
       ['fieldSizing', `'auto'`],
       ['readingFlow', `'grid'`],
