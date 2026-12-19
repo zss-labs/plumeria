@@ -6,9 +6,14 @@ type StyleValue = {
   argument?: Node | null;
 };
 
-export function styleObjectFromValue(value: {
+const TYPE_ONLY_WRAPPERS = new Set(['TSAsExpression', 'TSSatisfiesExpression']);
+
+export function styleObjectFromValue(input: {
   type: string;
 }): ObjectExpression | undefined {
+  let value = input as { type: string; expression?: { type: string } };
+  while (TYPE_ONLY_WRAPPERS.has(value.type) && value.expression)
+    value = value.expression;
   if (value.type === 'ObjectExpression') return value as ObjectExpression;
   if (
     value.type !== 'ArrowFunctionExpression' &&
