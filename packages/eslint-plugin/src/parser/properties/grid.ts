@@ -24,14 +24,16 @@ import {
   fn,
   keyword,
   length,
-  math,
   nonNegative,
   percentage,
   string,
   varRef,
 } from '../primitives';
-import { typedPositiveInteger as positiveInteger } from '../math';
-import { fitContent, lengthValue } from './length';
+import {
+  lengthPercentageMath,
+  typedPositiveInteger as positiveInteger,
+} from '../math';
+import { fitContent } from './length';
 import { grammar, type Validator } from './shared';
 
 const RESERVED_LINE_NAMES = new Set([
@@ -60,7 +62,11 @@ const lineNames: Matcher = alt(
   varRef,
 );
 
-const fixedBreadth = alt(nonNegative(alt(length, percentage)), math, varRef);
+const fixedBreadth = alt(
+  nonNegative(alt(length, percentage)),
+  lengthPercentageMath,
+  varRef,
+);
 
 const breadth = alt(
   fixedBreadth,
@@ -116,15 +122,9 @@ const autoRepeat = fn(
   seq(keyword('auto-fill', 'auto-fit'), comma(), repeatTracks(fixedSize)),
 );
 
-const track = (key: string, repeatable = true): Matcher =>
-  alt(
-    keyword('auto', 'min-content', 'max-content'),
-    nonNegative(alt(lengthValue(key), flex, percentage)),
-    minmax,
-    fitContent,
-    ...(repeatable ? [countRepeat] : []),
-    varRef,
-  );
+const track = alt(trackBreadth, minmax, fitContent, varRef);
+
+const repeatableTrack = alt(track, countRepeat);
 
 const namedTrack = (size: Matcher): Matcher =>
   seq(opt(seq(lineNames, ws('opt'))), size);
@@ -143,8 +143,7 @@ const autoTrackList = seq(
   opt(then('opt', lineNames)),
 );
 
-const axisTracks = (key: string): Matcher =>
-  alt(repeatTracks(track(key)), autoTrackList);
+const axisTracks = alt(repeatTracks(repeatableTrack), autoTrackList);
 
 const nameRepeat = (count: Matcher): Matcher =>
   fn(['repeat'], seq(count, comma(), rep(lineNames, 1, Infinity, ws('opt'))));
@@ -173,8 +172,8 @@ const subgrid = seq(
   ),
 );
 
-const trackList = (key: string): Validator =>
-  grammar(alt(subgrid, keyword('masonry'), axisTracks(key)));
+const trackList = (): Validator =>
+  grammar(alt(subgrid, keyword('masonry'), axisTracks));
 
 const autoFlow = unordered(
   [keyword('auto-flow'), keyword('dense')],
@@ -183,18 +182,17 @@ const autoFlow = unordered(
   [0],
 );
 
-const flowSide = (key: string): Matcher =>
-  seq(
-    autoFlow,
-    opt(then('any', rep(track(key, false), 1, Infinity, ws('opt')))),
-  );
+const flowSide = seq(
+  autoFlow,
+  opt(then('any', rep(track, 1, Infinity, ws('opt')))),
+);
 
 const isStringNode = (node: ValueNode): boolean =>
   node.kind === 'token' && node.token[0] === TokenType.String;
 
-const template = (key: string, flow: boolean): Validator => {
-  const axis = alt(keyword('none'), subgrid, axisTracks(key));
-  const size = track(key, false);
+const template = (flow: boolean): Validator => {
+  const axis = alt(keyword('none'), subgrid, axisTracks);
+  const size = track;
   const areaRow = seq(
     namedTrack(string),
     opt(then('opt', size)),
@@ -209,7 +207,7 @@ const template = (key: string, flow: boolean): Validator => {
       seq(axis, slash(), axis),
       areas,
       ...(flow
-        ? [seq(axis, slash(), flowSide(key)), seq(flowSide(key), slash(), axis)]
+        ? [seq(axis, slash(), flowSide), seq(flowSide, slash(), axis)]
         : []),
     ),
   );
@@ -266,10 +264,10 @@ function isAreaGrid(rows: string[][]): boolean {
 }
 
 export const gridValidators: Record<string, () => Validator> = {
-  grid: () => template('grid', true),
-  gridTemplate: () => template('gridTemplate', false),
-  gridTemplateColumns: () => trackList('gridTemplateColumns'),
-  gridTemplateRows: () => trackList('gridTemplateRows'),
+  grid: () => template(true),
+  gridTemplate: () => template(false),
+  gridTemplateColumns: trackList,
+  gridTemplateRows: trackList,
   gridTemplateAreas: () => {
     const base = grammar(rep(string, 1, Infinity));
     return (value) =>
@@ -282,7 +280,6 @@ export const gridValidators: Record<string, () => Validator> = {
   },
   gridAutoFlow: () =>
     grammar(unordered([keyword('row', 'column'), keyword('dense')])),
-  gridAutoColumns: () =>
-    grammar(rep(track('gridAutoColumns', false), 1, Infinity)),
-  gridAutoRows: () => grammar(rep(track('gridAutoRows', false), 1, Infinity)),
+  gridAutoColumns: () => grammar(rep(track, 1, Infinity)),
+  gridAutoRows: () => grammar(rep(track, 1, Infinity)),
 };
