@@ -9,14 +9,15 @@ import {
 } from '.';
 import { isColorNode } from './color';
 import { alt, matchesNodes, term, type Matcher } from './grammar';
+import { image } from './image';
 import { mathCategory } from './math';
 import {
   angle,
-  image,
   integer,
   isDimension,
   isVar,
   length,
+  nonNegative,
   number,
   percentage,
   resolution,
@@ -76,7 +77,7 @@ const syntaxChecks: Record<string, NodeCheck> = {
   ),
   '<angle>': exactly(angle, typedMath('angle')),
   '<time>': exactly(time, typedMath('time')),
-  '<resolution>': exactly(resolution, typedMath('resolution')),
+  '<resolution>': exactly(nonNegative(resolution), typedMath('resolution')),
   '<color>': (source, nodes) => {
     const items = nodes.filter((node) => !isWhitespace(node));
     return (
@@ -86,11 +87,10 @@ const syntaxChecks: Record<string, NodeCheck> = {
   '<image>': exactly(image),
   '<url>': exactly(url),
   '<string>': exactly(string),
-  '<custom-ident>': (source, nodes) => {
+  '<custom-ident>': (_, nodes) => {
     const name = nodes.length === 1 ? identValue(nodes[0]) : null;
     return (
       name !== null &&
-      source.slice(nodes[0].start, nodes[0].end) === name &&
       !globalValues.includes(name.toLowerCase()) &&
       name.toLowerCase() !== 'default'
     );
@@ -115,11 +115,10 @@ function matchesComponent(
   const last = component[component.length - 1];
   const multiplier = last === '+' || last === '#' ? last : '';
   const name = multiplier ? component.slice(0, -1) : component;
-  if (!name.startsWith('<')) {
-    if (multiplier) return null;
-    return source.slice(nodes[0]?.start ?? 0, nodes.at(-1)?.end ?? 0) === name;
-  }
-  const check = syntaxChecks[name];
+  const check: NodeCheck | undefined = name.startsWith('<')
+    ? syntaxChecks[name]
+    : (text, items) =>
+        text.slice(items[0]?.start ?? 0, items.at(-1)?.end ?? 0) === name;
   if (!check) return null;
   if (!multiplier) return check(source, nodes);
   const items =
