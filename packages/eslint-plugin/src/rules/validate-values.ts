@@ -70,6 +70,9 @@ const numberValidatedProperties = new Set([
   'columns',
   'fontWeight',
   'strokeDasharray',
+  'strokeMiterlimit',
+  'hyphenateLimitChars',
+  'initialLetter',
 ]);
 
 const isNumberLiteral = (value: string): boolean => {
