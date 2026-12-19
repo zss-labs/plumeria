@@ -112,6 +112,7 @@ const rules: Record<string, KeywordTokenRule> = {
     standalone: ['normal', 'no-autospace', 'auto'],
     exclusive: [['insert', 'replace']],
   },
+  textDecorationSkipSpaces: { max: 2, standalone: ['none', 'all'] },
   textBox: {
     max: 3,
     repeat: true,
