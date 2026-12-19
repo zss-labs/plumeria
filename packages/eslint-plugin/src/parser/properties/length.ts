@@ -41,7 +41,6 @@ const NUMBER_PROPERTIES = new Set([
   'strokeDashoffset',
   'strokeWidth',
   'tabSize',
-  'zoom',
 ]);
 
 const FIT_CONTENT_PROPERTIES = new Set([
@@ -53,7 +52,6 @@ const FIT_CONTENT_PROPERTIES = new Set([
   'minHeight',
   'flexBasis',
   'blockSize',
-  'columnWidth',
   'inlineSize',
   'minInlineSize',
   'maxInlineSize',
