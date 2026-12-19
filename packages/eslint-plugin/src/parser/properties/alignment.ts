@@ -33,7 +33,6 @@ const stretch = keywordOrVar('stretch');
 const SELF = [
   'self-start',
   'self-end',
-  'anchor-center',
   'start',
   'end',
   'center',
