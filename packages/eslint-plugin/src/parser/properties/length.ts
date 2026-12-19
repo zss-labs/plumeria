@@ -8,7 +8,15 @@ import {
   percentage,
   varRef,
 } from '../primitives';
-import { lengthMath, lengthPercentageMath, numberMath } from '../math';
+import {
+  anchor,
+  anchorSize,
+  calcSize,
+  lengthMath,
+  lengthMathWith,
+  lengthPercentageMath,
+  numberMath,
+} from '../math';
 
 export const fitContent = fn(
   ['fit-content'],
@@ -79,15 +87,25 @@ export function lengthValue(key: string): Matcher {
   if (borderWidthProperties.includes(key))
     keywords.push('thin', 'medium', 'thick');
 
+  const lengthFunctions = [
+    ...(insetProperties.includes(key) ? ['anchor'] : []),
+    ...(anchorSizeProperties.includes(key) ? ['anchor-size'] : []),
+  ];
+  const withPercentage = lengthPercentage.includes(key);
   const matchers: Matcher[] = [length, varRef];
-  if (lengthPercentage.includes(key))
-    matchers.push(percentage, lengthPercentageMath);
-  else matchers.push(lengthMath);
-  if (FIT_CONTENT_PROPERTIES.has(key)) matchers.push(fitContent);
+  if (withPercentage) matchers.push(percentage);
+  matchers.push(
+    lengthFunctions.length
+      ? lengthMathWith(lengthFunctions)
+      : withPercentage
+        ? lengthPercentageMath
+        : lengthMath,
+  );
+  if (FIT_CONTENT_PROPERTIES.has(key)) matchers.push(fitContent, calcSize);
   if (NUMBER_PROPERTIES.has(key)) matchers.push(number, numberMath);
   if (keywords.length) matchers.push(keyword(...keywords));
-  if (insetProperties.includes(key)) matchers.push(fn(['anchor']));
-  if (anchorSizeProperties.includes(key)) matchers.push(fn(['anchor-size']));
+  if (insetProperties.includes(key)) matchers.push(anchor);
+  if (anchorSizeProperties.includes(key)) matchers.push(anchorSize);
 
   const matcher = alt(...matchers);
   cache.set(key, matcher);
