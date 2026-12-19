@@ -1,5 +1,6 @@
 import {
   identValue,
+  isComma,
   isFunction,
   isWhitespace,
   splitByComma,
@@ -27,6 +28,7 @@ import {
   angleOrVar,
   calc,
   containsVar,
+  hasEmptyItem,
   fn,
   hasContent,
   isIdent,
@@ -93,13 +95,20 @@ const nonNegativeLp = alt(
 );
 const shapePosition = positionOf(lp);
 
-const shapeFn = (name: string, inner: Matcher): Matcher =>
+const shapeFn = (name: string, inner: Matcher, leading = Infinity): Matcher =>
   alt(
     fn([name], inner),
-    term(
-      (node) =>
-        isFunction(node, name) && hasContent(node) && containsVar([node]),
-    ),
+    term((node) => {
+      if (!isFunction(node, name) || !hasContent(node) || !containsVar([node]))
+        return false;
+      if (leading === Infinity) return true;
+      const items = node.children.filter((child) => !isWhitespace(child));
+      if (items.some(isComma)) return false;
+      const end = items.findIndex(
+        (item) => isVar(item) || isIdent(item, 'at', 'round'),
+      );
+      return (end === -1 ? items.length : end) <= leading;
+    }),
   );
 
 const radius = seq(
@@ -108,14 +117,16 @@ const radius = seq(
 );
 const round = opt(seq(ws(), keyword('round'), then('any', radius)));
 
-const inset = shapeFn('inset', seq(rep(lp, 1, 4, ws()), round));
+const inset = shapeFn('inset', seq(rep(lp, 1, 4, ws()), round), 4);
 const rect = shapeFn(
   'rect',
   seq(rep(alt(lp, keyword('auto')), 4, 4, ws()), round),
+  4,
 );
 const xywh = shapeFn(
   'xywh',
   seq(spaced('any', lp, lp, nonNegativeLp, nonNegativeLp), round),
+  4,
 );
 const rectShape = alt(inset, rect, xywh);
 
@@ -133,10 +144,11 @@ const radial = (size: Matcher): Matcher =>
     atPosition,
     spaced('any', size, keyword('at'), shapePosition),
   );
-const circle = shapeFn('circle', radial(alt(nonNegativeLp, extent)));
+const circle = shapeFn('circle', radial(alt(nonNegativeLp, extent)), 1);
 const ellipse = shapeFn(
   'ellipse',
   radial(alt(extent, spaced('any', nonNegativeLp, nonNegativeLp))),
+  2,
 );
 
 const fillRule = keyword('nonzero', 'evenodd');
@@ -172,7 +184,7 @@ const clipPathShape = fn(['path'], seq(opt(seq(fillRule, comma())), pathData));
 
 const shapeFunction = term((node) => {
   if (!isFunction(node, 'shape') || !hasContent(node)) return false;
-  if (containsVar([node])) return true;
+  if (containsVar([node])) return !hasEmptyItem(node.children);
   const [head, ...commands] = splitByComma(node.children).map((part) =>
     part.filter((child) => !isWhitespace(child)),
   );
