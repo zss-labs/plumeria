@@ -6,11 +6,13 @@ import {
   rep,
   seq,
   slash,
+  spaced,
   term,
   then,
   ws,
   type Matcher,
 } from '../grammar';
+import type { ValueNode } from '..';
 import {
   calc,
   fn,
@@ -26,7 +28,7 @@ import {
   percentage,
   varRef,
 } from '../primitives';
-import { numberMath, percentageMath } from '../syntax';
+import { numberMath, percentageMath } from '../math';
 import { borderImageSliceValue, lineStyle } from './border';
 import {
   borderRadiusProperties,
@@ -55,6 +57,13 @@ const OPACITY_PROPERTIES = new Set([
   'floodOpacity',
   'fillOpacity',
 ]);
+
+const atLeast = (isKind: (node: ValueNode) => boolean, min: number): Matcher =>
+  alt(
+    term((node) => isKind(node) && (numericValue(node) ?? 0) >= min),
+    numberMath,
+    varRef,
+  );
 
 const upTo = (matcher: Matcher, max: number): Matcher =>
   rep(matcher, 1, max, ws());
@@ -141,22 +150,25 @@ export const numericValidators: Record<string, () => Validator> = {
     ],
     (key) => grammar(lengthPair(key)),
   ),
-  strokeMiterlimit: () => grammar(numberOrVar),
+  strokeMiterlimit: () => grammar(atLeast(isNumberNode, 1)),
   strokeDasharray: () => {
     const item = nonNegative(alt(numberOrVar, lengthValue('strokeDasharray')));
     return grammar(list(item, alt(comma(), ws('any'))));
   },
   shapeImageThreshold: () => grammar(alt(numberOrVar, percentage)),
   mathDepth: () => grammar(alt(fn(['add'], integerOrVar), integerOrVar)),
-  initialLetter: () =>
-    grammar(
-      seq(
-        numberOrVar,
-        opt(then('any', alt(integerOrVar, keyword('drop', 'raise')))),
+  initialLetter: () => {
+    const size = atLeast(isNumberNode, 1);
+    const sink = keyword('drop', 'raise');
+    return grammar(
+      alt(
+        seq(size, opt(then('any', alt(atLeast(isIntegerNode, 1), sink)))),
+        spaced('any', sink, size),
       ),
-    ),
+    );
+  },
   hyphenateLimitChars: () =>
-    grammar(upTo(alt(numberOrVar, keyword('auto')), 3)),
+    grammar(upTo(alt(atLeast(isIntegerNode, 0), keyword('auto')), 3)),
   pathLength: () => grammar(numberOrVar),
   scrollPadding: () =>
     grammar(upTo(alt(lengthValue('scrollPadding'), keyword('auto')), 4)),
