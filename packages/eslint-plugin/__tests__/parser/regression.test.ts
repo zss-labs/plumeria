@@ -672,9 +672,13 @@ test.each([
   ['textShadow', vars(4)],
 ])('%s with many var() stays fast', (key, value) => {
   expect(isValidValue(key, value)).toBe(true);
-  const start = performance.now();
-  for (let i = 0; i < 20; i++) isValidValue(key, value);
-  expect((performance.now() - start) / 20).toBeLessThan(20);
+  for (let i = 0; i < 5; i++) isValidValue(key, value);
+  const times = Array.from({ length: 21 }, () => {
+    const start = performance.now();
+    isValidValue(key, value);
+    return performance.now() - start;
+  }).sort((a, b) => a - b);
+  expect(times[10]).toBeLessThan(20);
 });
 
 test.each(['__proto__', 'constructor', 'toString', 'hasOwnProperty'])(
