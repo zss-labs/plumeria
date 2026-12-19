@@ -1,0 +1,96 @@
+---
+title: 'Plumeria 22.12'
+description: 'ESLint now reads the font, transition, animation and other shorthands, checks colors, images and shapes against the spec, and sees through TypeScript wrappers.'
+date: '2026-12-19'
+---
+
+import { GitHubUser } from 'component/GitHubUser'
+
+<div style={{ display: 'flex', gap: 16, margin: '24px 0' }}>
+  <GitHubUser username="refirst11" subtext="Plumeria Core" />
+  <GitHubUser username="Anionix" subtext="Plumeria Core" />
+</div>
+
+## Shorthands that used to accept anything
+
+Until 22.11, `validate-values` let any string through for `font`, `transition` and `animation`. In 22.12, these shorthands are parsed part by part.
+
+| Value | Result |
+| --- | --- |
+| `transition: 'opacity 1s ease'` | Accepted |
+| `transition: 'opacity color 1s'` | Reported. A transition has one property. |
+| `transition: 'opacity 1s 2s 3s'` | Reported. At most two times: duration, then delay. |
+| `transition: 'opacity -1s'` | Reported. A duration cannot be negative. |
+| `animation: 'fade 1s ease infinite'` | Accepted |
+| `animation: 'fade slide 1s'` | Reported. An animation has one name. |
+| `animation: 'ease ease 1s'` | Accepted |
+| `font: 'italic 16px/1.5 serif'` | Accepted |
+| `font: 'italic 16px /'` | Reported. The family is missing. |
+
+`ease ease 1s` is valid CSS. The first `ease` is the timing function and the second is the keyframes name. Names are not checked against your keyframes, so a typo in a property or keyframes name still passes. When `var()` hides part of a layer, that layer is not reported.
+
+`listStyle`, `caret`, `positionTry`, `willChange`, `container`, `counterReset` and the grid placement properties got the same treatment. `gridRowStart: 'span'` and `positionTry: 'top bottom'` are now reported.
+
+## Colors, images and shapes
+
+The functions inside values follow the spec more closely.
+
+| Value | Result |
+| --- | --- |
+| `color-mix(in srgb, red 150%, blue)` | Reported. A mix percentage stops at 100%. |
+| `contrast-color(white)` | Accepted |
+| `linear-gradient(to right)` | Reported. A gradient needs a color stop. |
+| `image-set("a.png" -1x)` | Reported. A resolution cannot be negative. |
+| `circle(50% at left 10px top 20px)` | Accepted |
+| `path("")` | Reported. The path data is empty. |
+
+`cross-fade()`, `image()`, `element()` and `paint()` are now recognized wherever an image is allowed. `display-p3-linear` and the `svmin`, `lvmax` and `dvmin` family of units are known.
+
+## TypeScript wrappers
+
+Styles wrapped in `as const` or `satisfies` used to skip the check. They are now unwrapped.
+
+```ts
+import * as css from '@plumeria/core';
+
+const styles = css.create({
+  card: {
+    color: 'gren' as const, // reported
+    display: 'flx' satisfies string, // reported
+    width: [10, 20] as const, // reported
+    ['margin']: 'autoo', // reported
+  },
+});
+```
+
+Computed keys written as strings or templates, object literals spread into a style and namespace imports such as `UI.styled` are checked too.
+
+## Numbers that become pixels
+
+The compiler appends `px` to plain JavaScript numbers. For shorthands such as `border`, `outline`, `gridTemplateColumns`, `translate` and `scrollMargin`, a number is a valid width or offset once the unit is added, so these numbers are no longer reported. Where the width cannot be negative, a negative number still is.
+
+```ts
+const styles = css.create({
+  box: {
+    border: 2, // 2px
+    translate: -10, // -10px
+    gridAutoRows: -80, // reported
+  },
+});
+```
+
+`hyphenateLimitLines` now stays unitless in the compiler, as `fontSizeAdjust` already did.
+
+## Font feature tags
+
+`fontFeatureSettings` used to accept only registered tags. CSS Fonts 4 allows any four printable ASCII characters, so a custom tag like `"XABC" 1` now passes. `"abcde"` and `"cv1"` are still reported.
+
+## 22.12.0 (Dec 19, 2026)
+
+- Feat: Validate the `font`, `transition`, `animation`, `listStyle`, `caret` and `positionTry` shorthands.
+- Fix: Validate counters, grid placement, `willChange`, `container` and timeline values.
+- Fix: Check color, gradient, image and basic shape functions against the spec.
+- Fix: Check styles wrapped in `as const` or `satisfies`, computed keys, spreads and namespace `styled` calls.
+- Fix: Allow JavaScript numbers for shorthands that become valid CSS once `px` is appended.
+- Fix: Accept any four printable ASCII characters as a font feature tag.
+- Fix: Keep `hyphenateLimitLines` unitless in the compiler.
