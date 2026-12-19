@@ -44,6 +44,17 @@ const literalValue = (node: Node): Literal['value'] | undefined => {
   return undefined;
 };
 
+const invalidPrimitiveType = (
+  node: Node,
+  value: Literal['value'],
+): string | null => {
+  if (node.type === 'Literal' && 'regex' in node) return 'RegExp';
+  if (node.type === 'Literal' && 'bigint' in node) return 'bigint';
+  if (value === null) return 'null';
+  if (typeof value === 'boolean') return 'boolean';
+  return null;
+};
+
 const memberName = (callee: MemberExpression): string | null => {
   if (!callee.computed)
     return callee.property.type === 'Identifier' ? callee.property.name : null;
@@ -171,15 +182,15 @@ export const validateValues: Rule.RuleModule = {
         const rawValue = literalValue(property.value);
         if (rawValue === undefined) return;
 
-        // Boolean and null primitives
-        if (typeof rawValue === 'boolean' || rawValue === null) {
+        const primitiveType = invalidPrimitiveType(property.value, rawValue);
+        if (primitiveType) {
           context.report({
             node: property.value,
             messageId: 'invalidPrimitive',
             data: {
               key,
-              type: rawValue === null ? 'null' : 'boolean',
-              value: String(rawValue),
+              type: primitiveType,
+              value: context.sourceCode.getText(property.value),
             },
           });
           return;
@@ -194,6 +205,7 @@ export const validateValues: Rule.RuleModule = {
               data: { key },
             });
           } else if (
+            !Number.isFinite(rawValue) ||
             (numberValidatedProperties.has(key) &&
               !matchesValidator(key, String(rawValue))) ||
             (nonNegativeProperties.has(key) && rawValue < 0)
