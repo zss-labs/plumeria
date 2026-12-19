@@ -22,6 +22,8 @@ test.each([
 test.each([
   ['clipPath', 'circle(calc(50% - 1px))'],
   ['clipPath', 'polygon(50% 0, 100% 50%, 50% 100%, 0 50%)'],
+  ['clipPath', 'polygon(var(--vertices))'],
+  ['clipPath', 'circle(calc(var(--radius) + 1px))'],
   ['clipPath', 'circle(var(--radius))'],
   ['shapeOutside', 'inset(var(--offset))'],
   ['offsetPath', 'circle(var(--radius))'],
@@ -53,6 +55,7 @@ test.each([['marker', 'url(var(--marker))']])(
 );
 
 test.each([
+  ['clipPath', 'circle(calc(var(--radius) + 1px) 10px)'],
   ['stroke', 'foo url(#a)'],
   ['stroke', 'linear-gradient(red, blue) junk'],
   ['stroke', '  '],
