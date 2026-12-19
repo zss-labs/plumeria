@@ -208,6 +208,8 @@ const validData: { [key: string]: readonly string[] } = {
     'alphabetic',
     'hanging',
     'mathematical',
+    'text-top',
+    'text-bottom',
   ], // 4
 
   alignItems: [
@@ -274,7 +276,7 @@ const validData: { [key: string]: readonly string[] } = {
   aspectRatio: ['auto'], // 19
 
   backdropFilter: ['none'], // 20
-  baselineShift: ['baseline', 'sub', 'super'], // 21
+  baselineShift: ['baseline', 'sub', 'super', 'top', 'center', 'bottom'], // 21
   backfaceVisibility: ['visible', 'hidden'], // 22
   background: ['none'], // 23
   backgroundAttachment: [], // 24
@@ -1063,7 +1065,7 @@ const validData: { [key: string]: readonly string[] } = {
   stopOpacity: [], // 357
   stroke: ['none', 'context-fill', 'context-stroke'], // 358
   strokeDasharray: ['none'], // 359
-  strokeDashoffset: ['none'], // 360
+  strokeDashoffset: [], // 360
   strokeLinecap: ['butt', 'round', 'square'], // 361
   strokeLinejoin: ['miter', 'round', 'bevel', 'miter-clip', 'arcs'], // 362
   strokeMiterlimit: [], // 363
@@ -1248,7 +1250,7 @@ const validData: { [key: string]: readonly string[] } = {
     'break-spaces',
   ], // 411
   widows: [], // 412
-  willChange: [], // 413
+  willChange: ['auto'], // 413
   wordBreak: ['normal', 'keep-all', 'break-all', 'break-word', 'auto-phrase'], // 414
   writingMode: [
     'horizontal-tb',
@@ -1345,7 +1347,7 @@ const validData: { [key: string]: readonly string[] } = {
   textSpacingTrim: ['space-all', 'normal', 'space-first', 'trim-start'], // 465
   viewTransitionScope: ['none', 'all'], // 466
   windowDrag: ['none', 'move'], // 467
-  wordWrap: ['normal', 'break-word'], // 468
+  wordWrap: ['normal', 'anywhere', 'break-word'], // 468
   wrapInside: ['auto', 'avoid'], // 469
   floodColor: [], // 470
   lightingColor: [], // 471
@@ -1364,8 +1366,8 @@ const validData: { [key: string]: readonly string[] } = {
   ruleWidth: [...widthKeywords], // 484
   rowRuleWidth: [...widthKeywords], // 485
   WebkitTextStrokeWidth: [...widthKeywords], // 486
-  gridColumnGap: [], // 487
-  gridRowGap: [], // 488
+  gridColumnGap: ['normal'], // 487
+  gridRowGap: ['normal'], // 488
   gridGap: [], // 489
   boxFlex: [], // 490
   floodOpacity: [], // 491
