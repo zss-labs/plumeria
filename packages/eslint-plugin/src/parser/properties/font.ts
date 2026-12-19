@@ -22,6 +22,7 @@ import { lengthValue } from './length';
 import {
   containsVar,
   fn,
+  hasEmptyItem,
   integer,
   isNumberNode,
   isPercentageNode,
@@ -213,7 +214,8 @@ const font = (): Validator => {
     then('any', list(family, comma())),
   );
   const matches = grammar(alt(keyword(...SYSTEM_FONTS), base));
-  return (value) => containsVar(value.nodes) || matches(value);
+  return (value) =>
+    containsVar(value.nodes) ? !hasEmptyItem(value.nodes) : matches(value);
 };
 
 const uniqueKeywords =
