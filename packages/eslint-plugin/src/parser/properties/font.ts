@@ -2,184 +2,47 @@ import {
   alt,
   comma,
   list,
+  matchesNodes,
   opt,
+  rep,
   seq,
+  slash,
   spaced,
   term,
   then,
+  unordered,
+  ws,
   type Matcher,
 } from '../grammar';
 import { identValue, isFunction, TokenType, type ValueNode } from '..';
+import { validData } from '../../util/validData';
 import { interpolation } from '../color';
+import { globalValues } from './groups';
+import { lengthValue } from './length';
 import {
+  containsVar,
   fn,
-  hasContent,
   integer,
+  isNumberNode,
+  isPercentageNode,
   isVar,
   keyword,
   keywordOrVar,
   nonNegative,
   numberOrVar,
-  percentage,
+  numericValue,
   string,
   varRef,
 } from '../primitives';
-import { angleMath, numberMath } from '../math';
+import { angleMath, numberMath, percentageMath } from '../math';
 import { grammar, keyOf, wordsOf, type Validator } from './shared';
-
-const FEATURE_TAGS = new Set([
-  'aalt',
-  'abvf',
-  'abvm',
-  'abvs',
-  'afrc',
-  'akhn',
-  'apkn',
-  'blwf',
-  'blwm',
-  'blws',
-  'calt',
-  'case',
-  'ccmp',
-  'cfar',
-  'chws',
-  'cjct',
-  'clig',
-  'cpct',
-  'cpsp',
-  'cswh',
-  'curs',
-  'c2pc',
-  'c2sc',
-  'dist',
-  'dlig',
-  'dnom',
-  'dtls',
-  'expt',
-  'falt',
-  'fin2',
-  'fin3',
-  'fina',
-  'flac',
-  'frac',
-  'fwid',
-  'half',
-  'haln',
-  'hist',
-  'hkna',
-  'hlig',
-  'hojo',
-  'hwid',
-  'init',
-  'isol',
-  'ital',
-  'jalt',
-  'jp78',
-  'jp83',
-  'jp90',
-  'jp04',
-  'kern',
-  'lfbd',
-  'liga',
-  'ljmo',
-  'lnum',
-  'locl',
-  'ltra',
-  'ltrm',
-  'mark',
-  'med2',
-  'medi',
-  'mgrk',
-  'mkmk',
-  'mset',
-  'nalt',
-  'nlck',
-  'nukt',
-  'numr',
-  'onum',
-  'ordn',
-  'ornm',
-  'palt',
-  'pcap',
-  'pkna',
-  'pnum',
-  'pref',
-  'pres',
-  'pstf',
-  'psts',
-  'pwid',
-  'qwid',
-  'rand',
-  'rclt',
-  'rkrf',
-  'rlig',
-  'rphf',
-  'rtbd',
-  'rtla',
-  'rtlm',
-  'ruby',
-  'rvrn',
-  'salt',
-  'sinf',
-  'size',
-  'smcp',
-  'smpl',
-  'ssty',
-  'stch',
-  'subs',
-  'sups',
-  'swsh',
-  'titl',
-  'tjmo',
-  'tnam',
-  'tnum',
-  'trad',
-  'twid',
-  'unic',
-  'valt',
-  'vapk',
-  'vatu',
-  'vchw',
-  'vert',
-  'vhal',
-  'vjmo',
-  'vkna',
-  'vkrn',
-  'vpal',
-  'vrt2',
-  'vrtr',
-  'zero',
-]);
-
-const twoDigits = (text: string, min: number, max: number): boolean => {
-  if (text.length !== 2) return false;
-  const value = Number(text);
-  return (
-    [...text].every((char) => char >= '0' && char <= '9') &&
-    value >= min &&
-    value <= max
-  );
-};
-
-const isFeatureTag = (tag: string): boolean =>
-  FEATURE_TAGS.has(tag) ||
-  (tag.startsWith('cv') && twoDigits(tag.slice(2), 1, 99)) ||
-  (tag.startsWith('ss') && twoDigits(tag.slice(2), 1, 20));
 
 const stringValue = (node: ValueNode): string | null =>
   node.kind === 'token' && node.token[0] === TokenType.String
     ? node.token[4].value
     : null;
 
-const featureTag = alt(
-  term((node) => {
-    const tag = stringValue(node);
-    return tag !== null && isFeatureTag(tag.toLowerCase());
-  }),
-  varRef,
-);
-
-const axisTag = alt(
+const openTypeTag = alt(
   term((node) => {
     const tag = stringValue(node);
     return (
@@ -190,6 +53,8 @@ const axisTag = alt(
   }),
   varRef,
 );
+const featureTag = openTypeTag;
+const axisTag = openTypeTag;
 
 const LIGATURE_GROUPS = [
   ['common-ligatures', 'no-common-ligatures'],
@@ -246,6 +111,15 @@ const VARIANT_GROUPS = [
   ...ALTERNATE_GROUPS,
 ];
 
+const featureValueName = alt(
+  term((node) => identValue(node) !== null),
+  varRef,
+);
+const alternateFunction = alt(
+  fn(['stylistic', 'swash', 'ornaments', 'annotation'], featureValueName),
+  fn(['styleset', 'character-variant'], list(featureValueName, comma())),
+);
+
 const exclusiveGroups = (groups: string[][]): Validator => {
   const groupOf = new Map(
     groups.flatMap((group, index) => group.map((key) => [key, index])),
@@ -258,7 +132,8 @@ const exclusiveGroups = (groups: string[][]): Validator => {
       if (index > 0 && !words.input.items[index].gap) return false;
       if (isVar(node)) return true;
       const key =
-        isFunction(node, ...ALTERNATE_FUNCTIONS) && hasContent(node)
+        isFunction(node, ...ALTERNATE_FUNCTIONS) &&
+        matchesNodes(alternateFunction, value.source, [node])
           ? `${node.name}()`
           : words.keys[index];
       const group = key === null ? undefined : groupOf.get(key);
@@ -289,6 +164,57 @@ const obliqueAngle = alt(
   angleMath,
   varRef,
 );
+
+const SYSTEM_FONTS = [
+  'caption',
+  'icon',
+  'menu',
+  'message-box',
+  'small-caption',
+  'status-bar',
+];
+
+const font = (): Validator => {
+  const style = alt(
+    keyword('normal', 'italic'),
+    seq(keyword('oblique'), opt(then('any', obliqueAngle))),
+  );
+  const variant = keyword('normal', 'small-caps');
+  const weight = alt(
+    keyword(...validData.fontWeight),
+    term((node) => {
+      const value = numericValue(node);
+      return (
+        isNumberNode(node) && value !== null && value >= 1 && value <= 1000
+      );
+    }),
+    numberMath,
+  );
+  const width = keyword(...validData.fontStretch);
+  const size = alt(
+    keyword(...validData.fontSize),
+    nonNegative(lengthValue('fontSize')),
+  );
+  const lineHeight = alt(
+    keyword('normal'),
+    nonNegative(lengthValue('lineHeight')),
+  );
+  const familyName = term((node) => {
+    const name = identValue(node)?.toLowerCase();
+    return (
+      name !== undefined && name !== 'default' && !globalValues.includes(name)
+    );
+  });
+  const family = alt(string, rep(familyName, 1, Infinity, ws()));
+  const base = seq(
+    opt(seq(unordered([style, variant, weight, width]), ws())),
+    size,
+    opt(seq(slash(), lineHeight)),
+    then('any', list(family, comma())),
+  );
+  const matches = grammar(alt(keyword(...SYSTEM_FONTS), base));
+  return (value) => containsVar(value.nodes) || matches(value);
+};
 
 const uniqueKeywords =
   (allowed: string[]): Validator =>
@@ -350,23 +276,40 @@ const paletteColor = alt(
   term((node) => (identValue(node) ?? '').startsWith('--')),
   varRef,
 );
-const paletteComponent = seq(
-  paletteColor,
-  opt(then('any', alt(percentage, varRef))),
+const palettePercentage = alt(
+  term((node) => {
+    const value = numericValue(node);
+    return (
+      isPercentageNode(node) && value !== null && value >= 0 && value <= 100
+    );
+  }),
+  percentageMath,
+  varRef,
+);
+const mixColor: Matcher = (input, pos) =>
+  alt(paletteColor, keyword('normal', 'light', 'dark'), paletteMix)(input, pos);
+const paletteComponent = alt(
+  mixColor,
+  spaced('any', mixColor, palettePercentage),
+  spaced('any', palettePercentage, mixColor),
 );
 const paletteMix: Matcher = fn(
   ['palette-mix'],
-  seq(interpolation, comma(), paletteComponent, comma(), paletteComponent),
+  seq(opt(seq(interpolation, comma())), list(paletteComponent, comma(), 2)),
 );
 
 export const fontValidators: Record<string, () => Validator> = {
+  font,
   fontFeatureSettings: () =>
     grammar(
       list(
         seq(
           featureTag,
           opt(
-            then('any', alt(nonNegative(integer), keywordOrVar('on', 'off'))),
+            then(
+              'any',
+              alt(nonNegative(integer), numberMath, keywordOrVar('on', 'off')),
+            ),
           ),
         ),
         comma(),
