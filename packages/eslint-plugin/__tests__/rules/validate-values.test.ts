@@ -476,6 +476,9 @@ ruleTester.run('validate-values', validateValues, {
       ['color', '/red/i', 'invalidPrimitive'],
       ['opacity', '1e309', 'validateValue'],
       ['opacity', '+1e309', 'validateValue'],
+      ['strokeMiterlimit', '0.5', 'validateValue'],
+      ['hyphenateLimitChars', '2.5', 'validateValue'],
+      ['initialLetter', '0.5', 'validateValue'],
     ].map(([key, value, messageId]) => ({
       code: `import * as css from '@plumeria/core'; css.create({ s: { ${key}: ${value} } });`,
       errors: [{ messageId }],
