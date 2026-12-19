@@ -26,6 +26,7 @@ import {
   percentage,
   url,
   varRef,
+  varSpan,
 } from '../primitives';
 import { angleMath, lengthMath, numberMath, percentageMath } from '../math';
 import { lengthValue } from './length';
@@ -75,7 +76,10 @@ const shadow = (lvp: Matcher, box: boolean): Matcher => {
   const spread = box ? [opt(then('any', lvp))] : [];
   return unordered(
     [
-      seq(spaced('any', lvp, lvp), opt(seq(blur, ...spread))),
+      alt(
+        seq(spaced('any', lvp, lvp), opt(seq(blur, ...spread))),
+        varSpan(lvp, box ? 4 : 3),
+      ),
       color,
       ...(box ? [keyword('inset')] : []),
     ],
