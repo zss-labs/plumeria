@@ -78,6 +78,11 @@ export const repeatStyle = alt(
   rep(keywordOrVar(...REPEAT_KEYWORDS), 1, 2),
 );
 
+const clip = alt(
+  keywordOrVar(...BOXES),
+  unordered([keyword('border-area'), keyword('text')]),
+);
+
 const background = (): Validator => {
   const layer = (final: boolean): Matcher =>
     unordered([
@@ -85,7 +90,8 @@ const background = (): Validator => {
       seq(position, opt(seq(slash(), size))),
       repeatStyle,
       keywordOrVar('scroll', 'fixed', 'local'),
-      alt(rep(keyword(...BOXES), 1, 2), varRef),
+      keyword(...BOXES),
+      clip,
       ...(final ? [color] : []),
     ]);
   return grammar(seq(opt(seq(list(layer(false)), comma())), layer(true)));
@@ -101,13 +107,7 @@ export const backgroundValidators: Record<string, () => Validator> = {
   backgroundBlendMode: () => commaList(keywordOrVar(...BLEND_MODES)),
   backgroundImage: () => commaList(alt(image, varRef, keyword('none'))),
   backgroundOrigin: () => commaList(keywordOrVar(...BOXES)),
-  backgroundClip: () =>
-    commaList(
-      alt(
-        keywordOrVar(...BOXES),
-        unordered([keyword('border-area'), keyword('text')]),
-      ),
-    ),
+  backgroundClip: () => commaList(clip),
   backgroundPosition: () => commaList(position),
   backgroundSize: () => commaList(size),
   backgroundPositionX: () =>
