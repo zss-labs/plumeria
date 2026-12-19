@@ -2,10 +2,12 @@ import { isFunction } from '..';
 import {
   alt,
   comma,
+  opt,
   rep,
   seq,
   spaced,
   term,
+  then,
   ws,
   type Matcher,
 } from '../grammar';
@@ -26,6 +28,7 @@ import {
   percentage,
   varRef,
 } from '../primitives';
+import { angleMath, lengthMath, numberMath, percentageMath } from '../math';
 import { lengthValue } from './length';
 import { grammar, type Validator } from './shared';
 
@@ -92,19 +95,35 @@ export const transformValidators: Record<string, () => Validator> = {
   },
   transform: () => grammar(rep(transformFunction, 0, Infinity)),
   transformOrigin: () => {
-    const origin = alt(
-      lengthValue('transformOrigin'),
-      keyword('left', 'center', 'right', 'top', 'bottom'),
+    const lp = lengthValue('transformOrigin');
+    const horizontal = keyword('left', 'center', 'right');
+    const vertical = keyword('top', 'center', 'bottom');
+    const pair = alt(
+      spaced('any', alt(horizontal, lp), alt(vertical, lp)),
+      spaced('any', vertical, horizontal),
     );
-    return grammar(rep(origin, 1, 3, ws()));
+    const depth = alt(length, lengthMath, varRef);
+    return grammar(
+      alt(horizontal, vertical, lp, seq(pair, opt(then('any', depth)))),
+    );
   },
-  rotate: () =>
-    grammar(
+  rotate: () => {
+    const rotation = alt(angleOrVar, angleMath);
+    const vector = alt(numberOrVar, numberMath);
+    const axis = alt(
+      keywordOrVar('x', 'y', 'z'),
+      spaced('any', vector, vector, vector),
+    );
+    return grammar(
       alt(
-        spaced('any', keywordOrVar('x', 'y', 'z'), angleOrVar),
-        spaced('any', numberOrVar, numberOrVar, numberOrVar, angleOrVar),
-        angleOrVar,
+        spaced('any', axis, rotation),
+        spaced('any', rotation, axis),
+        rotation,
       ),
+    );
+  },
+  scale: () =>
+    grammar(
+      rep(alt(numberOrVar, percentage, numberMath, percentageMath), 1, 3, ws()),
     ),
-  scale: () => grammar(rep(alt(numberOrVar, percentage), 1, 3, ws())),
 };
