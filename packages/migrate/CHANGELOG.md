@@ -1,5 +1,11 @@
 # @plumeria/migrate
 
+## 22.12.0
+
+### Minor Changes
+
+- 4b01436: Bump version to 22.12.0
+
 ## 22.11.0
 
 ### Minor Changes
