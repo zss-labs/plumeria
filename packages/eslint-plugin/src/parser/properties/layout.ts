@@ -11,6 +11,7 @@ import {
   positiveInteger,
   varRef,
 } from '../primitives';
+import { numberMath } from '../math';
 import { containIntrinsicProperties } from './groups';
 import { validData } from '../../util/validData';
 import { lengthValue } from './length';
@@ -74,7 +75,8 @@ const contain: Validator = (value) => {
 };
 
 const flex = (): Validator => {
-  const factors = seq(numberOrVar, opt(then('any', numberOrVar)));
+  const factor = alt(numberOrVar, numberMath);
+  const factors = seq(factor, opt(then('any', factor)));
   const basis = alt(lengthValue('flexBasis'), keyword(...validData.flexBasis));
   return grammar(
     alt(
@@ -123,7 +125,7 @@ export const layoutValidators: Record<string, () => Validator> = {
     return grammar(alt(item, spaced('any', item, item)));
   },
   overscrollBehavior: () => {
-    const item = keywordOrVar('auto', 'contain');
+    const item = keywordOrVar('auto', 'contain', 'none');
     return grammar(alt(item, spaced('any', item, item)));
   },
   aspectRatio: () =>
