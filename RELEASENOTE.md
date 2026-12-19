@@ -1,5 +1,19 @@
 # Release Notes
 
+## 22.11.0 (Dec 19, 2026)
+
+- Fix: Check the type of CSS math expressions against each property in `validate-values`.
+
+- Fix: Report negative sizes, out-of-range numbers, and non-integer JavaScript numbers where CSS requires an integer.
+
+- Fix: Validate `gridTemplate` and `grid` axes, auto-flow order and named areas.
+
+- Fix: Check `@plumeria/core` calls made before the import, through a `__proto__` alias, or through `styled` bracket keys.
+
+- Fix: Report BigInt, RegExp and non-finite literals, and `;` or `!` in `var()` fallbacks.
+
+- Fix: Accept valid combinations in text, alignment, transform, easing and image orientation properties.
+
 ## 22.10.0 (Dec 18, 2026)
 
 - Fix: Accept valid CSS shorthands, relative colors, subgrids, and filters in `validate-values`.

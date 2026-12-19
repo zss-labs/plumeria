@@ -1,5 +1,11 @@
 # @plumeria/codemod
 
+## 22.11.0
+
+### Minor Changes
+
+- c8141d9: Bump version to 22.11.0
+
 ## 22.10.0
 
 ### Minor Changes
