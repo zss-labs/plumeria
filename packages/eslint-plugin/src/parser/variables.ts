@@ -23,8 +23,15 @@ export function isValidVar(node: ValueNode): boolean {
   index++;
   while (index < children.length && isWhitespace(children[index])) index++;
   if (index === children.length) return true;
-  return isComma(children[index]) && areVarsValid(children.slice(index + 1));
+  if (!isComma(children[index])) return false;
+  const fallback = children.slice(index + 1);
+  return !fallback.some(isForbiddenFallbackToken) && areVarsValid(fallback);
 }
+
+const isForbiddenFallbackToken = (node: ValueNode): boolean =>
+  node.kind === 'token' &&
+  (node.token[0] === TokenType.Semicolon ||
+    (node.token[0] === TokenType.Delim && node.token[4].value === '!'));
 
 export function areVarsValid(nodes: ValueNode[]): boolean {
   return nodes.every((node) => {
