@@ -86,6 +86,7 @@ const numberValidatedProperties = new Set([
   'hyphenateLimitChars',
   'initialLetter',
   'mathDepth',
+  'textAutospaceSize',
 ]);
 
 const isNumberLiteral = (value: string): boolean => {
