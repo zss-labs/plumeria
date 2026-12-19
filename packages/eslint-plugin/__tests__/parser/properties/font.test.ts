@@ -11,6 +11,7 @@ test('rejects leading whitespace', () => {
 test.each([
   ['hyphenateCharacter', '"-"'],
   ['fontFeatureSettings', '"cv01", "ss20", "kern"'],
+  ['fontFeatureSettings', '"XABC" 1, "ss21", "cv00"'],
   ['fontVariantEastAsian', 'var(--variant) ruby'],
   ['fontVariantAlternates', 'stylistic(foo) historical-forms styleset(bar)'],
 ])('accepts %s with %s', (key, value) => {
@@ -19,9 +20,8 @@ test.each([
 
 test.each([
   ['fontFeatureSettings', '"cv1"'],
-  ['fontFeatureSettings', '"cvxy"'],
-  ['fontFeatureSettings', '"cv00"'],
-  ['fontFeatureSettings', '"ss21"'],
+  ['fontFeatureSettings', '"abcde"'],
+  ['fontFeatureSettings', '"liga" -1'],
   ['fontVariantNumeric', 'ordinal ordinal'],
   ['fontVariantNumeric', 'ordinal, slashed-zero'],
   ['fontVariantEastAsian', 'ruby jis78 full-width proportional-width'],
