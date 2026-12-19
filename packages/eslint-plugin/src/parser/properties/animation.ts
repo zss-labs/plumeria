@@ -15,7 +15,6 @@ import {
   isNumberNode,
   keyword,
   keywordOrVar,
-  math,
   nonNegative,
   number,
   numberOrVar,
@@ -24,6 +23,7 @@ import {
   time,
   varRef,
 } from '../primitives';
+import { numberMath, percentageMath, timeMath } from '../math';
 import { lengthValue } from './length';
 import { grammar, type Validator } from './shared';
 
@@ -60,6 +60,7 @@ const RANGE_PROPERTIES = [
 const integerAtLeast = (min: number): Matcher =>
   alt(
     term((node) => isIntegerNode(node) && node.token[4].value >= min),
+    numberMath,
     varRef,
   );
 
@@ -68,28 +69,24 @@ const progress = alt(
     const value = numericValue(node);
     return isNumberNode(node) && value !== null && value >= 0 && value <= 1;
   }),
+  numberMath,
   varRef,
 );
 
+const num = alt(numberOrVar, numberMath);
+const pct = alt(percentage, percentageMath, varRef);
+
 const cubicBezier = fn(
   ['cubic-bezier'],
-  alt(
-    varRef,
-    seq(
-      progress,
-      comma(),
-      numberOrVar,
-      comma(),
-      progress,
-      comma(),
-      numberOrVar,
-    ),
-  ),
+  alt(varRef, seq(progress, comma(), num, comma(), progress, comma(), num)),
 );
 
-const linearStop = seq(
-  numberOrVar,
-  rep(then('any', alt(percentage, varRef)), 0, 2, (_, pos) => [pos]),
+const linearStop = alt(
+  seq(
+    num,
+    rep(then('any', pct), 0, 2, (_, pos) => [pos]),
+  ),
+  seq(pct, opt(then('any', pct)), then('any', num)),
 );
 const linearEasing = fn(['linear'], alt(varRef, list(linearStop, comma())));
 
@@ -139,7 +136,9 @@ export const animationValidators: Record<string, () => Validator> = {
   animationTimingFunction: () => commaList(easing),
   transitionTimingFunction: () => commaList(easing),
   animationIterationCount: () =>
-    commaList(alt(nonNegative(number), math, varRef, keyword('infinite'))),
+    commaList(
+      alt(nonNegative(number), numberMath, varRef, keyword('infinite')),
+    ),
   animationPlayState: () => commaList(keywordOrVar('paused', 'running')),
   animationFillMode: () =>
     commaList(keywordOrVar('none', 'forwards', 'backwards', 'both')),
@@ -158,7 +157,7 @@ export const animationValidators: Record<string, () => Validator> = {
       ] as const
     ).map(([key, item]) => [
       key,
-      () => grammar(list(alt(item, math, varRef), comma())),
+      () => grammar(list(alt(item, timeMath, varRef), comma())),
     ]),
   ),
   interestDelay: () =>
