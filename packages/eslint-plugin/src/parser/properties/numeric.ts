@@ -21,7 +21,6 @@ import {
   isNumberNode,
   keyword,
   length,
-  math,
   nonNegative,
   numberOrVar,
   numericValue,
@@ -30,6 +29,7 @@ import {
 } from '../primitives';
 import {
   lengthMath,
+  lengthPercentageMath,
   numberMath,
   percentageMath,
   typedPositiveInteger,
@@ -81,7 +81,13 @@ const ruleInsetItem = alt(
 );
 const ruleInsetPair = seq(ruleInsetItem, opt(then('any', ruleInsetItem)));
 
-const viewTimelineItem = alt(keyword('auto'), length, percentage, calc, varRef);
+const viewTimelineItem = alt(
+  keyword('auto'),
+  length,
+  percentage,
+  lengthPercentageMath,
+  varRef,
+);
 const viewTimelinePair = seq(
   viewTimelineItem,
   opt(then('any', viewTimelineItem)),
@@ -113,7 +119,7 @@ export const numericGroupValidators: Record<string, () => Validator> = {
                 (numericValue(node) ?? 0) >= 1 &&
                 (numericValue(node) ?? 0) <= 1000,
             ),
-            math,
+            numberMath,
             varRef,
           )
         : OPACITY_PROPERTIES.has(key)
@@ -177,21 +183,31 @@ export const numericValidators: Record<string, () => Validator> = {
   maskBorderWidth: () =>
     grammar(
       upTo(
-        alt(lengthValue('maskBorderWidth'), numberOrVar, keyword('auto')),
+        alt(
+          lengthValue('maskBorderWidth'),
+          numberOrVar,
+          numberMath,
+          keyword('auto'),
+        ),
         4,
       ),
     ),
   maskBorderSlice: () => grammar(borderImageSliceValue),
   maskBorderOutset: () =>
-    grammar(upTo(alt(lengthValue('maskBorderOutset'), numberOrVar), 4)),
+    grammar(
+      upTo(alt(lengthValue('maskBorderOutset'), numberOrVar, numberMath), 4),
+    ),
   borderImageSlice: () => grammar(borderImageSliceValue),
-  fitTolerance: () => grammar(alt(length, percentage, calc, varRef)),
+  fitTolerance: () =>
+    grammar(
+      alt(nonNegative(alt(length, percentage)), lengthPercentageMath, varRef),
+    ),
   fontSmooth: () => grammar(alt(length, calc, varRef)),
   textDecorationInset: () => {
-    const item = alt(length, calc, varRef);
+    const item = alt(length, percentage, lengthPercentageMath, varRef);
     return grammar(seq(item, opt(then('any', item))));
   },
-  fontStretch: () => grammar(percentage),
-  fontWidth: () => grammar(percentage),
+  fontStretch: () => grammar(alt(nonNegative(percentage), percentageMath)),
+  fontWidth: () => grammar(alt(nonNegative(percentage), percentageMath)),
   viewTimelineInset: () => grammar(list(viewTimelinePair)),
 };
