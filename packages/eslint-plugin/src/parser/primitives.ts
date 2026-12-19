@@ -40,6 +40,15 @@ export const MATH_FUNCTIONS = [
   'exp',
 ];
 
+export const unitCategory = (unit: string): string | null => {
+  const lower = unit.toLowerCase();
+  if (LENGTH_UNITS.has(lower)) return 'length';
+  if (ANGLE_UNITS.has(lower)) return 'angle';
+  if (TIME_UNITS.has(lower)) return 'time';
+  if (RESOLUTION_UNITS.has(lower)) return 'resolution';
+  return null;
+};
+
 const tokenType = (node: ValueNode): TokenType | null =>
   node.kind === 'token' ? node.token[0] : null;
 
@@ -195,19 +204,6 @@ export const url: Matcher = term((node) => {
     isFunction(node, 'url') && hasContent(node) && !containsVar(node.children)
   );
 });
-
-export const gradient: Matcher = fnWithContent(
-  'linear-gradient',
-  'radial-gradient',
-  'conic-gradient',
-  'repeating-linear-gradient',
-  'repeating-radial-gradient',
-  'repeating-conic-gradient',
-);
-
-export const imageSet: Matcher = fnWithContent('image-set');
-
-export const image: Matcher = alt(gradient, url, imageSet);
 
 export const isSlash = (node: ValueNode): boolean => isDelim(node, '/');
 
