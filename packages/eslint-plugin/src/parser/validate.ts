@@ -53,7 +53,11 @@ const isKnownWords = (key: string, nodes: ValueNode[]): boolean => {
     if (word === null) return false;
     words.push(word.toLowerCase());
   }
-  return words.length > 1 && getFoldedValues(key).has(words.join(' '));
+  return (
+    words.length > 0 &&
+    (getFoldedValues(key).has(words.join(' ')) ||
+      (words.length === 1 && globalValues.includes(words[0])))
+  );
 };
 
 export function isValidValue(key: string, value: string): boolean {
