@@ -66,6 +66,7 @@ pub const EXCEPTION: &[&str] = &[
     "stroke-miterlimit",
     "stroke-opacity",
     "tab-size",
+    "text-autospace-size",
     "transition-delay",
     "transition-duration",
     "widows",
