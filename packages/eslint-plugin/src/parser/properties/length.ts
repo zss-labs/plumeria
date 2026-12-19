@@ -30,6 +30,8 @@ const AUTO_PROPERTIES = new Set([
   'marginInline',
   'scrollPaddingBlock',
   'scrollPaddingInline',
+  'insetBlock',
+  'insetInline',
 ]);
 
 const NUMBER_PROPERTIES = new Set([
@@ -53,6 +55,10 @@ const FIT_CONTENT_PROPERTIES = new Set([
   'blockSize',
   'columnWidth',
   'inlineSize',
+  'minInlineSize',
+  'maxInlineSize',
+  'minBlockSize',
+  'maxBlockSize',
 ]);
 
 const KEYWORDS: Record<string, string[]> = {
