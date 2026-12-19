@@ -1,5 +1,13 @@
 # Release Notes
 
+## 22.13.0 (Dec 19, 2026)
+
+- Feat: Check shorthands, transform functions, shapes and images that contain `var()`, and report only the fixed parts no substitution can fix.
+
+- Fix: Accept `var()` between transform functions and for a shadow layer or offset pair.
+
+- Fix: Report empty font families, `shape()` commands and gradient color stops next to `var()`.
+
 ## 22.12.0 (Dec 19, 2026)
 
 - Feat: Validate the `font`, `transition`, `animation`, `listStyle`, `caret` and `positionTry` shorthands.
