@@ -1,0 +1,45 @@
+---
+title: 'Plumeria 22.14'
+description: 'cssdefs 1.2.1 brings textAutospaceSize, textDecorationSkipSpaces and new scrollMarkerGroup keywords.'
+date: '2026-12-19'
+---
+
+import { GitHubUser } from 'component/GitHubUser'
+
+<div style={{ display: 'flex', gap: 16, margin: '24px 0' }}>
+  <GitHubUser username="refirst11" subtext="Plumeria Core" />
+  <GitHubUser username="Anionix" subtext="Plumeria Core" />
+</div>
+
+## cssdefs 1.2.1
+
+Plumeria uses cssdefs, a package of CSS type definitions that is regenerated every week from MDN data and W3C webref.
+
+`@plumeria/core` now depends on cssdefs 1.2.1. It adds two properties and two keywords, and ESLint checks all of them.
+
+| Property | Syntax |
+| --- | --- |
+| `textAutospaceSize` | `<number [0,∞]>` |
+| `textDecorationSkipSpaces` | `none \| all \| [ start \|\| end ]` |
+| `scrollMarkerGroup` | `none \| [ [ before \| after ] \|\| [ links \| tabs ] ]` |
+
+| Value | Result |
+| --- | --- |
+| `textAutospaceSize: 0.125` | Accepted. No `px` is added. |
+| `textAutospaceSize: -1` | Reported |
+| `textAutospaceSize: '1px'` | Reported |
+| `textDecorationSkipSpaces: 'end start'` | Accepted |
+| `textDecorationSkipSpaces: 'none start'` | Reported |
+| `scrollMarkerGroup: 'after tabs'` | Accepted |
+| `scrollMarkerGroup: 'before var(--mode)'` | Accepted |
+
+## Dependencies
+
+- zss-engine 3.6.3
+- Next.js 16.5.3 in devDependencies
+
+## 22.14.0 (Dec 19, 2026)
+
+- Update: Update cssdefs to 1.2.1 and zss-engine to 3.6.3.
+- Feat: Validate `textAutospaceSize`, `textDecorationSkipSpaces` and the `links` and `tabs` keywords of `scrollMarkerGroup`.
+- Fix: Keep `textAutospaceSize` unitless when it is a JS number.
