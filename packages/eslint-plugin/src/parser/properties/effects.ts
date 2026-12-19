@@ -20,7 +20,6 @@ import {
   keyword,
   keywordOrVar,
   length,
-  math,
   nonNegative,
   number,
   numericValue,
@@ -28,6 +27,7 @@ import {
   url,
   varRef,
 } from '../primitives';
+import { angleMath, lengthMath, numberMath, percentageMath } from '../math';
 import { lengthValue } from './length';
 import { grammar, type Validator } from './shared';
 
@@ -42,15 +42,22 @@ const filter = (): Validator => {
       'sepia',
       'saturate',
     ],
-    opt(alt(nonNegative(alt(number, percentage)), math, varRef)),
+    opt(
+      alt(
+        nonNegative(alt(number, percentage)),
+        numberMath,
+        percentageMath,
+        varRef,
+      ),
+    ),
   );
-  const blur = fn(['blur'], opt(alt(nonNegative(length), math, varRef)));
+  const blur = fn(['blur'], opt(alt(nonNegative(length), lengthMath, varRef)));
   const hueRotate = fn(
     ['hue-rotate'],
     opt(
       alt(
         angleOrVar,
-        math,
+        angleMath,
         term((node) => isNumberNode(node) && numericValue(node) === 0),
       ),
     ),
