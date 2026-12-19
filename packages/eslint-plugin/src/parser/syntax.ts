@@ -68,6 +68,7 @@ interface CalcType {
 
 const NUMBER_TYPE: CalcType = { dims: {}, hint: false };
 const ANGLE_TYPE: CalcType = { dims: { angle: 1 }, hint: false };
+const ANY_TYPE: CalcType = { dims: {}, hint: false };
 
 const unitType = (dim: string): CalcType => ({
   dims: { [dim]: 1 },
@@ -116,6 +117,7 @@ const SIGNATURES: Record<string, Signature> = {
 };
 
 function multiply(a: CalcType, b: CalcType, sign: 1 | -1): CalcType {
+  if (a === ANY_TYPE || b === ANY_TYPE) return ANY_TYPE;
   if (a.hint || b.hint) {
     a = asLength(a);
     b = asLength(b);
@@ -155,6 +157,8 @@ function asLength(type: CalcType): CalcType {
 }
 
 function add(a: CalcType, b: CalcType): CalcType | null {
+  if (a === ANY_TYPE) return b;
+  if (b === ANY_TYPE) return a;
   if (sameDims(a, b)) return { dims: a.dims, hint: a.hint || b.hint };
   const left = asLength(a);
   const right = asLength(b);
@@ -256,6 +260,7 @@ function expressionType(
 }
 
 const argumentFits = (args: Signature['args'], type: CalcType): boolean => {
+  if (type === ANY_TYPE) return true;
   switch (args) {
     case 'number':
       return isNumberType(type);
@@ -290,8 +295,8 @@ function functionType(
     folded = folded ? add(folded, type) : type;
     if (!folded) return null;
   }
-  if (node.name === 'round' && args.length === 1 && !isNumberType(folded!))
-    return null;
+  if (node.name === 'round' && args.length === 1)
+    return isNumberType(folded!) ? NUMBER_TYPE : null;
   if (sig.result === 'angle') return ANGLE_TYPE;
   if (sig.result === 'number') return NUMBER_TYPE;
   return folded;
@@ -311,8 +316,8 @@ const typedMath = (...accepted: string[]): Matcher =>
 const mathOf = (category: string): Matcher =>
   term((node) => {
     if (node.kind !== 'function' || isVar(node)) return false;
-    const type = functionType(node, NUMBER_TYPE);
-    return !!type && categoryOf(type) === category;
+    const type = functionType(node, ANY_TYPE);
+    return !!type && (type === ANY_TYPE || categoryOf(type) === category);
   });
 
 export const numberMath = mathOf('number');
