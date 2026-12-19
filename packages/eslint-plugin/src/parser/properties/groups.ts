@@ -107,6 +107,9 @@ export const lengthValueProperties = [
 ];
 
 export const lengthPercentage = [
+  'letterSpacing',
+  'wordSpacing',
+  'baselineShift',
   'textIndent',
   'animationRange',
   'animationRangeEnd',
@@ -289,6 +292,7 @@ export const integerGroupProperties = [
 ];
 export const positiveIntegerProperties = [
   'columnCount',
+  'flexLineCount',
   'orphans',
   'widows',
   'lineClamp',
@@ -593,12 +597,51 @@ export const nonNegativeProperties = new Set([
   'shapeMargin',
   'columnHeight',
   'lineHeightStep',
+  'strokeWidth',
+  'backgroundSize',
+  'maskSize',
+  'overflowClipMargin',
+  'hyphenateLimitLines',
 ]);
 export const flexProperties = ['flex'];
 export const borderStyleProperties = ['borderStyle'];
 export const borderImageSlice = ['borderImageSlice'];
 
+export const nonNegativeNumberProperties = [
+  'border',
+  'borderTop',
+  'borderRight',
+  'borderBottom',
+  'borderLeft',
+  'borderBlock',
+  'borderBlockStart',
+  'borderBlockEnd',
+  'borderInline',
+  'borderInlineStart',
+  'borderInlineEnd',
+  'outline',
+  'columnRule',
+  'fontSizeAdjust',
+  'gridAutoColumns',
+  'gridAutoRows',
+  'gridTemplateColumns',
+  'gridTemplateRows',
+  'overflowClipMargin',
+];
+export const signedNumberProperties = [
+  'objectPosition',
+  'offsetAnchor',
+  'offsetPosition',
+  'translate',
+  'scrollMargin',
+  'scrollMarginBlock',
+  'scrollMarginInline',
+  'mask',
+];
+
 export const allowsNumberSet = new Set([
+  ...nonNegativeNumberProperties,
+  ...signedNumberProperties,
   ...lengthValueProperties,
   ...lengthPercentage,
   ...otherGroupProperties,
