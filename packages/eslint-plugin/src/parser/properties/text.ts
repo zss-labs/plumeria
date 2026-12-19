@@ -14,8 +14,8 @@ import {
 } from '../grammar';
 import { isWhitespace } from '..';
 import { validData } from '../../util/validData';
+import { lengthPercentageMath } from '../math';
 import {
-  calc,
   containsVar,
   isVar,
   keyword,
@@ -56,13 +56,14 @@ const emphasisStyle = alt(
   seq(fill, opt(then('any', shape))),
   seq(shape, opt(then('any', fill))),
   string,
+  keyword('none'),
 );
 
 const decorationThickness = alt(
   keyword('auto', 'from-font'),
   length,
   percentage,
-  calc,
+  lengthPercentageMath,
 );
 
 const textDecoration: Validator = (value) => {
@@ -126,6 +127,31 @@ export const textValidators: Record<string, () => Validator> = {
       ),
     ),
   textEmphasisStyle: () => grammar(alt(unordered([fill, shape], 2), string)),
+  textDecorationThickness: () => grammar(alt(decorationThickness, varRef)),
+  textWrap: () =>
+    grammar(
+      unordered([
+        keywordOrVar(...validData.textWrapMode),
+        keywordOrVar(...validData.textWrapStyle),
+      ]),
+    ),
+  textTransform: () =>
+    grammar(
+      unordered([
+        keywordOrVar('capitalize', 'uppercase', 'lowercase'),
+        keywordOrVar('full-width'),
+        keywordOrVar('full-size-kana'),
+      ]),
+    ),
+  textUnderlinePosition: () =>
+    grammar(
+      unordered([
+        keywordOrVar('from-font', 'under'),
+        keywordOrVar('left', 'right'),
+      ]),
+    ),
+  textOverflow: () =>
+    grammar(rep(alt(keywordOrVar('clip', 'ellipsis'), string), 1, 2)),
   textEmphasisPosition: () => {
     const overUnder = keywordOrVar('over', 'under');
     const leftRight = keywordOrVar('left', 'right');
