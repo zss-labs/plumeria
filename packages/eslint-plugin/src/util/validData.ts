@@ -908,10 +908,10 @@ const validData: { [key: string]: readonly string[] } = {
   maskType: ['luminance', 'alpha'], // 266
   mathDepth: ['auto-add'], // 267
   mathStyle: ['normal', 'compact'], // 268
-  maxBlockSize: ['none', 'auto', ...lengthSubValues], // 269
-  minBlockSize: ['none', 'auto', ...lengthSubValues], // 270
-  maxInlineSize: ['none', 'auto', ...lengthSubValues], // 271
-  minInlineSize: ['none', 'auto', ...lengthSubValues], // 272
+  maxBlockSize: ['none', ...lengthSubValues], // 269
+  minBlockSize: ['auto', ...lengthSubValues], // 270
+  maxInlineSize: ['none', ...lengthSubValues], // 271
+  minInlineSize: ['auto', ...lengthSubValues], // 272
   mixBlendMode: [
     'normal',
     'multiply',
