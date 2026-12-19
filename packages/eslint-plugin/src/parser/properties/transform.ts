@@ -1,4 +1,4 @@
-import { splitByComma } from '..';
+import { isWhitespace, splitByComma, type ValueNode } from '..';
 import {
   alt,
   comma,
@@ -18,6 +18,7 @@ import {
   containsVar,
   fn,
   isNumberNode,
+  isVar,
   keyword,
   keywordOrVar,
   length,
@@ -91,14 +92,21 @@ const variableArgs = term((node, input) => {
   if (parts.length > params.length) return false;
   let shifted = false;
   return parts.every((part, index) => {
+    const matchesAny = (nodes: ValueNode[], candidates: Matcher[]) =>
+      candidates.some((matcher) =>
+        matchesNodes(matcher, input.source, nodes, { edges: true }),
+      );
     if (containsVar(part)) {
       shifted = true;
-      return true;
+      const candidates = params.slice(index);
+      return part.every(
+        (child) =>
+          isWhitespace(child) ||
+          isVar(child) ||
+          matchesAny([child], candidates),
+      );
     }
-    const candidates = shifted ? params.slice(index) : [params[index]];
-    return candidates.some((matcher) =>
-      matchesNodes(matcher, input.source, part, { edges: true }),
-    );
+    return matchesAny(part, shifted ? params.slice(index) : [params[index]]);
   });
 });
 
@@ -122,7 +130,8 @@ export const transformList: Matcher = rep(
 export const transformValidators: Record<string, () => Validator> = {
   translate: () =>
     grammar(alt(lp, spaced('any', lp, lp), spaced('any', lp, lp, len))),
-  transform: () => grammar(transformList),
+  transform: () =>
+    grammar(rep(alt(transformFunction, varRef), 1, Infinity, ws('opt'))),
   transformOrigin: () => {
     const lp = lengthValue('transformOrigin');
     const horizontal = keyword('left', 'center', 'right');
