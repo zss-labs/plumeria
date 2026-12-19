@@ -502,6 +502,8 @@ ruleTester.run('validate-values', validateValues, {
         'shapeMargin',
         'columnHeight',
         'lineHeightStep',
+        'containIntrinsicInlineSize',
+        'fitTolerance',
       ].map((key) => [key, '-1', 'validateValue']),
     ].map(([key, value, messageId]) => ({
       code: `import * as css from '@plumeria/core'; css.create({ s: { ${key}: ${value} } });`,
