@@ -101,5 +101,5 @@ export const effectValidators: Record<string, () => Validator> = {
     );
   },
   imageOrientation: () =>
-    grammar(seq(angleOrVar, opt(then('any', keywordOrVar('flip'))))),
+    grammar(unordered([alt(angleOrVar, angleMath), keywordOrVar('flip')])),
 };
