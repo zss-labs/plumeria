@@ -152,11 +152,21 @@ ruleTester.run('no-invalid-selector', noInvalidSelector, {
         (function () { return css; })();
       `,
     },
+    {
+      code: "import * as css from '@plumeria/core'; css.keyframes({ '0%, 100%': { opacity: 0 }, 'from,50%': { opacity: 1 } });",
+    },
   ],
   invalid: [
     {
       code: "import * as css from '@plumeria/core'; css.keyframes({ 'calc(50%)': { opacity: 0 } });",
       errors: [{ messageId: 'invalidKeyframesKey' }],
+    },
+    {
+      code: "import * as css from '@plumeria/core'; css.keyframes({ '0%, 150%': { opacity: 0 }, '0%,': { opacity: 1 } });",
+      errors: [
+        { messageId: 'invalidKeyframesKey' },
+        { messageId: 'invalidKeyframesKey' },
+      ],
     },
     {
       code: "import * as css from '@plumeria/core'; css.create({ box: { ':hover': { '@': { color: 'red' } } } });",
