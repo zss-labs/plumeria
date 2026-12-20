@@ -125,6 +125,14 @@ ruleTester.run('no-invalid-selector', noInvalidSelector, {
       code: `
         import * as css from '@plumeria/core';
 
+        const theta = css.varType({ syntax: '<angle>', initialValue: '0deg' });
+        css.keyframes({ from: { [theta]: '0deg' }, to: { [theta]: '360deg' } });
+      `,
+    },
+    {
+      code: `
+        import * as css from '@plumeria/core';
+
         css.keyframes({ from: shared });
         css.viewTransitionClass({ old: shared });
       `,
