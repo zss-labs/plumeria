@@ -6,6 +6,7 @@ const cssPropertyData = [
   'WebkitMaskImage',
   'WebkitTapHighlightColor',
   'WebkitTextFillColor',
+  'WebkitTextStroke',
   'WebkitTextStrokeColor',
   'WebkitTextStrokeWidth',
   'accentColor',
