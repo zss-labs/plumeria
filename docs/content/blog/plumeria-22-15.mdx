@@ -1,0 +1,69 @@
+---
+title: 'Plumeria 22.15'
+description: 'WebkitTextStroke is accepted, and css.keyframes takes varType keys and comma-separated selectors.'
+date: '2026-12-20'
+---
+
+import { GitHubUser } from 'component/GitHubUser'
+
+<div style={{ display: 'flex', gap: 16, margin: '24px 0' }}>
+  <GitHubUser username="refirst11" subtext="Plumeria Core" />
+  <GitHubUser username="Anionix" subtext="Plumeria Core" />
+</div>
+
+## cssdefs 1.2.2
+
+`@plumeria/core` now depends on cssdefs 1.2.2. It adds the `WebkitTextStroke` shorthand next to `WebkitTextStrokeWidth` and `WebkitTextStrokeColor`, and ESLint no longer reports it as unknown.
+
+```ts
+css.create({
+  title: {
+    WebkitTextStroke: '1px red',
+  },
+});
+```
+
+## Keyframes
+
+ESLint now accepts `css.varType` keys and comma-separated selectors inside `css.keyframes`.
+
+```ts
+const angle = css.varType({
+  syntax: '<angle>',
+  initialValue: '0deg',
+});
+
+const spin = css.keyframes({
+  from: { [angle]: '0deg' },
+  to: { [angle]: '360deg' },
+});
+
+const pulse = css.keyframes({
+  '0%, 100%': { opacity: 0 },
+  '50%': { opacity: 1 },
+});
+```
+
+| Key | Result |
+| --- | --- |
+| `'0%, 100%'` | Accepted |
+| `'from, 50%'` | Accepted |
+| `'0%, 150%'` | Reported |
+| `'0%,'` | Reported |
+
+## Source packages
+
+Source packages are read only through the `plumeria` export condition. The `typedcss` condition is no longer read.
+
+## Dependencies
+
+- cssdefs 1.2.2
+- zss-engine 3.6.4
+
+## 22.15.0 (Dec 20, 2026)
+
+- Update: Update cssdefs to 1.2.2 and zss-engine to 3.6.4.
+- Feat: Accept `WebkitTextStroke`.
+- Fix: Allow `css.varType` keys inside `css.keyframes`.
+- Fix: Allow comma-separated `css.keyframes` selectors such as `'0%, 100%'`.
+- Update: Stop reading the `typedcss` export condition for source packages.
