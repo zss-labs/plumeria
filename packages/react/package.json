@@ -1,6 +1,6 @@
 {
   "name": "@plumeria/react",
-  "version": "22.14.0",
+  "version": "22.15.0",
   "description": "Styled components for Plumeria, compiled to the sx prop",
   "author": "zss-labs",
   "license": "MIT",
