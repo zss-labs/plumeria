@@ -1187,8 +1187,8 @@ importers:
   packages/core:
     dependencies:
       cssdefs:
-        specifier: 1.2.1
-        version: 1.2.1
+        specifier: 1.2.2
+        version: 1.2.2
 
   packages/eslint-plugin:
     dependencies:
@@ -7751,8 +7751,8 @@ packages:
   css.escape@1.5.1:
     resolution: {integrity: sha512-YUifsXXuknHlUsmlgyY0PKzgPOr7/FjCePfHNt0jxm83wHZi44VDMQ7/fGNkjY3/jV1MC+1CmZbaHzugyeRtpg==}
 
-  cssdefs@1.2.1:
-    resolution: {integrity: sha512-MXWu/vXGSrh/isPMe9VmMYSM1+hglykrQINzb7dm59fHSw9+3Y8JxjJ01ne875fxNWN7yxwxp7Sg4go+hRM+9Q==}
+  cssdefs@1.2.2:
+    resolution: {integrity: sha512-Ql7D6TlnmhCyUtuIpxdHRViUU+clAd9d+WJ1hrcOOIfQWsd79yDtsiQ2Ryl5e1GVFhhxJhdgbQtLXU3BdWkUUg==}
 
   cssesc@3.0.0:
     resolution: {integrity: sha512-/Tb/JcjK111nNScGob5MNtsntNM1aCNUDipB/TkwZFhyDrrE47SOx/18wF2bbjgc3ZzCSKW1T5nt5EbFoAz/Vg==}
@@ -18586,7 +18586,7 @@ snapshots:
 
   css.escape@1.5.1: {}
 
-  cssdefs@1.2.1: {}
+  cssdefs@1.2.2: {}
 
   cssesc@3.0.0: {}
 
@@ -24521,6 +24521,6 @@ snapshots:
 
   zss-engine@3.6.3:
     dependencies:
-      cssdefs: 1.2.1
+      cssdefs: 1.2.2
 
   zwitch@2.0.4: {}
