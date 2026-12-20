@@ -64,6 +64,7 @@ const styles = css.create({
     textShadow: '0 1px 2px rgba(0, 0, 0, 0.6)',
     pointerEvents: 'none',
     transition: 'opacity 0.2s',
+    willChange: 'opacity',
     opacity: 0,
     [css.extended('tile', ':hover')]: {
       opacity: 1,
