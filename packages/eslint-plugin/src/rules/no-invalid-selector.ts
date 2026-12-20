@@ -344,7 +344,7 @@ export const noInvalidSelector: Rule.RuleModule = {
         if (prop.type !== 'Property') continue;
         const currentType = getSelectorType(prop.key);
 
-        if (currentType !== 'PROPERTY') {
+        if (currentType !== 'PROPERTY' && currentType !== 'SKIP') {
           context.report({
             node: prop.key,
             messageId: 'invalidKeySelector',
