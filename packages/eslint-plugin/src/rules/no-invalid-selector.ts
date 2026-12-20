@@ -384,9 +384,14 @@ export const noInvalidSelector: Rule.RuleModule = {
 
         if (
           key !== null &&
-          key !== 'from' &&
-          key !== 'to' &&
-          !isKeyframeOffset(key)
+          !splitTopLevel(key).every((part) => {
+            const selector = part.trim();
+            return (
+              selector === 'from' ||
+              selector === 'to' ||
+              isKeyframeOffset(selector)
+            );
+          })
         ) {
           context.report({ node: prop.key, messageId: 'invalidKeyframesKey' });
         }
