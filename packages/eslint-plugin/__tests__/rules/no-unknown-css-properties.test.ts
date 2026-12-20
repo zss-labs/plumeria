@@ -13,6 +13,12 @@ ruleTester.run('no-unknown-css-properties', noUnknownCssProperties, {
     {
       code: `
         import * as css from '@plumeria/core';
+        css.create({ text: { WebkitTextStroke: '1px red' } });
+      `,
+    },
+    {
+      code: `
+        import * as css from '@plumeria/core';
         const dynamic = 'positionArea';
         css.positionTry({ ...other, [dynamic]: 'top' });
       `,
