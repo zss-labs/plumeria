@@ -6,8 +6,9 @@ import type { JSX } from 'react';
 import * as css from '@plumeria/core';
 import { CopyCode } from 'component/CopyButton';
 import { Seo } from 'component/Seo';
+import { ShowcaseStage } from 'component/ShowcaseStage';
 import { breakpoints } from 'lib/mediaQuery';
-import { cssWorks, workOf } from 'lib/showcase';
+import { cssWorks, pathOf } from 'lib/showcase';
 
 const styles = css.create({
   page: {
@@ -24,7 +25,7 @@ const styles = css.create({
     top: 56,
     height: 'calc(100dvh - 56px)',
     [breakpoints.lg]: {
-      position: 'static',
+      position: 'relative',
       height: '70dvh',
     },
   },
@@ -71,17 +72,17 @@ const highlighter = createHighlighter({
 
 export default async function Page({ slug }: { slug: string }): Promise<JSX.Element> {
   const item = cssWorks.find((work) => work.slug === slug);
-  const Work = workOf(slug);
-  if (!item || !Work) notFound();
+  const path = pathOf(slug);
+  if (!item || !path) notFound();
 
-  const source = readFileSync(join(process.cwd(), 'content', 'showcase', `${slug}.tsx`), 'utf8');
+  const source = readFileSync(join(process.cwd(), 'content', 'showcase', path), 'utf8');
   const { tokens } = (await highlighter).codeToTokens(source, { lang: 'tsx', theme: 'laserwave' });
 
   return (
     <main sx={styles.page}>
       <Seo title={`${item.title} | Plumeria Showcase`} path={`/showcase/${slug}`} />
       <div sx={styles.stage}>
-        <Work />
+        <ShowcaseStage slug={slug} />
       </div>
       <figure sx={styles.side}>
         <div sx={styles.head}>
