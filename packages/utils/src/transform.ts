@@ -118,6 +118,7 @@ const spreadValues = (
 import { getStyleRecords } from './create';
 import {
   styleFunctionsOf,
+  hasFallback,
   resolveDynamicStyle,
   isDefinedArgument,
 } from './dynamicKey';
@@ -2571,6 +2572,8 @@ export const transformSource = async (
         literal && t.isStringLiteral(literal) && /^["']/.test(argSource)
           ? literal.value
           : undefined;
+      const fallsBack =
+        hasFallback(func, name) && !!literal && !isDefinedArgument(literal);
 
       groups.forEach(({ cssVar, prop, unit, written }) => {
         let valueExpr: string;
@@ -2587,10 +2590,11 @@ export const transformSource = async (
             literal &&
             !isDefinedArgument(literal)
           ) {
+            const unset = fallsBack ? "'initial'" : 'undefined';
             valueExpr = readOnce(
               argSource,
               (value) =>
-                `(${value}) === undefined ? undefined : (${value}) + '${unit}'`,
+                `(${value}) === undefined ? ${unset} : (${value}) + '${unit}'`,
             );
           } else {
             valueExpr = `((${argSource}) + '${unit}')`;
@@ -2599,6 +2603,13 @@ export const transformSource = async (
           valueExpr = JSON.stringify(applyCssValue(maybeNumber, kebabProp));
         } else if (text !== undefined) {
           valueExpr = JSON.stringify(applyCssValue(text, kebabProp));
+        } else if (fallsBack) {
+          valueExpr = readOnce(argSource, (value) => {
+            const set = unit
+              ? `typeof (${value}) === 'number' ? (${value}) + '${unit}' : (${value})`
+              : `(${value})`;
+            return `(${value}) === undefined ? 'initial' : ${set}`;
+          });
         } else {
           valueExpr = unit
             ? readOnce(
@@ -2609,6 +2620,17 @@ export const transformSource = async (
             : argSource;
         }
         vars.push({ cssVar, valueExpr, call });
+      });
+    });
+    Object.keys(func.defaults ?? {}).forEach((param) => {
+      if (
+        providedParams.has(param) ||
+        runtime.some((entry) => entry.param === param) ||
+        !hasFallback(func, param)
+      )
+        return;
+      varGroups.get(param)?.forEach(({ cssVar }) => {
+        vars.push({ cssVar, valueExpr: '"initial"', call });
       });
     });
     if (!vars.length && call) vars.push({ cssVar: '', valueExpr: '', call });
