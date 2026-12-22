@@ -130,6 +130,24 @@ describe('CSS variable unit rules', () => {
       { cssVar: '--d', prop: 'transform', unit: 'px', written: false },
       { cssVar: '--d-transform', prop: 'transform', unit: '', written: true },
     ]);
+    expect(
+      splitVarByUnit(
+        {
+          transform: 'rotate3d(var(--r), 1, 0, var(--r)deg)',
+          width: 'var(--r)',
+        },
+        '--r',
+      ),
+    ).toEqual([
+      { cssVar: '--r', prop: 'transform', unit: '', written: true },
+      {
+        cssVar: '--r-transform',
+        prop: 'transform',
+        unit: 'deg',
+        written: true,
+      },
+      { cssVar: '--r-width', prop: 'width', unit: 'px', written: false },
+    ]);
   });
 
   test('splits nested declarations by units and replaces every occurrence', () => {
