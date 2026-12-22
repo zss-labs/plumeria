@@ -474,6 +474,14 @@ impl Deriver<'_> {
     }
 }
 
+impl StyleFunction<'_, '_> {
+    pub fn has_fallback(&self, param: &str) -> bool {
+        self.defaults
+            .get(param)
+            .is_some_and(|default| !unwrap(E::new(default)).is_undefined_ident())
+    }
+}
+
 pub struct DynamicStyle {
     pub style: Object,
     pub var_groups: IndexMap<String, Vec<VarGroup>, FxBuildHasher>,
