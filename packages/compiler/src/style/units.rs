@@ -34,6 +34,7 @@ const UNITLESS_FUNCTIONS: &[&str] = &[
     "scale3d",
     "matrix",
     "matrix3d",
+    "rotate3d",
     "brightness",
     "contrast",
     "grayscale",
