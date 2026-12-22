@@ -75,4 +75,17 @@ export const Uses = () => <Boxed classStyle={styles.a} />;`,
     expect(code).not.toContain('className=""');
     expect(code).toContain('[classStyle]');
   });
+
+  it('extracts a styled component with the style prop of the call', () => {
+    write(
+      'Button.tsx',
+      `import { styled } from '@plumeria/react';
+export const Button = styled.button({ color: 'olive' });`,
+    );
+    const compile = (styleProp: string) =>
+      compileCSS({ include: ['Button.tsx'], exclude: [], cwd: DIR, styleProp });
+
+    expect(compile('sx')).toContain('olive');
+    expect(compile('classStyle')).toContain('olive');
+  });
 });
