@@ -618,7 +618,10 @@ pub fn resolve_dynamic_style(
             .object(func.body)?;
         let hash = hash_object(&probe);
         for name in &var_names {
-            css_vars.insert(name.clone(), format!("--{hash}-{name}"));
+            css_vars.insert(
+                name.clone(),
+                format!("--{hash}-{}", name.replace('$', "-_")),
+            );
         }
         for param in &var_params {
             temp.set(
