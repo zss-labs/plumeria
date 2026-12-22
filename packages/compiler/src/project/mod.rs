@@ -324,6 +324,7 @@ impl Project {
     }
 
     pub fn scan_all(&mut self, cwd: &str, style_prop: &str) {
+        crate::styled::set_style_prop(style_prop);
         self.stat_memo = Some(FxHashMap::default());
         self.run_scan(cwd, style_prop);
         self.stat_memo = None;
