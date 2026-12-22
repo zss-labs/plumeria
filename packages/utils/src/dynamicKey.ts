@@ -569,6 +569,16 @@ const deriveArithmetic = (
 // element as custom properties, never by the values behind them. Both the file
 // that writes the call and the file that only knows the style through a prop
 // have to arrive at the same rule, so the derivation lives here once.
+export const hasFallback = (
+  func: Pick<StyleFunction, 'defaults'>,
+  param: string,
+): boolean => {
+  const fallback = func.defaults?.[param];
+  if (!fallback) return false;
+  const node = unwrapExpression(fallback);
+  return !(t.isIdentifier(node) && node.value === 'undefined');
+};
+
 export const resolveDynamicStyle: typeof resolveFunctionStyle = (
   func,
   ...rest
