@@ -1037,6 +1037,10 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                         ))
                     } else if let Some(text) = string_literal {
                         quote(&format!("{text}{unit}"))
+                    } else if func.defaults.contains_key(param) && !definite.contains(param) {
+                        self.read_once(arg_source, |value| {
+                            format!("({value}) === undefined ? undefined : ({value}) + '{unit}'")
+                        })
                     } else {
                         format!("(({arg_source}) + '{unit}')")
                     }
