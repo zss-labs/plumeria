@@ -280,6 +280,7 @@ pub fn is_defined_argument(node: E) -> bool {
         K::Unary(unary) => {
             is_sign(unary.operator) && matches!(unwrap(E::new(&unary.argument)).kind(), K::Num(_))
         }
+        K::Binary(_, BinOp::Binary(op), _) => is_arithmetic(op),
         _ => false,
     }
 }
