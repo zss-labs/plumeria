@@ -28,6 +28,8 @@ describe.each(implementations)('$name', ({ transformSource }) => {
   const UNREADABLE = path.join(DIR, 'Unreadable.tsx');
   const USED_PLAIN = path.join(DIR, 'UsedPlain.tsx');
   const PARENT = path.join(DIR, 'Parent.tsx');
+  const USED_DEFAULT = path.join(DIR, 'UsedDefault.tsx');
+  const DEFAULTED = path.join(DIR, 'Defaulted.tsx');
   const CALLED_PLAIN = path.join(DIR, 'CalledPlain.tsx');
   const MIXED = path.join(DIR, 'Mixed.tsx');
 
@@ -156,6 +158,19 @@ export const Parent = ({
     <Gated on styleArray={flag ? styles.tone(color) : styles.base} />
   </div>
 );
+`,
+    [USED_DEFAULT]: `
+import * as css from '@plumeria/core';
+export const UsedDefault = ({ preset }: { preset?: css.Style }) => (
+  <div className={css.use(preset)} />
+);
+`,
+    [DEFAULTED]: `
+import '@plumeria/core';
+import { styles } from './styles';
+import { UsedDefault } from './UsedDefault';
+
+export const Defaulted = () => <UsedDefault preset={styles.tinted()} />;
 `,
     [CALLED_PLAIN]: `
 import '@plumeria/core';
@@ -288,14 +303,15 @@ export const CalledPlain = ({ next }: { next: () => string }) => (
       expect(render(carriers[1])).toEqual(inline[1]);
     });
 
-    // The default is already written into the rule as a fallback, so the call
-    // has nothing to carry and the key travels on its own.
-    it('leaves a call that only takes its default as a bare key', async () => {
+    // An ancestor may set the same variable, so the call carries a reset for the
+    // fallback in the rule to apply.
+    it('carries a reset for a call that only takes its default', async () => {
       const carriers = carriersOf(await run(PARENT));
       const inline = elementsOf(await run(INLINE));
       const render = renderOf(await run(LEAF));
 
-      expect(typeof carriers[2]).toBe('string');
+      const { vars } = carriers[2] as Carrier;
+      expect(Object.values(vars)).toEqual(['initial']);
       expect(render(carriers[2])).toEqual(inline[2]);
     });
 
@@ -316,6 +332,13 @@ export const CalledPlain = ({ next }: { next: () => string }) => (
       const render = renderOf(await run(MERGED))(undefined);
       expect(render.className).toBe(classesOf(BASE));
       expect(render.style).toBeUndefined();
+    });
+
+    it('is rejected on css.use() when the call only takes its default', async () => {
+      await run(DEFAULTED);
+      await expect(run(USED_DEFAULT)).rejects.toThrow(
+        /"preset" carries a dynamic function key, and css\.use\(\) returns only a class name/,
+      );
     });
 
     it('is rejected on css.use(), which has no element to hold the values', async () => {
