@@ -9,7 +9,7 @@ import { implementations } from '../compiler-implementations';
 
 describe.each(implementations)(
   '$name',
-  ({ transformSource, resolvePropertyPolicy }) => {
+  ({ transformSource, compileCSS, resolvePropertyPolicy }) => {
     const FIXTURE_DIR = fs.realpathSync(
       fs.mkdtempSync(path.join(os.tmpdir(), 'plumeria-')),
     );
@@ -131,6 +131,35 @@ describe.each(implementations)(
             withoutLogicalProperties: { sizes: true },
           }),
         ).rejects.toThrow(/'blockSize' is the logical name of this property/);
+      });
+    });
+
+    describe('an import written after the styles', () => {
+      const source = `${style(`marginLeft: 0`)}\nimport * as css from '@plumeria/core';\n`;
+      const message = /'marginLeft' is the physical name of this property/;
+
+      it('fails the transform', async () => {
+        const appPath = path.join(FIXTURE_DIR, 'late-import.tsx');
+        await expect(
+          (async () =>
+            transformSource(
+              env(source, appPath, { withoutPhysicalProperties: true }),
+            ))(),
+        ).rejects.toThrow(message);
+      });
+
+      it('fails the extraction', () => {
+        const appPath = path.join(FIXTURE_DIR, 'late-import.tsx');
+        expect(() =>
+          compileCSS({
+            include: [],
+            exclude: [],
+            files: [appPath],
+            cwd: FIXTURE_DIR,
+            sources: { [appPath]: source },
+            withoutPhysicalProperties: true,
+          }),
+        ).toThrow(message);
       });
     });
 
