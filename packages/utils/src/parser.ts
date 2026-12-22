@@ -78,6 +78,7 @@ import { needsCompile } from './stylePropFilter';
 import { getStyleRecords } from './create';
 import {
   styleFunctionsOf,
+  hasFallback,
   resolveDynamicStyle,
   isDefinedArgument,
 } from './dynamicKey';
@@ -3118,6 +3119,9 @@ function runScan(scanCwd: string, styleProp: string): Tables {
         const hasVars = [
           ...runtime,
           ...resolved.derived.map(({ name }) => name),
+          ...Object.keys(func.defaults ?? {}).filter((param) =>
+            hasFallback(func, param),
+          ),
         ].some((param) => (resolved.varGroups.get(param) ?? []).length > 0);
         return { style: resolved.style, hasVars };
       };
