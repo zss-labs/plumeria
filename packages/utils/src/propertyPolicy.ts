@@ -123,22 +123,24 @@ export const assertPropertyPolicy = (
     });
   };
 
+  ast.body.forEach((node) => {
+    if (node.type !== 'ImportDeclaration') return;
+    if (node.source.value !== '@plumeria/core') return;
+    node.specifiers.forEach((specifier: ImportSpecifier) => {
+      if (
+        specifier.type === 'ImportNamespaceSpecifier' ||
+        specifier.type === 'ImportDefaultSpecifier'
+      ) {
+        plumeriaAliases[specifier.local.value] = 'NAMESPACE';
+      } else if (specifier.type === 'ImportSpecifier') {
+        plumeriaAliases[specifier.local.value] = specifier.imported
+          ? specifier.imported.value
+          : specifier.local.value;
+      }
+    });
+  });
+
   traverse(ast, {
-    ImportDeclaration({ node }) {
-      if (node.source.value !== '@plumeria/core') return;
-      node.specifiers.forEach((specifier: ImportSpecifier) => {
-        if (
-          specifier.type === 'ImportNamespaceSpecifier' ||
-          specifier.type === 'ImportDefaultSpecifier'
-        ) {
-          plumeriaAliases[specifier.local.value] = 'NAMESPACE';
-        } else if (specifier.type === 'ImportSpecifier') {
-          plumeriaAliases[specifier.local.value] = specifier.imported
-            ? specifier.imported.value
-            : specifier.local.value;
-        }
-      });
-    },
     CallExpression({ node }) {
       const callee = node.callee;
       let apiName: string | undefined;
