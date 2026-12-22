@@ -1021,9 +1021,13 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                 let kebab_prop = camel_to_kebab_case(&group.prop);
                 let is_number_literal = maybe_number
                     .is_some_and(|n| !n.is_nan() && arg_source.trim() == number_to_string(n));
-                let is_string_literal = arg_source.len() >= 2
-                    && ((arg_source.starts_with('"') && arg_source.ends_with('"'))
-                        || (arg_source.starts_with('\'') && arg_source.ends_with('\'')));
+                let string_literal = runtime
+                    .iter()
+                    .find(|(name, _)| name == param && arg_source.starts_with(['"', '\'']))
+                    .and_then(|(_, source)| match source.kind() {
+                        K::Str(literal) => literal.value.as_str(),
+                        _ => None,
+                    });
                 let unit = &group.unit;
                 let value_expr = if group.written {
                     if is_number_literal {
@@ -1031,8 +1035,8 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                             "{}{unit}",
                             number_to_string(maybe_number.unwrap())
                         ))
-                    } else if is_string_literal {
-                        quote(&format!("{}{unit}", &arg_source[1..arg_source.len() - 1]))
+                    } else if let Some(text) = string_literal {
+                        quote(&format!("{text}{unit}"))
                     } else {
                         format!("(({arg_source}) + '{unit}')")
                     }
@@ -1041,11 +1045,8 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                         &Value::Num(maybe_number.unwrap()),
                         &kebab_prop,
                     ))
-                } else if is_string_literal {
-                    quote(&apply_css_unit(
-                        &Value::str(&arg_source[1..arg_source.len() - 1]),
-                        &kebab_prop,
-                    ))
+                } else if let Some(text) = string_literal {
+                    quote(&apply_css_unit(&Value::str(text), &kebab_prop))
                 } else if !unit.is_empty() {
                     self.read_once(arg_source, |value| {
                         format!("typeof ({value}) === 'number' ? ({value}) + '{unit}' : ({value})")
