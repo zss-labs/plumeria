@@ -1017,6 +1017,7 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                 continue;
             }
             let maybe_number = parse_js_number(arg_source);
+            let falls_back = func.has_fallback(param) && !definite.contains(param);
             for group in groups {
                 let kebab_prop = camel_to_kebab_case(&group.prop);
                 let is_number_literal = maybe_number
@@ -1038,8 +1039,9 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                     } else if let Some(text) = string_literal {
                         quote(&format!("{text}{unit}"))
                     } else if func.defaults.contains_key(param) && !definite.contains(param) {
+                        let unset = if falls_back { "'initial'" } else { "undefined" };
                         self.read_once(arg_source, |value| {
-                            format!("({value}) === undefined ? undefined : ({value}) + '{unit}'")
+                            format!("({value}) === undefined ? {unset} : ({value}) + '{unit}'")
                         })
                     } else {
                         format!("(({arg_source}) + '{unit}')")
@@ -1051,6 +1053,15 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                     ))
                 } else if let Some(text) = string_literal {
                     quote(&apply_css_unit(&Value::str(text), &kebab_prop))
+                } else if falls_back {
+                    self.read_once(arg_source, |value| {
+                        let set = if unit.is_empty() {
+                            format!("({value})")
+                        } else {
+                            format!("typeof ({value}) === 'number' ? ({value}) + '{unit}' : ({value})")
+                        };
+                        format!("({value}) === undefined ? 'initial' : {set}")
+                    })
                 } else if !unit.is_empty() {
                     self.read_once(arg_source, |value| {
                         format!("typeof ({value}) === 'number' ? ({value}) + '{unit}' : ({value})")
@@ -1061,6 +1072,20 @@ impl<'t, 'p, 'b, 'a> Transformer<'t, 'p, 'b, 'a> {
                 vars.push(DynamicVar {
                     css_var: group.css_var.clone(),
                     value_expr,
+                    test: None,
+                    order: None,
+                    call: call_binding.clone(),
+                });
+            }
+        }
+        for param in func.defaults.keys() {
+            if provided.contains(param) || runtime_params.contains(param) || !func.has_fallback(param) {
+                continue;
+            }
+            for group in resolved.var_groups.get(param).into_iter().flatten() {
+                vars.push(DynamicVar {
+                    css_var: group.css_var.clone(),
+                    value_expr: quote("initial"),
                     test: None,
                     order: None,
                     call: call_binding.clone(),
