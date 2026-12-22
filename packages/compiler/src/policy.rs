@@ -5,7 +5,7 @@ use crate::engine::camel_to_kebab_case;
 use crate::engine::kebab_to_camel_case;
 use crate::engine::logical_physical::{Spelling, counterpart_of, spelling_of};
 use crate::fs::path::basename;
-use crate::syntax::module::{Aliases, CORE, add_core_aliases, plumeria_method};
+use crate::syntax::module::{Aliases, core_aliases, plumeria_method};
 
 #[derive(Clone, Copy, Debug, Default)]
 pub struct PolicyOption {
@@ -128,13 +128,6 @@ impl Check<'_> {
 }
 
 impl<'a> Visit<'a> for Check<'_> {
-    fn visit_import_declaration(&mut self, it: &ImportDeclaration<'a>) {
-        if it.source.value.as_str() == Some(CORE) {
-            add_core_aliases(it, &mut self.aliases);
-        }
-        walk::walk_import_declaration(self, it);
-    }
-
     fn visit_call_expression(&mut self, it: &CallExpression<'a>) {
         if self.error.is_some() {
             return;
@@ -184,7 +177,7 @@ pub fn assert_property_policy(
     let mut check = Check {
         policy,
         resource,
-        aliases: Aliases::default(),
+        aliases: core_aliases(program),
         error: None,
     };
     check.visit_program(program);
