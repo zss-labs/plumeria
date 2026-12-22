@@ -1454,6 +1454,23 @@ export const A = ({ r }: { r: number }) => <div sx={s.box(r)} />;`,
       );
     });
 
+    it('writes a parameter named with $ as a valid variable of its own', async () => {
+      const { code, sheets } = await run(
+        `import * as css from '@plumeria/core';
+const s = css.create({ box: (size: number, $size: number) => ({ width: size, height: $size }) });
+export const A = ({ w, h }: { w: number; h: number }) => <div sx={s.box(w, h)} />;`,
+        'dollar-param.tsx',
+      );
+      const css = sheets.join('');
+      const width = css.match(/width: var\((--[\w-]+)\);/)![1];
+      const height = css.match(/height: var\((--[\w-]+)\);/)![1];
+      expect(width).not.toBe(height);
+      const style = styleOf(code);
+      expect(style).toContain('__plumeria__$$a0 = w, __plumeria__$$a1 = h');
+      expect(style).toContain(`"${width}": (typeof (__plumeria__$$a0)`);
+      expect(style).toContain(`"${height}": (typeof (__plumeria__$$a1)`);
+    });
+
     it('leaves a number inside a color or scale function without a unit', async () => {
       const { code, sheets } = await run(
         `import * as css from '@plumeria/core';
