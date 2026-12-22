@@ -164,6 +164,22 @@ describe.each(implementations)(
     });
 
     describe('transform: where the policy reaches', () => {
+      it.each([
+        `{ a: { marginLeft: 0 } as const }`,
+        `{ a: { marginLeft: 0 } satisfies object }`,
+        `{ a: ({ marginLeft: 0 }) }`,
+        `{ a: { marginLeft: 0 } } as const`,
+        `{ a: { ':hover': { marginLeft: 0 } as const } }`,
+      ])('reaches a wrapped style object in %s', async (styles) => {
+        await expect(
+          run(
+            `export const s = css.create(${styles});\n` +
+              `export const A = () => <div sx={s.a} />;`,
+            { withoutPhysicalProperties: true },
+          ),
+        ).rejects.toThrow(/'marginLeft' is the physical name of this property/);
+      });
+
       it('reaches a property nested under a selector', async () => {
         await expect(
           run(style(`':hover': { marginBlockStart: 0 }`), {
