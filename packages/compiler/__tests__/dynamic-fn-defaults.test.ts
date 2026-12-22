@@ -196,5 +196,17 @@ export const A = (p: any) => <Card cardStyle={st.fn(p.n)} />;`),
       const { css } = await transform('(n = GAP)', '{ width: n }', call);
       expect(css).toBe('.xv6h1sm2 { width: var(--xkvwfgqc-n,4px); }\n');
     });
+
+    it('leaves the variable unset for undefined beside a written unit', async () => {
+      const { code, css } = await transform(
+        '(n = 10)',
+        '{ width: `${n}px` }',
+        'st.fn(p.n)',
+      );
+      expect(code).toContain(
+        `-n": ((__plumeria__$$a0) === undefined ? undefined : (__plumeria__$$a0) + 'px') })}`,
+      );
+      expect(css).toMatch(/\{ width: var\(--[a-z0-9]+-n,10px\); \}/);
+    });
   });
 });
