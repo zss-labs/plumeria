@@ -2582,6 +2582,16 @@ export const transformSource = async (
             valueExpr = JSON.stringify(`${maybeNumber}${unit}`);
           } else if (text !== undefined) {
             valueExpr = JSON.stringify(`${text}${unit}`);
+          } else if (
+            func.defaults?.[name] &&
+            literal &&
+            !isDefinedArgument(literal)
+          ) {
+            valueExpr = readOnce(
+              argSource,
+              (value) =>
+                `(${value}) === undefined ? undefined : (${value}) + '${unit}'`,
+            );
           } else {
             valueExpr = `((${argSource}) + '${unit}')`;
           }
