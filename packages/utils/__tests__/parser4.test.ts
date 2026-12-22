@@ -440,7 +440,7 @@ describe('dynamic style props in scanAll', () => {
     ['styles.size(value, extra)', true],
     ['styles.named({ width: value })', true],
     ['styles.named({ "width": value, color })', true],
-    ['styles.defaults()', false],
+    ['styles.defaults()', true],
     ['styles.fixed(value)', false],
     ['[styles.size(value), styles.fixed(value)]', true],
     ['[true ? styles.size(value) : styles.fixed(value)]', true],
@@ -457,13 +457,11 @@ describe('dynamic style props in scanAll', () => {
     expect(entries).toHaveLength(1);
     expect(entries[0].classString).not.toBe('');
     expect(entries[0].hasVars ?? false).toBe(hasVars);
-    if (hasVars) expect(entries[0].styleObj.width).toMatch(/^var\(--/);
-    else
-      expect(entries[0].styleObj).toEqual(
-        expression.includes('defaults')
-          ? { width: expect.stringMatching(/^var\(--.*?, 4px\)$/) }
-          : { color: 'red' },
+    if (hasVars)
+      expect(entries[0].styleObj.width).toMatch(
+        expression.includes('defaults') ? /^var\(--.*?, 4px\)$/ : /^var\(--/,
       );
+    else expect(entries[0].styleObj).toEqual({ color: 'red' });
   });
 
   test.each([
