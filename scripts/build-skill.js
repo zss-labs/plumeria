@@ -18,10 +18,6 @@ const REFERENCES = {
     file: 'custom-components.md',
     when: 'a component that accepts or forwards a `Style` prop',
   },
-  'Migrating from Tailwind CSS': {
-    file: 'tailwind-migration.md',
-    when: 'converting Tailwind classes, `tv()` or `twMerge()`',
-  },
   Testing: {
     file: 'testing.md',
     when: 'writing or fixing tests for styled components',
@@ -31,6 +27,8 @@ const REFERENCES = {
     when: 'compiler expectations, ESLint configuration, property order and formatting',
   },
 };
+
+const EXCLUDED = new Set(['Migrating from Tailwind CSS']);
 
 const splitSections = (body) => {
   const sections = [{ heading: null, lines: [] }];
@@ -64,6 +62,7 @@ const buildSkill = (markdown) => {
   const index = [];
 
   for (const section of splitSections(body)) {
+    if (EXCLUDED.has(section.heading)) continue;
     const text = linkCrossReferences(section.lines.join('\n'));
     const reference = REFERENCES[section.heading];
     if (reference) {
