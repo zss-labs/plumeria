@@ -2566,29 +2566,29 @@ export const transformSource = async (
       if (!groups?.length) return;
 
       const maybeNumber = Number(argSource);
+      const literal = runtime.find(({ param }) => param === name)?.source;
+      const text =
+        literal && t.isStringLiteral(literal) && /^["']/.test(argSource)
+          ? literal.value
+          : undefined;
 
       groups.forEach(({ cssVar, prop, unit, written }) => {
         let valueExpr: string;
         const kebabProp = camelToKebabCase(prop);
         const isNumberLiteral =
           !isNaN(maybeNumber) && argSource.trim() === String(maybeNumber);
-        const isStringLiteral =
-          (argSource.startsWith('"') && argSource.endsWith('"')) ||
-          (argSource.startsWith("'") && argSource.endsWith("'"));
         if (written) {
           if (isNumberLiteral) {
             valueExpr = JSON.stringify(`${maybeNumber}${unit}`);
-          } else if (isStringLiteral) {
-            valueExpr = JSON.stringify(`${argSource.slice(1, -1)}${unit}`);
+          } else if (text !== undefined) {
+            valueExpr = JSON.stringify(`${text}${unit}`);
           } else {
             valueExpr = `((${argSource}) + '${unit}')`;
           }
         } else if (isNumberLiteral) {
           valueExpr = JSON.stringify(applyCssValue(maybeNumber, kebabProp));
-        } else if (isStringLiteral) {
-          valueExpr = JSON.stringify(
-            applyCssValue(argSource.slice(1, -1), kebabProp),
-          );
+        } else if (text !== undefined) {
+          valueExpr = JSON.stringify(applyCssValue(text, kebabProp));
         } else {
           valueExpr = unit
             ? readOnce(
