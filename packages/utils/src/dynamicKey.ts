@@ -272,6 +272,7 @@ const UNITLESS_FUNCTIONS = new Set([
   'scale3d',
   'matrix',
   'matrix3d',
+  'rotate3d',
   'brightness',
   'contrast',
   'grayscale',
