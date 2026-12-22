@@ -237,7 +237,7 @@ export const A = (p: any) => <div sx={${call}} />;`;
         call: 'st.fn({})',
         params: '({ size = 10 }: { size?: number })',
       });
-      expect(code).not.toContain('style=');
+      expect(code).toContain('-size": "initial" }');
       expect(css).toMatch(/\{ width: 14px; \}/);
       expect(css).toMatch(/\{ height: var\(--[a-z0-9]+-size,10px\); \}/);
     });
