@@ -789,6 +789,7 @@ impl<'p, 'b, 'a> JsxContext<'p, 'b, 'a> {
         let has_vars = runtime
             .iter()
             .chain(resolved.derived.iter().map(|entry| &entry.name))
+            .chain(func.defaults.keys().filter(|param| func.has_fallback(param)))
             .any(|param| {
                 resolved
                     .var_groups
