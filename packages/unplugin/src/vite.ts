@@ -59,7 +59,8 @@ function attachViteHooks(plugin: any, options?: VitePluginOptions) {
   let propsTableSnapshot: Record<string, Record<string, string>> = {};
   const snapshotPropsTable = (): Record<string, Record<string, string>> => {
     const snap: Record<string, Record<string, string>> = {};
-    const table = scanAll().componentPropsTable || {};
+    const table =
+      scanAll(undefined, options?.styleProp).componentPropsTable || {};
     for (const compKey of Object.keys(table)) {
       snap[compKey] = {};
       for (const propName of Object.keys(table[compKey])) {
