@@ -5,6 +5,7 @@ use crate::engine::camel_to_kebab_case;
 use crate::engine::kebab_to_camel_case;
 use crate::engine::logical_physical::{Spelling, counterpart_of, spelling_of};
 use crate::fs::path::basename;
+use crate::syntax::expr::{E, unwrap_style};
 use crate::syntax::module::{Aliases, core_aliases, plumeria_method};
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -53,15 +54,11 @@ fn message(reject: Spelling, name: &str, counterpart: &str) -> String {
 }
 
 fn style_object_of<'b, 'a>(node: &'b Expression<'a>) -> Option<&'b ObjectExpression<'a>> {
-    match node {
+    match unwrap_style(E::new(node)).expr()? {
         Expression::ObjectExpression(object) => Some(object),
         Expression::ArrowFunctionExpression(arrow) => match &arrow.body {
             ArrowFunctionBody::FunctionBody(_) => None,
-            other => match other.to_expression() {
-                Expression::ObjectExpression(object) => Some(object),
-                Expression::ParenthesizedExpression(paren) => style_object_of(&paren.expression),
-                _ => None,
-            },
+            other => unwrap_style(E::new(other.to_expression())).object_expr(),
         },
         _ => None,
     }
@@ -141,7 +138,7 @@ impl<'a> Visit<'a> for Check<'_> {
                     Argument::SpreadElement(spread) => &spread.argument,
                     other => other.to_expression(),
                 };
-                let Expression::ObjectExpression(object) = expr else {
+                let Some(object) = unwrap_style(E::new(expr)).object_expr() else {
                     continue;
                 };
                 if api == "positionTry" {
