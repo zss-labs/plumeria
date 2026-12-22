@@ -1,0 +1,74 @@
+---
+title: 'Plumeria 22.16'
+description: 'Dynamic styles keep their defaults inside nested elements, and the property spelling options catch styles they missed.'
+date: '2026-12-22'
+---
+
+import { GitHubUser } from 'component/GitHubUser'
+
+<div style={{ display: 'flex', gap: 16, margin: '24px 0' }}>
+  <GitHubUser username="refirst11" subtext="Plumeria Core" />
+  <GitHubUser username="Anionix" subtext="Plumeria Core" />
+</div>
+
+## Defaults in dynamic styles
+
+A dynamic style passes its arguments through CSS variables, and CSS variables are inherited. When a call left an argument out, a nested element could take the value of its parent instead of the default.
+
+```tsx
+const styles = css.create({
+  box: (size = 10) => ({ width: size }),
+});
+
+<div sx={styles.box(200)}>
+  <div sx={styles.box()} />
+</div>
+```
+
+The inner element is now `10px` wide. Before, it was `200px`. An argument that is `undefined` at runtime falls back the same way, also beside a written unit such as `${size}px`.
+
+The reset needs an inline style, which `css.use()` cannot return. A dynamic style that reaches `css.use()` through a prop is therefore reported even when the call relies only on its defaults. Use `sx` there instead.
+
+## Dynamic style arguments
+
+`rotate3d()` takes three plain numbers and an angle. The numbers no longer receive `px`, which made the whole transform invalid.
+
+```ts
+const styles = css.create({
+  tilt: (x: number, angle: number) => ({
+    transform: `rotate3d(${x}, 1, 0, ${angle}deg)`,
+  }),
+});
+```
+
+- A parameter name can contain `$`. `size` and `$size` in one function stay separate variables.
+- Escapes in a string argument are decoded, so `'\u0072ed'` is `red`.
+- An arithmetic argument such as `n * 2` is never `undefined`, so its check is left out of the output.
+
+## Property spelling options
+
+`withoutLogicalProperties` and `withoutPhysicalProperties` now also check these styles:
+
+| Style | Example |
+| --- | --- |
+| Wrapped in a type | `{ marginLeft: 4 } as const`, `{ marginLeft: 4 } satisfies object` |
+| In parentheses | `({ marginLeft: 4 })` |
+| Before the import | `css.create()` above `import * as css` |
+
+If your project sets one of these options, a build that passed before can now stop on a property it had missed.
+
+## A custom `styleProp` with `styled`
+
+`styled` components could lose their CSS when `styleProp` was not `sx`, because extraction read the prop name of an earlier call. Each compile now uses its own setting, and so does the scan behind Vite hot updates.
+
+## 22.16.0 (Dec 22, 2026)
+
+- Fix: Use the default of a dynamic style when its argument is omitted or `undefined`, even inside an element that sets the same style.
+- Fix: Keep that default beside a written unit such as `${size}px`.
+- Fix: Report a dynamic style passed to `css.use()` through a prop when the call relies only on its defaults.
+- Fix: Decode escapes in a string passed to a dynamic style.
+- Fix: Keep the axis arguments of `rotate3d()` unitless.
+- Fix: Write a valid CSS variable for a parameter whose name contains `$`.
+- Fix: Apply a custom `styleProp` to `styled` components on every compile and during Vite hot updates.
+- Fix: Apply `withoutLogicalProperties` and `withoutPhysicalProperties` to styles written above the import or wrapped in parentheses, `as const` or `satisfies`.
+- Perf: Skip the `undefined` check for arithmetic arguments such as `n * 2`.
