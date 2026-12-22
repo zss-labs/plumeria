@@ -711,7 +711,7 @@ const resolveFunctionStyle = (
     const hash = genBase36Hash(resolveBody(), 1, 8);
 
     varNames.forEach((name) => {
-      const cssVar = `--${hash}-${name}`;
+      const cssVar = `--${hash}-${name.replace(/\$/g, '-_')}`;
       tempStaticTable[name] = `var(${cssVar})`;
       cssVars[name] = cssVar;
     });
