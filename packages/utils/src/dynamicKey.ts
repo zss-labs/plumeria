@@ -421,7 +421,8 @@ export const isDefinedArgument = (expression: Expression): boolean => {
     t.isNumericLiteral(node) ||
     t.isBooleanLiteral(node) ||
     t.isNullLiteral(node) ||
-    t.isTemplateLiteral(node)
+    t.isTemplateLiteral(node) ||
+    (t.isBinaryExpression(node) && ARITHMETIC.has(node.operator))
   )
     return true;
   return isSign(node) && t.isNumericLiteral(unwrapExpression(node.argument));
