@@ -861,13 +861,13 @@ export const A = ({ getKey }) => <div sx={[t[getKey()], t[getKey()]]} />;`,
       },
     );
 
-    it('applies a parameter default without an inline style', async () => {
+    it('resets the variable when a defaulted parameter is omitted', async () => {
       const { code } = await run(
         defaults + 'export const A = () => <div sx={d.tinted()} />;',
         'default-omitted.tsx',
       );
       expect(code).toMatch(/className="[a-z0-9]+"/);
-      expect(code).not.toContain('style={{');
+      expect(code).toContain('": "initial" }');
     });
 
     // The default lives in the sheet, so overriding it must reuse the class and
@@ -892,7 +892,7 @@ export const A = ({ getKey }) => <div sx={[t[getKey()], t[getKey()]]} />;`,
         'default-named.tsx',
       );
       expect(code).toMatch(/className="[a-z0-9]+"/);
-      expect(code).not.toContain('style={{');
+      expect(code).toContain('": "initial" }');
     });
 
     it('applies a destructured default when the call takes no argument', async () => {
@@ -905,7 +905,7 @@ export const A = ({ getKey }) => <div sx={[t[getKey()], t[getKey()]]} />;`,
         'default-named-empty.tsx',
       );
       expect(classOf(omitted.code)).toBe(classOf(empty.code));
-      expect(omitted.code).not.toContain('style={{');
+      expect(omitted.code).toContain('": "initial" }');
     });
 
     it('rejects a call with no argument when a destructured parameter has no default', async () => {
