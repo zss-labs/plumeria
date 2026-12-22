@@ -217,6 +217,22 @@ describe.each(implementations)('$name', ({ transformSource }) => {
     ).rejects.toThrow(/A style prop default must be a defined style/);
   });
 
+  it('decodes escapes in a string argument of a dynamic style', async () => {
+    const output = await run(
+      `import * as css from '@plumeria/core';const s=css.create({text:(c:string)=>({color:c})});export const App=()=> <div sx={s.text("\\u0072ed")}/>;`,
+    );
+    expect(output).toMatch(/["']red["']/);
+    expect(output).not.toContain('u0072ed');
+  });
+
+  it('decodes escapes in a string argument followed by a written unit', async () => {
+    const output = await run(
+      `import * as css from '@plumeria/core';const s=css.create({box:(w:string)=>({width:\`\${w}px\`})});export const App=()=> <div sx={s.box("\\u0031\\u0032")}/>;`,
+    );
+    expect(output).toMatch(/["']12px["']/);
+    expect(output).not.toContain('u0031');
+  });
+
   it.each(['null', 'undefined', 'false as unknown as css.Style'])(
     'accepts %s as a style prop default',
     async (value) => {
