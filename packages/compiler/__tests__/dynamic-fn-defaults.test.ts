@@ -197,14 +197,36 @@ export const A = (p: any) => <Card cardStyle={st.fn(p.n)} />;`),
       expect(css).toBe('.xv6h1sm2 { width: var(--xkvwfgqc-n,4px); }\n');
     });
 
-    it('leaves the variable unset for undefined beside a written unit', async () => {
+    it.each([
+      ['a value read at runtime', 'st.fn(p.n)', "=== undefined ? 'initial' : "],
+      ['an omitted argument', 'st.fn()', '-n": "initial" }'],
+    ])(
+      'resets the variable so a parent value is not inherited for %s',
+      async (_name, call, expected) => {
+        const { code } = await transform('(n = 10)', '{ width: n }', call);
+        expect(code).toContain(expected);
+      },
+    );
+
+    it('leaves the variable unset beside a written unit when the default is undefined', async () => {
+      const { code } = await transform(
+        '(n = undefined)',
+        '{ width: `${n}px` }',
+        'st.fn(p.n)',
+      );
+      expect(code).toContain(
+        `-n": ((__plumeria__$$a0) === undefined ? undefined : (__plumeria__$$a0) + 'px') })}`,
+      );
+    });
+
+    it('resets the variable for undefined beside a written unit', async () => {
       const { code, css } = await transform(
         '(n = 10)',
         '{ width: `${n}px` }',
         'st.fn(p.n)',
       );
       expect(code).toContain(
-        `-n": ((__plumeria__$$a0) === undefined ? undefined : (__plumeria__$$a0) + 'px') })}`,
+        `-n": ((__plumeria__$$a0) === undefined ? 'initial' : (__plumeria__$$a0) + 'px') })}`,
       );
       expect(css).toMatch(/\{ width: var\(--[a-z0-9]+-n,10px\); \}/);
     });
