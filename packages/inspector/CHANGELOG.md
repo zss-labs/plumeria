@@ -1,5 +1,11 @@
 # @plumeria/inspector
 
+## 22.16.0
+
+### Minor Changes
+
+- b02bb96: Bump version to 22.16.0
+
 ## 22.15.0
 
 ### Minor Changes

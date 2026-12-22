@@ -1,5 +1,16 @@
 # @plumeria/turbopack-loader
 
+## 22.16.0
+
+### Minor Changes
+
+- b02bb96: Bump version to 22.16.0
+
+### Patch Changes
+
+- Updated dependencies [b02bb96]
+  - @plumeria/compiler@22.16.0
+
 ## 22.15.0
 
 ### Minor Changes
