@@ -12,7 +12,7 @@ import {
   kebabToCamelCase,
   spellingOf,
 } from 'zss-engine';
-import { traverse, t } from './parser';
+import { traverse, t, unwrapExpression } from './parser';
 
 export interface PropertyPolicyOptions {
   withoutLogicalProperties?: boolean | { sizes?: boolean };
@@ -83,13 +83,12 @@ export const assertPropertyPolicy = (
 
   const plumeriaAliases: Record<string, string> = {};
 
-  const styleObjectOf = (node: Expression): ObjectExpression | undefined => {
+  const styleObjectOf = (value: Expression): ObjectExpression | undefined => {
+    const node = unwrapExpression(value);
     if (t.isObjectExpression(node)) return node;
     if (t.isArrowFunctionExpression(node) || t.isFunctionExpression(node)) {
-      const body = (node as { body?: unknown }).body;
-      if (t.isObjectExpression(body)) return body as ObjectExpression;
-      if (t.isParenthesisExpression(body))
-        return styleObjectOf((body as { expression: Expression }).expression);
+      const body = unwrapExpression((node as { body?: unknown }).body);
+      if (t.isObjectExpression(body)) return body;
     }
     return undefined;
   };
@@ -158,7 +157,8 @@ export const assertPropertyPolicy = (
 
       if (!apiName || !STYLE_APIS.includes(apiName)) return;
 
-      node.arguments.forEach(({ expression }: { expression: Expression }) => {
+      node.arguments.forEach((argument: { expression: Expression }) => {
+        const expression = unwrapExpression(argument.expression);
         if (!t.isObjectExpression(expression)) return;
         if (apiName === 'positionTry') {
           check(expression);
