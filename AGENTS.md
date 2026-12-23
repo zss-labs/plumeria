@@ -17,10 +17,10 @@ Include the actual model name after Claude when known.
 
 - Release every package under the same version as the matching Plumeria release, starting at 22.0.0.
 - Follow recent changeset conventions.
-- Create one patch changeset for affected packages with a short English summary.
+- Create one minor changeset for affected packages with a short English summary.
 - Write each entry in that changeset as a list item.
 - Start each list item with `Fix:`, `Feat:`, `Perf:`, `Refactor:` or `Update:`.
-- Create a second patch changeset for the remaining version-aligned packages:
+- Create a second minor changeset for the remaining version-aligned packages:
   `Bump version to x.y.z`.
 
 Do not react to the generation of zero-virtual.css.
