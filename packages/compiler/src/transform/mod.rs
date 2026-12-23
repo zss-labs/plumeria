@@ -389,7 +389,7 @@ impl SheetTables for OverlayView<'_> {
 }
 
 pub fn transform_source(project: &mut Project, env: &TransformEnv) -> TResult<TransformOutput> {
-    project.scan_overlay(&env.cwd, &env.style_prop);
+    project.scan_overlay(&env.cwd, &env.style_prop, false);
     let allocator = Allocator::default();
     let source: &str = allocator.alloc_str(&env.source);
     let mut program = parse_program(&allocator, source)?;
