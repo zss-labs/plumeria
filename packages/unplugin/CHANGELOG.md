@@ -1,5 +1,18 @@
 # @plumeria/unplugin
 
+## 22.17.0
+
+### Minor Changes
+
+- acecbe6: - Perf: Scan the project once instead of twice for each file transformed in development.
+
+### Patch Changes
+
+- Updated dependencies [acecbe6]
+- Updated dependencies [acecbe6]
+  - @plumeria/eslint-plugin@22.17.0
+  - @plumeria/compiler@22.17.0
+
 ## 22.16.0
 
 ### Minor Changes
