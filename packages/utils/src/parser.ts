@@ -2169,12 +2169,20 @@ function statFile(filePath: string): fs.Stats {
   }
 }
 
+const hasScanned = (cwd: string, styleProp: string) =>
+  hasComputedOnce && scannedCwd === cwd && scannedStyleProp === styleProp;
+
 export function scanOverlay(
   scanCwd: string = process.cwd(),
   styleProp: string = DEFAULT_STYLE_PROP,
+  reuseScan = false,
 ): Tables {
   overlayScan = true;
   try {
+    if (reuseScan && hasScanned(path.resolve(scanCwd), styleProp)) {
+      setStyleProp(styleProp);
+      return snapshotTables();
+    }
     return scanAll(scanCwd, styleProp);
   } finally {
     overlayScan = false;
@@ -2198,12 +2206,7 @@ export function scanAll(
 
 function runScan(scanCwd: string, styleProp: string): Tables {
   const cwd = path.resolve(scanCwd);
-  if (
-    hasComputedOnce &&
-    process.env.NODE_ENV === 'production' &&
-    scannedCwd === cwd &&
-    scannedStyleProp === styleProp
-  ) {
+  if (process.env.NODE_ENV === 'production' && hasScanned(cwd, styleProp)) {
     return snapshotTables();
   }
 
