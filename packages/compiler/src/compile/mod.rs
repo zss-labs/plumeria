@@ -47,6 +47,7 @@ pub struct CompileOptions {
     pub policy: Option<PropertyPolicy>,
     pub sources: FxHashMap<String, String>,
     pub files: Option<Vec<String>>,
+    pub reuse_scan: bool,
 }
 
 #[derive(Default)]
@@ -84,7 +85,11 @@ pub fn compile_css(project: &mut Project, options: &CompileOptions) -> Result<St
             },
         )?,
     };
-    project.scan_overlay(&cwd.to_string_lossy(), &options.style_prop);
+    project.scan_overlay(
+        &cwd.to_string_lossy(),
+        &options.style_prop,
+        options.reuse_scan,
+    );
     let mut tables = std::mem::take(&mut project.tables);
     let mut cache = std::mem::take(&mut project.css_cache);
     let context = format!(
