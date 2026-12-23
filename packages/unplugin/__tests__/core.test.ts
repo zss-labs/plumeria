@@ -195,6 +195,7 @@ it('compiles the stylesheet of the transformed file alone', async () => {
     withoutLogicalProperties: true,
     withoutPhysicalProperties: undefined,
     sources: { '/project/app/[slug]/page.tsx': SOURCE },
+    reuseScan: true,
   });
   expect(mockCompileCSS).toHaveBeenNthCalledWith(
     2,
