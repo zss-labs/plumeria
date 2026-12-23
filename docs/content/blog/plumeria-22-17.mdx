@@ -1,0 +1,38 @@
+---
+title: 'Plumeria 22.17'
+description: 'In development, the bundler plugins scan the project once per transformed file instead of twice.'
+date: '2026-12-23'
+---
+
+import { GitHubUser } from 'component/GitHubUser'
+
+<div style={{ display: 'flex', gap: 16, margin: '24px 0' }}>
+  <GitHubUser username="refirst11" subtext="Plumeria Core" />
+  <GitHubUser username="Anionix" subtext="Plumeria Core" />
+</div>
+
+## One scan per file in development
+
+A style can depend on another file: a shared constant, a theme, or a style passed through a prop. In development, the compiler therefore checks the project for changes before it works on a file.
+
+`@plumeria/unplugin` handles a file in two steps. It rewrites the source, then extracts the CSS. Each step ran its own check, although nothing can change between them. The second step now reuses the result of the first.
+
+| Files in the project | 22.16 | 22.17 |
+| --- | --- | --- |
+| 100 | 78 ms | 43 ms |
+| 300 | 514 ms | 271 ms |
+| 1,000 | 3,315 ms | 1,708 ms |
+
+This is the time Plumeria spends when every file is transformed once, measured on an Apple silicon Mac with generated components of three lines each. A dev server transforms only the files a page needs, so the time you save depends on what you open.
+
+An edit to a shared file still reaches every component that uses it, because the first step checks the project each time.
+
+## What stays the same
+
+- The generated CSS and class names do not change.
+- Production builds already scanned the project once, so their speed is the same.
+- `@plumeria/turbopack-loader` does not extract CSS for each file, so it is not affected.
+
+## 22.17.0 (Dec 23, 2026)
+
+- Perf: Scan the project once instead of twice for each file transformed in development.
