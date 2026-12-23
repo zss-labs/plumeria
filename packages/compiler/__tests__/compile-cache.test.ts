@@ -267,6 +267,41 @@ export const Box = () => <div sx={styles.box} />;`;
       expect(compile()).toContain('margin-left');
     });
 
+    it('reuses the last scan only when asked and only for the same project', () => {
+      const parent = (color: string) => `import * as css from '@plumeria/core';
+import { Child } from './child';
+const styles = css.create({ box: { color: '${color}' } });
+export const Parent = () => <Child look={styles.box} />;`;
+      write(
+        'child.tsx',
+        `import * as css from '@plumeria/core';
+export const Child = ({ look }: { look: css.Style }) => <div sx={look} />;`,
+      );
+      write('parent.tsx', parent('red'));
+      const child = path.join(dir, 'child.tsx');
+      const compileChild = (extra: Record<string, unknown> = {}) =>
+        compile({
+          include: [],
+          files: [child],
+          sources: { [child]: fs.readFileSync(child, 'utf8') },
+          ...extra,
+        });
+      const red = compileChild({ reuseScan: true });
+      expect(red).toContain('red');
+      write('parent.tsx', parent('blue'));
+      expect(compileChild({ reuseScan: true })).toBe(red);
+      const blue = compileChild();
+      expect(blue).toContain('#00f');
+      expect(blue).not.toContain('red');
+      expect(compileChild({ reuseScan: true })).toBe(blue);
+      write('parent.tsx', parent('green'));
+      scanAll(dir);
+      expect(compileChild({ reuseScan: true })).toContain('green');
+      write('parent.tsx', parent('purple'));
+      compileChild({ reuseScan: true, styleProp: 'tw' });
+      expect(compileChild({ reuseScan: true })).toContain('purple');
+    });
+
     it('keeps the original CSS order after edits in the opposite file order', () => {
       write(
         'a.tsx',
