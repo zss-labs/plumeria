@@ -84,6 +84,7 @@ interface CompilerOptions extends PropertyPolicyOptions {
   styleProp?: string;
   sources?: Record<string, string>;
   files?: string[];
+  reuseScan?: boolean;
 }
 
 // ===========================================
@@ -407,7 +408,7 @@ export function compileCSS(options: CompilerOptions) {
       sort: true,
     });
 
-  const tables = scanOverlay(cwd, styleProp);
+  const tables = scanOverlay(cwd, styleProp, options.reuseScan);
   const context = JSON.stringify([
     path.resolve(cwd),
     styleProp,
