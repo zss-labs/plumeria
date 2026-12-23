@@ -263,6 +263,7 @@ export const unpluginFactory: UnpluginFactory<PluginOptions | undefined> = (
           withoutLogicalProperties: options.withoutLogicalProperties,
           withoutPhysicalProperties: options.withoutPhysicalProperties,
           sources: { [filePath]: source },
+          reuseScan: true,
         });
         const extractedSheets = fileCss ? [fileCss] : [];
 
