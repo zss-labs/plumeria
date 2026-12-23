@@ -1,5 +1,11 @@
 # @plumeria/compiler
 
+## 22.17.0
+
+### Minor Changes
+
+- acecbe6: - Perf: Scan the project once instead of twice for each file transformed in development.
+
 ## 22.16.0
 
 ### Minor Changes

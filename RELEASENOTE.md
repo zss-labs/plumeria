@@ -1,5 +1,9 @@
 # Release Notes
 
+## 22.17.0 (Dec 23, 2026)
+
+- Perf: Scan the project once instead of twice for each file transformed in development.
+
 ## 22.16.0 (Dec 22, 2026)
 
 - Fix: Use the default of a dynamic style when its argument is omitted or `undefined`, even inside an element that sets the same style.

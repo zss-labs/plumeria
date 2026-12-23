@@ -1,5 +1,11 @@
 # @plumeria/codemod
 
+## 22.17.0
+
+### Minor Changes
+
+- acecbe6: Bump version to 22.17.0
+
 ## 22.16.0
 
 ### Minor Changes
