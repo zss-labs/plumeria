@@ -319,7 +319,17 @@ impl Project {
         deps.into_iter().collect()
     }
 
-    pub fn scan_overlay(&mut self, cwd: &str, style_prop: &str) {
+    fn has_scanned(&self, cwd: &str, style_prop: &str) -> bool {
+        self.has_computed_once
+            && self.scanned_cwd.as_deref() == Some(cwd)
+            && self.scanned_style_prop.as_deref() == Some(style_prop)
+    }
+
+    pub fn scan_overlay(&mut self, cwd: &str, style_prop: &str, reuse_scan: bool) {
+        if reuse_scan && self.has_scanned(cwd, style_prop) {
+            crate::styled::set_style_prop(style_prop);
+            return;
+        }
         self.scan_all(cwd, style_prop);
     }
 
@@ -334,11 +344,7 @@ impl Project {
         let cwd = resolve(&std::env::current_dir().unwrap_or_default(), scan_cwd)
             .to_string_lossy()
             .into_owned();
-        if self.has_computed_once
-            && is_production()
-            && self.scanned_cwd.as_deref() == Some(cwd.as_str())
-            && self.scanned_style_prop.as_deref() == Some(style_prop)
-        {
+        if is_production() && self.has_scanned(&cwd, style_prop) {
             return;
         }
 
