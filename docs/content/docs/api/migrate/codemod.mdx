@@ -125,7 +125,7 @@ Files that fail to parse are reported at the end and the command exits with `1`,
 
 ### After the rewrite
 
-The codemod changes your source; it does not change your configuration. Moving to `sx`, the default since 22.0.0, needs no configuration: drop any `styleProp: 'classStyle'` from the bundler plugin and the ESLint settings, and switch the declaration to `/// <reference types="@plumeria/core/sx" />`.
+The codemod changes your source; it does not change your configuration. Moving to `sx`, the default since 22.0.0, needs no configuration: drop any `styleProp: 'classStyle'` from the bundler plugin and the ESLint settings, and delete the `classStyle` declaration. The `sx` type loads on its own since 22.18.0; earlier versions need `/// <reference types="@plumeria/core/sx" />` in `plumeria.d.ts`.
 
 For any other name, point the toolchain at it:
 
