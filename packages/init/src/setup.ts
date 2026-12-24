@@ -154,24 +154,16 @@ export const pluginCall = (
   local = 'plumeria',
 ): string => `${local}.${UNPLUGIN_METHOD[bundler]}(${pluginOptions(answers)})`;
 
-export const declarationSource = (answers: Answers): string => {
-  if (answers.styleProp === DEFAULT_STYLE_PROP) {
-    return `/// <reference types="@plumeria/core/sx" />\n`;
-  }
-  return `import type { Style } from '@plumeria/core';
+export const declarationSource = (
+  answers: Answers,
+): string => `import '@plumeria/core';
 
-declare global {
-  namespace React {
-    interface HTMLAttributes<T> {
-      ${answers.styleProp}?: Style;
-    }
-    interface SVGAttributes<T> {
-      ${answers.styleProp}?: Style;
-    }
+declare module '@plumeria/core' {
+  interface Register {
+    styleProp: '${answers.styleProp}';
   }
 }
 `;
-};
 
 const nextOptions = (answers: Answers): string => {
   const options = pluginOptions(answers);
@@ -353,7 +345,7 @@ export const plan = (detected: Detected, answers: Answers): Action[] => {
       note: 'already declares the styling prop',
       file: detected.declaration,
     });
-  } else {
+  } else if (answers.styleProp !== DEFAULT_STYLE_PROP) {
     actions.push({
       kind: 'write',
       label: 'write',
