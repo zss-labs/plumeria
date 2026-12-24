@@ -27,7 +27,7 @@ module.exports = {
 
 SWC の設定は従来どおり `.swcrc` か変換器のオプションに書きます。`ts-jest`、`babel-jest`、`next/jest` の設定はこの変換器で置き換えます。型チェックには別途 `tsc` を使います。
 
-CSS ファイルは書き出されず、jsdom にも適用されません。確認できるのは付いたクラス名です。[ブラウザーで確認すること](/ja/docs/testing#jsdom-で分からないこと-what-jsdom-does-not-give-you)
+CSS ファイルは書き出されず、jsdom にも適用されません。確認できるのは付いたクラス名です。[ブラウザーで確認すること](/ja/docs/testing#what-jsdom-does-not-give-you)
 
 ## オプション [#options]
 
@@ -49,4 +49,4 @@ module.exports = {
 - `withoutLogicalProperties` は物理名もあるプロパティの論理名を禁止します。初期値は `false` です。
 - `withoutPhysicalProperties` は論理名もあるプロパティの物理名を禁止します。初期値は `false` です。
 
-ほかの項目はそのまま `@swc/jest` に渡ります。上の三項目はバンドラーと同じ設定にしてください。[unplugin の設定](/ja/docs/api/plugins/unplugin#withoutlogicalproperties-と-withoutphysicalproperties-withoutlogicalproperties-and-withoutphysicalproperties)と同じように動きます。
+ほかの項目はそのまま `@swc/jest` に渡ります。上の三項目はバンドラーと同じ設定にしてください。[unplugin の設定](/ja/docs/api/plugins/unplugin#withoutlogicalproperties-and-withoutphysicalproperties)と同じように動きます。
