@@ -58,7 +58,7 @@ expect(getComputedStyle(heading).color).toBe('red'); // don't
 ```
 
 - 生成されるクラス名を期待値に直接書くのは避けてください。クラス名はプロパティと値のハッシュなので、スタイルを一つ足すだけで、コンポーネントの動作が正しくてもテストが失敗します。
-- jsdom は CSS を適用しないので、計算後のスタイル値の比較は避けます。[ブラウザーで確認すること](/ja/docs/testing#jsdom-で分からないこと-what-jsdom-does-not-give-you)
+- jsdom は CSS を適用しないので、計算後のスタイル値の比較は避けます。[ブラウザーで確認すること](/ja/docs/testing#what-jsdom-does-not-give-you)
 
 <Cards>
   <Card title="@plumeria/unplugin の設定" href="/ja/docs/api/plugins/unplugin" />
