@@ -160,7 +160,7 @@ prop を読むスタイルは、今のところ保留になります。変換す
 | styled-components | `--to sx` の Plumeria |
 | :-- | :-- |
 | `` styled.button`…` `` | `<button sx={styles.button}>` |
-| `` `color: ${(p) => p.color}` `` | [関数で定義したスタイル](/ja/docs/api/javascript/create#動的な値-dynamic-values) |
+| `` `color: ${(p) => p.color}` `` | [関数で定義したスタイル](/ja/docs/api/javascript/create#dynamic-values) |
 | `` `${(p) => p.primary && css`…`}` `` | `sx={[styles.base, primary && styles.primary]}` |
 
 ```tsx title="Before"
@@ -258,14 +258,14 @@ const styles = css.create({
 | vanilla-extract | Plumeria |
 | :-- | :-- |
 | `style({ … })` | [css.create](/ja/docs/api/javascript/create) のキー |
-| `styleVariants` | `sizes[size]` のように[キーで選ぶ](/ja/docs/api/javascript/create#variants-とブラケット記法-variants-bracket-notation) |
+| `styleVariants` | `sizes[size]` のように[キーで選ぶ](/ja/docs/api/javascript/create#variants-bracket-notation) |
 | `'@media': { '(…)': { … } }` | `'@media (…)': { … }` |
 | `selectors: { '&:hover': { … } }` | `':hover': { … }` |
 | `keyframes` | [`css.keyframes`](/ja/docs/api/javascript/keyframes) |
-| `recipe` | `sizes[size]` のように[キーで選ぶ](/ja/docs/api/javascript/create#variants-とブラケット記法-variants-bracket-notation) |
+| `recipe` | `sizes[size]` のように[キーで選ぶ](/ja/docs/api/javascript/create#variants-bracket-notation) |
 | `` selectors: { [`${parent}:hover &`]: { … } } `` | [`css.marker` and `css.extended`](/ja/docs/api/javascript/marker) |
 | `createTheme`, `createThemeContract` | [`css.createTheme`](/ja/docs/api/javascript/createTheme) |
-| `createVar` + `assignInlineVars` | [関数で定義したスタイル](/ja/docs/api/javascript/create#動的な値-dynamic-values) |
+| `createVar` + `assignInlineVars` | [関数で定義したスタイル](/ja/docs/api/javascript/create#dynamic-values) |
 | `globalStyle` | 通常の `.css` ファイル |
 | `sprinkles` | `css.create` の中で [@plumeria/wind](/ja/docs/api/packages/wind) のトークンを使う |
 
