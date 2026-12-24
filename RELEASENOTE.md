@@ -1,5 +1,15 @@
 # Release Notes
 
+## 22.18.0 (Dec 24, 2026)
+
+- Feat: Type the `sx` prop on React elements without a `plumeria.d.ts`, and rename it through `Register`.
+
+- Update: `init` writes `plumeria.d.ts` only when the styling prop is renamed.
+
+- Perf: Scan files with many definitions in linear time instead of copying every earlier definition for each one.
+
+- Perf: Declare the API as functions so TypeScript checks files with many `css.create` calls faster.
+
 ## 22.17.0 (Dec 23, 2026)
 
 - Perf: Scan the project once instead of twice for each file transformed in development.
