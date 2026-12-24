@@ -18,7 +18,7 @@ use conditional::implies_condition;
 
 use crate::css;
 use crate::stylesheet::{is_identifier, quote, to_property};
-use crate::resolve::{resolve, Paths};
+use crate::resolve::{basename, dirname, field, resolve, Paths};
 use crate::stylex::{position, SUFFIXES};
 use crate::tailwind::class_hash;
 use crate::{apply, extension, walk as walk_files, Options, SOURCES};
@@ -2809,7 +2809,27 @@ fn configs(lib: &Library) -> Vec<String> {
     names
 }
 
+#[cfg(test)]
 pub fn plan(sources: &[(String, String)], paths: Option<&Paths>, style_prop: &str, lib: &Library) -> Vec<Outcome> {
+    plan_with_packages(sources, paths, style_prop, lib, std::iter::empty())
+}
+
+fn package_name(text: &str) -> Option<String> {
+    let allocator = Allocator::default();
+    let source = format!("({text})");
+    let expression = Parser::new(&allocator, &source, SourceType::mjs()).parse_expression().ok()?;
+    let Expression::StringLiteral(name) = field(expression.get_inner_expression(), "name")? else { return None };
+    Some(name.value.as_str()?.to_string())
+}
+
+pub fn plan_with_packages<'a>(
+    sources: &[(String, String)],
+    paths: Option<&Paths>,
+    style_prop: &str,
+    lib: &Library,
+    manifests: impl Iterator<Item = (&'a str, String)>,
+) -> Vec<Outcome> {
+    let packages: FxHashMap<_, _> = manifests.map(|(file, text)| (dirname(file), package_name(&text))).collect();
     let modules: FxHashMap<String, Module> =
         sources.iter().map(|(file, text)| (file.clone(), module(file, text))).collect();
     let index: FxHashMap<&str, usize> = sources.iter().enumerate().map(|(i, (file, _))| (file.as_str(), i)).collect();
@@ -2875,30 +2895,66 @@ pub fn plan(sources: &[(String, String)], paths: Option<&Paths>, style_prop: &st
             break;
         }
     }
+    let owner = |file: &str| {
+        if packages.is_empty() {
+            return None;
+        }
+        let mut dir = dirname(file);
+        loop {
+            if let Some(name) = packages.get(dir) {
+                return name.as_deref();
+            }
+            if dir.is_empty() {
+                return None;
+            }
+            dir = dirname(dir);
+        }
+    };
+    let mut exports: FxHashMap<&str, FxHashMap<&str, Vec<usize>>> = FxHashMap::default();
+    for (i, (file, _)) in sources.iter().enumerate() {
+        let Some(package) = owner(file) else { continue };
+        let module = &modules[file];
+        let names = exports.entry(package).or_default();
+        for name in module.locals.keys().chain(module.forwards.keys()) {
+            names.entry(name).or_default().push(i);
+        }
+    }
+    let candidates = |file: &str, source: &str, name: &str| {
+        if let Some(target) = resolve_file(&modules, paths, file, source) {
+            return vec![(index[target.as_str()], name.to_string())];
+        }
+        let slash = source.match_indices('/').nth(usize::from(source.starts_with('@')));
+        let package = slash.map_or(source, |(end, _)| &source[..end]);
+        exports.get(package).and_then(|names| names.get(name))
+            .into_iter().flatten().map(|&i| (i, name.to_string())).collect()
+    };
     let uses: OnceCell<Vec<Vec<(Reach, u32, &'static str)>>> = OnceCell::new();
     let reached = |components: &[Vec<String>]| -> Vec<(usize, Option<String>, Hold)> {
         let mut found = Vec::new();
-        let defining = |file: &str, specifier: &str, name: &str| -> Option<(usize, String)> {
-            let mut queue = vec![(resolve_file(&modules, paths, file, specifier)?, name.to_string())];
+        let defining = |file: &str, specifier: &str, name: &str| {
+            let mut queue = candidates(file, specifier, name);
             let mut seen = FxHashSet::default();
-            while let Some((file, name)) = queue.pop() {
-                if !seen.insert((file.clone(), name.clone())) {
+            let mut targets = Vec::new();
+            while let Some((i, name)) = queue.pop() {
+                if !seen.insert((i, name.clone())) {
                     continue;
                 }
-                let module = &modules[&file];
+                let file = &sources[i].0;
+                let module = &modules[file];
                 if let Some(local) = module.locals.get(&name) {
-                    if components[index[file.as_str()]].contains(local) {
-                        return Some((index[file.as_str()], local.clone()));
+                    let target = (i, Some(local.clone()));
+                    if components[i].contains(local) && !targets.contains(&target) {
+                        targets.push(target);
                     }
                 } else if let Some((source, imported)) = module.forwards.get(&name) {
-                    queue.extend(resolve_file(&modules, paths, &file, source).map(|next| (next, imported.clone())));
+                    queue.extend(candidates(file, source, imported));
                 } else if name != "default" {
                     for source in &module.stars {
-                        queue.extend(resolve_file(&modules, paths, &file, source).map(|next| (next, name.clone())));
+                        queue.extend(candidates(file, source, &name));
                     }
                 }
             }
-            None
+            targets
         };
         let reachable = |file: &str, specifier: &str| -> Vec<usize> {
             let mut queue: Vec<String> = resolve_file(&modules, paths, file, specifier).into_iter().collect();
@@ -2925,14 +2981,15 @@ pub fn plan(sources: &[(String, String)], paths: Option<&Paths>, style_prop: &st
                 let whole = |targets: Vec<usize>| targets.into_iter().map(|i| (i, None)).collect::<Vec<_>>();
                 let (name, targets): (String, Vec<(usize, Option<String>)>) = match reach {
                     Reach::Local(name) => (name.clone(), components[j].contains(name).then(|| (j, Some(name.clone()))).into_iter().collect()),
-                    Reach::Import(source, name) => match defining(file, source, name) {
-                        Some((i, local)) => (name.clone(), vec![(i, Some(local))]),
-                        None => match namespace(file, source, name) {
-                            Some((from, inner)) => (name.clone(), whole(reachable(&from, &inner))),
-                            None => continue,
-                        },
-                    },
-                    Reach::Component(source, name) => (name.clone(), defining(file, source, name).into_iter().map(|(i, local)| (i, Some(local))).collect()),
+                    Reach::Import(source, name) => {
+                        let targets = defining(file, source, name);
+                        if targets.is_empty() && let Some((from, inner)) = namespace(file, source, name) {
+                            (name.clone(), whole(reachable(&from, &inner)))
+                        } else {
+                            (name.clone(), targets)
+                        }
+                    }
+                    Reach::Component(source, name) => (name.clone(), defining(file, source, name)),
                     Reach::Module(source) => (source.clone(), whole(reachable(file, source))),
                     Reach::Anywhere(Some(root), _) if !grouped.contains(root.as_str()) => continue,
                     Reach::Anywhere(_, name) => {
@@ -3170,7 +3227,11 @@ pub fn run(options: &Options, lib: &Library) -> ExitCode {
     let mut converted = Vec::new();
     let mut held = Vec::new();
     let mut partly: Vec<(String, String, Vec<Hold>)> = Vec::new();
-    for (i, outcome) in plan(&sources, paths.as_ref(), &options.style_prop, lib).into_iter().enumerate() {
+    let manifests = project.iter()
+        .filter(|file| lib.to_styled && basename(file) == "package.json")
+        .filter_map(|file| Some((file.as_str(), fs::read_to_string(file).ok()?)));
+    let outcomes = plan_with_packages(&sources, paths.as_ref(), &options.style_prop, lib, manifests);
+    for (i, outcome) in outcomes.into_iter().enumerate() {
         let (file, text) = &sources[i];
         if let Some(rewritten) = outcome.rewritten {
             if !outcome.holds.is_empty() {
