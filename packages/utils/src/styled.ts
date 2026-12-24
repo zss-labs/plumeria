@@ -575,9 +575,9 @@ function collectNames(node: any, out: Set<string>): void {
       return;
     case 'JSXOpeningElement':
     case 'JSXClosingElement':
-      if (
-        !(node.name?.type === 'Identifier' && isIntrinsicJsx(node.name.value))
-      )
+      if (!(
+        node.name?.type === 'Identifier' && isIntrinsicJsx(node.name.value)
+      ))
         collectNames(node.name, out);
       collectNames(node.attributes, out);
       return;
