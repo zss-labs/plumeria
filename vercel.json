@@ -1,6 +1,7 @@
 {
   "framework": null,
-  "buildCommand": "pnpm build && pnpm --filter plumeria-docs build",
+  "installCommand": "pnpm install",
+  "buildCommand": "env -u VERCEL_TARGET_ENV pnpm build && pnpm --filter plumeria-docs build",
   "outputDirectory": "docs/dist/public",
   "cleanUrls": true,
   "redirects": [
