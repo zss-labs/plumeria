@@ -46,30 +46,21 @@ export function Component({ active }: { active: boolean }) {
 
 ## スタイリング prop を宣言する [#declaring-the-styling-prop]
 
-`@plumeria/core` を入れただけでは prop の型は追加されません。`plumeria.d.ts` からパッケージ付属の宣言を参照すると `sx` が使えます。
+`@plumeria/core` が React の要素に `sx` を追加するので、標準の名前なら設定は要りません。
+
+別の名前を使う場合は、ビルド設定の `styleProp` に名前を指定し、同じ名前を登録します。
 
 ```ts title="plumeria.d.ts"
-/// <reference types="@plumeria/core/sx" />
-```
+import '@plumeria/core';
 
-別の名前を使うこともできます。ビルド設定の `styleProp` に名前を指定し、パッケージが公開する `Style` 型を使って、React に同じ名前の prop を宣言します。
-
-```ts title="plumeria.d.ts"
-import type { Style } from '@plumeria/core';
-
-declare global {
-  namespace React {
-    interface HTMLAttributes<T> {
-      classStyle?: Style;
-    }
-    interface SVGAttributes<T> {
-      classStyle?: Style;
-    }
+declare module '@plumeria/core' {
+  interface Register {
+    styleProp: 'classStyle';
   }
 }
 ```
 
-その prop は `sx` と同じように使えます。配列や条件が偽のときの値も渡せます。
+`classStyle` は `sx` と入れ替わります。要素は新しい名前を受け取り、`sx` は型エラーになります。使い方は `sx` と同じです。配列や条件が偽のときの値も渡せます。
 
 ```tsx
 <div classStyle={[styles.text, cond && styles.cond]} />
