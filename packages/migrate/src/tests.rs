@@ -2065,3 +2065,16 @@ fn styled_components_judge_a_component_the_same_alone_or_beside_a_hold() {
         }
     }
 }
+
+#[test]
+fn an_import_without_names_stays_for_the_types_it_augments() {
+    let types = |name: &str| format!("import '{name}';\n\ndeclare module '{name}' {{\n  export interface Theme {{ tone: string }}\n}}\n");
+    let styled = styled_plan(&[("src/styled.d.ts", &types("styled-components"))]);
+    let sx = library_scan(&types("styled-components"), &crate::emotion::STYLED_COMPONENTS_SX);
+    let emotion = library_scan(&types("@emotion/react"), &crate::emotion::EMOTION);
+    for out in [&styled[0], &sx, &emotion] {
+        assert!(out.rewritten.as_ref().is_none_or(|text| text.starts_with("import '")), "{:?}", out.rewritten);
+        assert!(out.holds.is_empty(), "{:?}", out.holds);
+    }
+    assert!(styled[0].rewritten.is_none());
+}
