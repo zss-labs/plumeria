@@ -7,8 +7,7 @@ stability: Frozen
 import { Tab, Tabs } from 'component/Tabs';
 
 ```ts
-export type viewTransitionClass = <const T extends ViewTransition>(rule: T) => string;
-export const viewTransitionClass: viewTransitionClass;
+export function viewTransitionClass<const T extends ViewTransition>(rule: T): string;
 ```
 
 `viewTransitionClass()`は、ビュートランジエーションのアニメーション方法をカスタマイズします。`view-transition-class`を返します。定義されたルールは、そのクラスを持つすべてのトランジエーションを選択するため、1つの定義は任意の数の要素で共有できます。
