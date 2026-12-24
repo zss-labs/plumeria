@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "preact": "^10.29.1"
+    "preact": "^11.3.0"
   },
   "devDependencies": {
     "@plumeria/core": "workspace:^",
