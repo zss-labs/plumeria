@@ -96,38 +96,28 @@ Explore the [documentation](https://plumeria.dev/) for the core principles, full
 
 ## Declaring the styling prop
 
-The prop name is a build-time setting — `styleProp` on the bundler plugin — so `@plumeria/core` declares no prop of its own. Baking one in would let the types and the compiler disagree. Add one file to your project naming the prop you compile with.
+`sx` is typed as soon as your project imports `@plumeria/core`.
 
-For the default, `sx`, reference the declaration that ships with the package:
-
-```ts
-// plumeria.d.ts
-/// <reference types="@plumeria/core/sx" />
-```
-
-If you renamed the prop, declare that name on React's attribute interfaces instead. `Style` is the type of anything the prop accepts — a style, a conditional, or an array of them:
+The name is a build-time setting — `styleProp` on the bundler plugin. If you change it, register the same name:
 
 ```ts
 // plumeria.d.ts
-import type { Style } from '@plumeria/core';
+import '@plumeria/core';
 
-declare global {
-  namespace React {
-    interface HTMLAttributes<T> {
-      classStyle?: Style
-    }
-    interface SVGAttributes<T> {
-      classStyle?: Style
-    }
+declare module '@plumeria/core' {
+  interface Register {
+    styleProp: 'classStyle';
   }
 }
 ```
+
+`classStyle` replaces `sx`, which becomes a type error:
 
 ```tsx
 <div classStyle={[styles.text, active && styles.active]} />
 ```
 
-Declaration merging is additive, so several names can coexist during a migration. Whichever you declare has to match what the bundler plugin was given — if they disagree the prop type-checks but is never compiled away.
+The name you register has to match what the bundler plugin was given — if they disagree the prop type-checks but is never compiled away.
 
 ## API Stability
 
