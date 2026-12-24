@@ -29,12 +29,7 @@ const nextConfig: NextConfig = {
 export default withPlumeria(nextConfig);
 ```
 
-Then declare the styling prop once in your project. `@plumeria/core` ships no prop declaration of its own, so nothing is accepted on host elements until you do:
-
-```ts
-// plumeria.d.ts
-/// <reference types="@plumeria/core/sx" />
-```
+The `sx` prop is typed by `@plumeria/core`. If you set a custom `styleProp`, see [Declaring the styling prop](https://plumeria.dev/docs/api/types/Style#declaring-the-styling-prop).
 
 ## Options
 
