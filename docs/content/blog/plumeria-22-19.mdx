@@ -1,0 +1,83 @@
+---
+title: 'Plumeria 22.19'
+description: 'Migrating from styled-components converts one component at a time, and holds the ones whose look would change.'
+date: '2026-12-25'
+---
+
+import { GitHubUser } from 'component/GitHubUser'
+
+<div style={{ display: 'flex', gap: 16, margin: '24px 0' }}>
+  <GitHubUser username="refirst11" subtext="Plumeria Core" />
+  <GitHubUser username="Anionix" subtext="Plumeria Core" />
+</div>
+
+## styled-components, one component at a time
+
+`npx @plumeria/migrate from styled-components` used to leave a whole file untouched when any part of it could not move. It now converts the components it can and leaves the others on styled-components.
+
+```tsx title="Card.tsx"
+import styled from 'styled-components';
+
+const Card = styled.section`
+  padding: 16px;
+  border-radius: 8px;
+`;
+
+const Title = styled.h2`
+  color: ${({ theme }) => theme.colors.title};
+`;
+```
+
+`Title` reads the theme, so it stays. `Card` moves:
+
+```tsx title="Card.tsx"
+import styled from 'styled-components';
+import { styled as plumeriaStyled } from '@plumeria/react';
+
+const Card = plumeriaStyled.section({
+  padding: '16px',
+  borderRadius: '8px',
+});
+
+const Title = styled.h2`
+  color: ${({ theme }) => theme.colors.title};
+`;
+```
+
+Once nothing in the file uses the old `styled`, the new one takes its name. You can run the command again after changing a component by hand.
+
+We ran it on ten public projects. The files with converted components went from 212 to 579, and all of them compile. We did not compare how they render, so look over the result before you ship it.
+
+## Components that would look different
+
+A styled component in Plumeria replaces its own class with a `className` you pass, while styled-components keeps both. Before this release, the CLI converted such a component anyway, and it lost its styles.
+
+The CLI now looks at how each component is used across the project, and holds it when it is:
+
+- given a `className`, or a prop that is not an HTML attribute, such as `$active`
+- rendered with `as`, or wrapped or selected by another component
+- selected by tag from a style that stays, as in `li { margin-top: 8px }`
+
+If you migrated from styled-components with an earlier version, check the components that receive a `className`.
+
+Children passed in from elsewhere, as in `<List>{children}</List>`, are not followed. [Holds](/docs/api/migrate/migrate#holds) lists what stays in place.
+
+## Also in the CLI
+
+- `import { styled } from 'styled-components'` is read like the default import.
+- `import 'styled-components'` stays in files that extend `DefaultTheme`, so your theme types keep working.
+- `!important` and constants imported from another file are held, since the compiler refuses them.
+- Large projects no longer hang.
+
+`--to sx` still converts whole files.
+
+## 22.19.0 (Dec 25, 2026)
+
+- Feat: Convert styled-components one component at a time instead of leaving the whole file.
+- Feat: Read `import { styled } from 'styled-components'`.
+- Fix: Hold a styled component that is given a `className` or a prop that is not an HTML attribute.
+- Fix: Hold a styled component that a remaining style selects by tag.
+- Fix: Follow styled components through workspace package names and renamed re-exports.
+- Fix: Hold `!important` and constants imported from another file when writing `styled`.
+- Fix: Keep `import 'styled-components'` in files that extend its types.
+- Perf: Stop recounting lines and parsing files again on large projects.
