@@ -21,7 +21,7 @@
     "@typescript-eslint/parser": "^8.60.0",
     "@typescript/vfs": "^1.6.5",
     "@vercel/analytics": "^2.0.1",
-    "@vercel/og": "^0.11.1",
+    "@vercel/og": "^1.4.0",
     "@vercel/speed-insights": "^2.0.0",
     "fumadocs-core": "^16.19.0",
     "fumadocs-mdx": "^15.0.5",
