@@ -6,8 +6,7 @@ stability: Frozen
 
 
 ```ts
-export type create = <const T extends Record<string, CreateStyleValue>>(rule: T)=> CreateReturnType<T>;
-export const create: create;
+export function create<const T extends Record<string, CreateStyleValue>>(rule: T): CreateReturnType<T>;
 ```
 
 `css.create` は、プロパティと値をオブジェクトに書いてスタイルを定義する API です。型チェック、エディターの入力補完、lint が使えます。
