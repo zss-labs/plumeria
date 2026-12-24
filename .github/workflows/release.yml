@@ -93,7 +93,7 @@ jobs:
 
       - name: Install Zig
         if: contains(matrix.target, 'linux-musl')
-        run: pip3 install ziglang
+        run: pip3 install ziglang==0.17.1
 
       - name: Install cross
         if: contains(matrix.flags, '--use-cross')
