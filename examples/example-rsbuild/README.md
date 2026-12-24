@@ -21,7 +21,6 @@ pnpm build
 
 - `rsbuild.config.ts` — registers `plumeria.rsbuild()` with the bundler.
 - `src/` — the example app; styles are written with `css.create` and applied with the `sx` prop.
-- `plumeria.d.ts` — declares the styling prop.
 
 ## Docs
 
