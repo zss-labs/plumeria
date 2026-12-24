@@ -84,7 +84,7 @@ var __plumeria__$$m0;
 
 個別指定は一括指定より優先されます。`margin` と `marginTop` はどちらを先に書いても、上の余白には `marginTop` が効きます。条件付きの指定や入れ子のセレクターは基本の指定より優先されます。そのため `@media` の条件に当てはまれば、CSS 内の位置に関係なく、同じプロパティの基本値を上書きできます。
 
-[スタイルを重ねる規則](/ja/docs/composition-laws)では、この動きを数式でも説明しています。[スタイルの優先順位](/ja/docs/specificity)では、どの指定が優先されるかと、自動では順位を付けられない[四つの組み合わせ](/ja/docs/specificity#ソースの順番がまだ決めるもの-what-source-order-still-decides)の扱いを説明します。
+[スタイルを重ねる規則](/ja/docs/composition-laws)では、この動きを数式でも説明しています。[スタイルの優先順位](/ja/docs/specificity)では、どの指定が優先されるかと、自動では順位を付けられない[四つの組み合わせ](/ja/docs/specificity#what-source-order-still-decides)の扱いを説明します。
 
 親が `<Badge sx={active && accent.text}>` と書いた場合も、コンパイラは import をたどり、基本色のグレーと上書き後のティールの両方をビルド時に解決します。描画時には `active` の値に応じてクラスを選ぶだけです。
 
@@ -347,7 +347,7 @@ CSS Modules と Tailwind CSS はどちらも一般的な選択肢です。CSS Mo
 | 同じプロパティを指定した場合 | アプリ全体での CSS の読み込み順 | CSS 内の順番、または実行時の `tailwind-merge` | ビルド時に配列の右側を選ぶ |
 | スタイルの書き方 | CSS ファイル | ユーティリティクラス | TypeScript の型付きオブジェクト |
 | つづり間違いや未使用のスタイル | 検出しない | 未知のクラスには CSS を生成しない | ビルドエラー |
-| 実行時に決まる値 | CSS 変数を自分で設定 | 任意の値、またはインラインの `style` | [関数で定義したスタイル](/ja/docs/api/javascript/create#動的な値-dynamic-values)を CSS 変数に変換 |
+| 実行時に決まる値 | CSS 変数を自分で設定 | 任意の値、またはインラインの `style` | [関数で定義したスタイル](/ja/docs/api/javascript/create#dynamic-values)を CSS 変数に変換 |
 | 初期設定 | 多くのバンドラーに標準搭載 | PostCSS またはバンドラーのプラグイン一つ | バンドラーに合うプラグイン一つ |
 
 次の点では、ほかの選択肢が向いています。
@@ -365,7 +365,7 @@ StyleX は Plumeria に最も近いライブラリです。どちらもビルド
 |  | StyleX | Plumeria |
 | :-- | :-- | :-- |
 | スタイルを重ねるタイミング | 実行時 | ビルド時 |
-| 二つの状態に同時に当てはまる場合 | 疑似クラスの優先順位が固定 | 右側のスタイルの[詳細度を上げる](/ja/docs/specificity#同時に一致する-2-つの状態-two-states-that-match-at-once) |
+| 二つの状態に同時に当てはまる場合 | 疑似クラスの優先順位が固定 | 右側のスタイルの[詳細度を上げる](/ja/docs/specificity#two-states-that-match-at-once) |
 | 呼び出し側の書き方 | `sx={[]}` または `stylex.props()` | `sx={[]}` または [css.use](/ja/docs/api/javascript/use) |
 | テーマ | `defineVars` + `createTheme` | [`createTheme`](/ja/docs/api/javascript/createTheme) |
 | コンパイラ | Babel | Rust（oxc） |
