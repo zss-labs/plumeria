@@ -344,13 +344,12 @@ pub fn scan_file_pass<'b, 'a>(
                 continue;
             }
 
-            let scoped_statics = local.statics.clone();
             let scoped = Scoped {
                 consts,
-                statics: &scoped_statics,
+                statics: &local.statics,
             };
-            let create_hash = local.create_hash.clone();
-            let create_obj = local.create_obj.clone();
+            let create_hash = &local.create_hash;
+            let create_obj = &local.create_obj;
             let resolve_variable = |key: &str| -> Option<Value> {
                 let hash = create_hash.get(key).filter(|h| !h.is_empty())?;
                 create_obj.get(hash).cloned().flatten()
@@ -525,8 +524,8 @@ pub fn scan_file_pass<'b, 'a>(
                         _ => false,
                     });
                     if has_function_key {
-                        let create_hash = local.create_hash.clone();
-                        let create_obj = local.create_obj.clone();
+                        let create_hash = &local.create_hash;
+                        let create_obj = &local.create_obj;
                         let resolve_variable = |key: &str| -> Option<Value> {
                             let hash = create_hash.get(key).filter(|h| !h.is_empty())?;
                             create_obj.get(hash).cloned().flatten()
