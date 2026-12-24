@@ -19,11 +19,7 @@ That file is the whole integration. [`examples/example-vite-vue-ts`](https://git
 
 ## The styling prop
 
-`@plumeria/core/sx` declares `sx` on React's `HTMLAttributes` and `SVGAttributes`, so anything rendering through the React namespace needs one line, in `src/` when the project has one or at the application root otherwise:
-
-```ts title="plumeria.d.ts"
-/// <reference types="@plumeria/core/sx" />
-```
+`@plumeria/core` declares `sx` on React's `HTMLAttributes` and `SVGAttributes`, so anything rendering through the React namespace needs no setup.
 
 A framework that keeps its JSX types in its own module cannot be reached that way. Module augmentation resolves the package from the file that writes it, and `@plumeria/core` does not depend on your framework, so the declaration has to live in your project:
 
@@ -60,6 +56,8 @@ declare module '@builder.io/qwik' {
 Declare `SVGAttributes` even where the framework has it extend `HTMLAttributes` and one interface would do — Qwik's extends `AriaAttributes` instead, and an `<svg sx={...}>` under a declaration that covers only HTML is rejected outright.
 
 The type is `Style`. A name the package does not export is not reported here, so a stale one leaves `sx` accepting anything at all rather than failing.
+
+`Register` renames the prop only for React. With a custom `styleProp`, write that name in the declaration above instead of `sx`.
 
 ## Typing styled
 
