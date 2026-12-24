@@ -45,7 +45,7 @@ src/theme.css.ts
         Only style, styleVariants and keyframes are converted. Move the rest out by hand, then run again.
 ```
 
-emotion、stylex、tailwindcss は、保留箇所があればそのファイル全体を残します。styled-components は、保留したコンポーネントだけを残し、同じファイルのほかのコンポーネントは `@plumeria/react` に移します。元の `styled` がまだ使われている間は `plumeriaStyled` という名前でインポートします。ほかのコンポーネントが拡張したりセレクターで参照したりしているコンポーネントや、`className` や HTML 属性ではない prop を渡しているコンポーネントも残します。タグのセレクターは同じファイルの中だけを調べます。残った `styled` が別のファイルの子要素をタグで指定していないか確認してください。`--to sx` では、ファイル全体を残します。CSS Modules と vanilla-extract は、保留したスタイルシートとその参照を残します。同じファイル内に変換できた別のスタイルシートの参照があれば、その参照は更新します。変換したスタイルシートは `.styles.ts`（`.css.js` は `.styles.js`）に置き換え、元のファイルを削除します。保留が一つでもあると、`--dry-run` の場合も失敗の終了コードを返します。
+emotion、stylex、tailwindcss は、保留箇所があればそのファイル全体を残します。styled-components は、保留したコンポーネントだけを残し、同じファイルのほかのコンポーネントは `@plumeria/react` に移します。元の `styled` がまだ使われている間は `plumeriaStyled` という名前でインポートします。ほかのコンポーネントが拡張したりセレクターで参照したりしているコンポーネントや、`className` や HTML 属性ではない prop を渡しているコンポーネントも残します。残った `styled` がタグで指定しているコンポーネントも、同じファイルにある場合と、同じ JSX の中でその子孫になっている場合は残します。`<List>{children}</List>` のように外から渡される子要素は追跡しないため、手で確認してください。`--to sx` では、ファイル全体を残します。CSS Modules と vanilla-extract は、保留したスタイルシートとその参照を残します。同じファイル内に変換できた別のスタイルシートの参照があれば、その参照は更新します。変換したスタイルシートは `.styles.ts`（`.css.js` は `.styles.js`）に置き換え、元のファイルを削除します。保留が一つでもあると、`--dry-run` の場合も失敗の終了コードを返します。
 
 ### css-modules [#css-modules]
 
