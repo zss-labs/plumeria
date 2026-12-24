@@ -1,0 +1,26 @@
+{
+  "name": "@plumeria/swc-plugin",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Plumeria compiler on SWC Next",
+  "author": "zss-labs",
+  "license": "MIT",
+  "sideEffects": false,
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist/"
+  ],
+  "scripts": {
+    "build": "rimraf dist && pnpm cjs",
+    "cjs": "tsc --project tsconfig.cjs.json"
+  },
+  "dependencies": {
+    "@rust-gear/glob": "catalog:",
+    "@swc-next/core": "0.12.0",
+    "@swc/types": "0.1.28",
+    "lightningcss": "1.33.0",
+    "postcss": "catalog:",
+    "zss-engine": "catalog:"
+  }
+}
