@@ -51,8 +51,7 @@ function Component({ active }) {
 
 ## css.use() [#cssuse]
 ```ts
-export type use = (...rules: Style[]) => string;
-export const use: use;
+export function use(...rules: Style[]): string;
 ```
 `css.use()` はスタイルをクラス名の文字列に変換します。`sx` プロパティが利用できない場合、例えば `className` を受け付ける外部コンポーネントにクラス名を渡す場合に使用してください。
 
@@ -79,7 +78,7 @@ const styles = css.create({
 
 外部のクラス名は引き続き結合できますが、重複するプロパティはCSSカスケードに従います。推奨される[`@plumeria/no-unresolved-composition`](/ja/docs/api/plugins/eslint-plugin)ルールは、`css.use()`の結果が別のクラス名と結合された場合、または`clsx`などのヘルパーに渡された場合にエラーを報告します。
 
-[関数キー](/ja/docs/api/javascript/create#動的な値-dynamic-values)は`css.use()`を介して渡すことができず、ビルドはそこで停止します：その値は`style`のCSS変数として要素に到達しますが、クラス名文字列ではそれを受け入れることができません。`sx`で適用してください。`css.use()`に到達するプロパティは、[StaticStyles](/ja/docs/api/types/StaticStyles)を使用して呼び出し場所で1つを拒否できます。
+[関数キー](/ja/docs/api/javascript/create#dynamic-values)は`css.use()`を介して渡すことができず、ビルドはそこで停止します：その値は`style`のCSS変数として要素に到達しますが、クラス名文字列ではそれを受け入れることができません。`sx`で適用してください。`css.use()`に到達するプロパティは、[StaticStyles](/ja/docs/api/types/StaticStyles)を使用して呼び出し場所で1つを拒否できます。
 
 ### 例 [#example-1]
 
