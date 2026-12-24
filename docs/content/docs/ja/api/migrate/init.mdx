@@ -16,7 +16,6 @@ npx @plumeria/init
 ✔ detected  next  pnpm  typescript
 
   ➡︎ install  @plumeria/core @plumeria/next-plugin @plumeria/eslint-plugin rimraf
-  + write    plumeria.d.ts     sx
   ~ patch    next.config.ts    withPlumeria(...)
   ~ patch    eslint.config.ts  plumeria.configs.recommended
   ~ patch    package.json      predev: rimraf .next, prebuild: rimraf .next
@@ -50,7 +49,7 @@ Apply? (Y/n)
 
 ### スタイルを渡す JSX の prop はどれか [#which-jsx-prop-carries-styles]
 
-`sx`、別の名前を付けない限りです。名前を変更したプロパティはプラグインに`styleProp`として書き込まれ、同時に`plumeria.d.ts`に宣言されるため、二者は矛盾することはできません。タイプチェックでは不一致が検出されますが、コンパイル時に削除されることはありません。
+別の名前を指定しなければ `sx` です。名前を変えると、プラグインの `styleProp` と `plumeria.d.ts` の両方に同じ名前が書き込まれるので、ずれることはありません。名前が一致しなくても型チェックは通りますが、ビルド時に prop が変換されません。
 
 名前が変更されたプロパティは、TypeScriptが宣言できる識別子である場合、およびReactが名前を自由に使える場合を除き、拒否されます。`className`、`style`、`key`、`ref`、`children`は、プロンプトからおよび`--style-prop`から同様に拒否されます。
 
@@ -66,7 +65,7 @@ Apply? (Y/n)
 
 | ファイル | 何がそれに着くのですか |
 | --- | --- |
-| `plumeria.d.ts` | プロジェクトに1つある場合、`src/`でTypeScriptが読み込むスタイリングプロップ |
+| `plumeria.d.ts` | スタイル用 prop の名前を変えた場合だけ作成し、その名前を TypeScript に登録します。`src/` があればその中に置きます |
 | バンドラー構成 | プラグイン、そして回答者が選択したオプション |
 | `eslint.config.ts` | `plumeria.configs.recommended`、要求されたルール、そしてスタイルプロパティが再名されたときには `settings.plumeria.styleProp` |
 | `package.json` | esbuildとBunでは、`build`スクリプトの前に`plumeria-lint --`を、Next.jsでは`dev`と`build`の前に`rimraf .next`を使用してください。 |
