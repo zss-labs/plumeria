@@ -8,7 +8,7 @@ type AtomicClassStyleFor<P extends string, V>;
 export type { AtomicClassStyleFor };
 ```
 
-`AtomicClassStyleFor` は、[関数で作ったスタイル](/ja/docs/api/javascript/create#動的な値-dynamic-values)の中の一つの項目の型です。[AtomicClassNameFor](/ja/docs/api/types/AtomicClassNameFor) と同じく、プロパティ名の情報を持つ文字列です。さらに、どの方法で値を要素に渡すかも区別できます。
+`AtomicClassStyleFor` は、[関数で作ったスタイル](/ja/docs/api/javascript/create#dynamic-values)の中の一つの項目の型です。[AtomicClassNameFor](/ja/docs/api/types/AtomicClassNameFor) と同じく、プロパティ名の情報を持つ文字列です。さらに、どの方法で値を要素に渡すかも区別できます。
 
 静的なクラス名は `className` に渡せます。動的なスタイルには、呼び出す側で計算した CSS 変数も含まれます。クラス名だけではこの値を渡せないので、要素の `sx` に渡します。
 
