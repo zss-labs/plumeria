@@ -163,7 +163,7 @@ export const detectPackageManager = (
   const own = named(manifest.packageManager?.split('@')[0]);
   if (own) return own;
 
-  for (let dir = root; ; ) {
+  for (let dir = root; ;) {
     for (const [lockfile, manager] of LOCKFILES) {
       if (fs.existsSync(path.join(dir, lockfile))) return manager;
     }
