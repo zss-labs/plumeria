@@ -3282,15 +3282,13 @@ function runScan(scanCwd: string, styleProp: string): Tables {
         )
           return null;
         const key = unwrapExpression(expr.property.expression);
-        if (
-          !(
-            key.type === 'Identifier' ||
-            key.type === 'StringLiteral' ||
-            key.type === 'NumericLiteral' ||
-            (key.type === 'MemberExpression' &&
-              key.property.type === 'Identifier')
-          )
-        )
+        if (!(
+          key.type === 'Identifier' ||
+          key.type === 'StringLiteral' ||
+          key.type === 'NumericLiteral' ||
+          (key.type === 'MemberExpression' &&
+            key.property.type === 'Identifier')
+        ))
           return null;
         const varName = expr.object.value;
         const hash =
