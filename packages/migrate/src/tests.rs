@@ -2176,3 +2176,37 @@ fn styled_components_follow_a_grouped_module_through_renamed_reexports() {
     }
     assert!(kinds(&[("src/index.ts", "export { Table as Grid } from 'some-package';\n")], named, "tone=\"red\"").is_empty());
 }
+
+#[test]
+fn styled_components_hold_matching_exports_in_the_imported_workspace_package() {
+    let sheet = "import styled from 'styled-components';\nexport const Box = styled.a`margin: 0;`;\nexport const Free = styled.b`margin: 0;`;\n";
+    let plan = |source: &str, prop: &str| {
+        let user = format!("import {{ Box as Link }} from '{source}';\nexport const App = () => <Link {prop} />;\n");
+        let sources = vec![
+            ("ui/src/a.tsx".to_string(), sheet.to_string()),
+            ("ui/src/b.tsx".to_string(), sheet.to_string()),
+            ("ui/demo/app.tsx".to_string(), sheet.to_string()),
+            ("app.tsx".to_string(), user),
+        ];
+        let manifests = [
+            ("ui/package.json", r#"{"name":"@acme/ui"}"#.to_string()),
+            ("ui/demo/package.json", r#"{"name":"demo"}"#.to_string()),
+        ];
+        crate::emotion::plan_with_packages(&sources, None, "sx", &crate::emotion::STYLED_COMPONENTS, manifests.into_iter())
+    };
+    for (prop, kind) in [("tone='red'", "styled-prop"), ("className='x'", "styled-classname"), ("as='b'", "styled-as")] {
+        for source in ["@acme/ui", "@acme/ui/buttons"] {
+            let out = plan(source, prop);
+            for file in &out[..2] {
+                assert_eq!(file.holds.iter().map(|h| h.kind).collect::<Vec<_>>(), [kind]);
+                let text = file.rewritten.as_deref().unwrap();
+                assert!(text.contains("Box = styled.a`") && text.contains("Free = plumeriaStyled.b("), "{text}");
+            }
+            assert!(out[2].holds.is_empty());
+        }
+    }
+    let out = plan("demo", "as='b'");
+    assert!(out[..2].iter().all(|file| file.holds.is_empty()));
+    assert_eq!(out[2].holds[0].kind, "styled-as");
+    assert!(plan("@acme/ui-kit", "tone='red'").iter().all(|file| file.holds.is_empty()));
+}
