@@ -8,11 +8,9 @@ import { Tab, Tabs } from 'component/Tabs';
 import MarkerExtended from 'component/MarkerExtended';
 
 ```ts
-export type marker = (id: string, pseudo: string) => Marker;
-export const marker: marker;
+export function marker(id: string, pseudo: string): Marker;
 
-export type extended = <I extends string, P extends string>(id: I, pseudo: P) => Extended<I, P>;
-export const extended: extended;
+export function extended<I extends string, P extends string>(id: I, pseudo: P): Extended<I, P>;
 ```
 
 `marker` と `extended` はペアです：子要素はコンビネーターを使用せず、それらの間のパスを名付けずに祖先の状態に応答します。スタイルは **原子的** に保たれます。
