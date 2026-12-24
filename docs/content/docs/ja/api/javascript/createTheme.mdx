@@ -14,8 +14,7 @@ type CreateTheme = {
   };
 };
 
-export type createTheme = <const T extends CreateTheme>(themeSelector: CreateThemeSelector, rule: T) => CreateThemeReturnType<T>;
-export const createTheme: createTheme;
+export function createTheme<const T extends CreateTheme>(themeSelector: CreateThemeSelector, rule: T): CreateThemeReturnType<T>;
 ```
 
 `createTheme`はカスタムテーマ用のスコープ付きCSS変数を定義します。生成される各変数の名はユニークなハッシュで始まりますので、他のテーマやグローバルなCSS変数と衝突することはできません。
