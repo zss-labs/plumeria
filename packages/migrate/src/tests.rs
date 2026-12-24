@@ -2078,3 +2078,40 @@ fn an_import_without_names_stays_for_the_types_it_augments() {
     }
     assert!(styled[0].rewritten.is_none());
 }
+
+#[test]
+fn styled_components_hold_a_component_given_props_it_would_not_filter() {
+    let sheet = "import styled from 'styled-components';\nexport const Box = styled.a`margin: 0;`;\nexport const Free = styled.b`margin: 0;`;\n";
+    let kinds = |props: &str| {
+        let user = format!("import {{ Box, Free }} from './ui';\nexport const App = () => <><Box {props} /><Free id=\"a\" /></>;\n");
+        let out = styled_plan(&[("src/ui.tsx", sheet), ("src/App.tsx", &user)]);
+        let text = out[0].rewritten.clone().unwrap();
+        assert!(text.contains("Free = plumeriaStyled.b(") || text.contains("Free = styled.b({"), "{text}");
+        assert_eq!(text.contains("Box = styled.a`"), !out[0].holds.is_empty(), "{props} {text}");
+        out[0].holds.iter().map(|h| h.kind).collect::<Vec<_>>()
+    };
+    for props in ["className=\"x\"", "$on className={x}", "{...{ className: 'x' }}", "{...rest} className=\"x\""] {
+        assert_eq!(kinds(props), ["styled-classname"], "{props}");
+    }
+    for props in ["$on", "tone=\"red\"", "active", "{...{ $on: true }}"] {
+        assert_eq!(kinds(props), ["styled-prop"], "{props}");
+    }
+    for props in ["", "href=\"/\" onClick={go} aria-label=\"a\" data-x=\"1\" key=\"k\" ref={r} style={s} sx={s}", "crossOrigin=\"\" referrerPolicy=\"origin\""] {
+        assert!(kinds(props).is_empty(), "{props}");
+    }
+    assert_eq!(kinds("as=\"b\" className=\"x\""), ["styled-as"]);
+}
+
+#[test]
+fn styled_components_follow_a_member_only_through_a_grouped_module() {
+    let sheet = "import styled from 'styled-components';\nexport const Root = styled.a`margin: 0;`;\n";
+    let kinds = |group: &str| {
+        let user = "import { Table } from './table';\nexport const App = () => <Table.Root tone=\"red\" />;\n";
+        let out = styled_plan(&[("src/ui.tsx", sheet), ("src/table.ts", group), ("src/App.tsx", user)]);
+        out[0].holds.iter().map(|h| h.kind).collect::<Vec<_>>()
+    };
+    assert!(kinds("import { Table } from 'some-package';\nexport { Table };\n").is_empty());
+    assert_eq!(kinds("export * as Table from './ui';\n"), ["styled-prop"]);
+    assert_eq!(kinds("import * as Table from './ui';\nexport { Table };\n"), ["styled-prop"]);
+    assert_eq!(kinds("import { Root } from './ui';\nexport const Table = { Root };\n"), ["styled-value"]);
+}
