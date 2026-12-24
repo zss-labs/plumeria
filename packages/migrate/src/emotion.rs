@@ -2860,13 +2860,21 @@ pub fn plan(sources: &[(String, String)], paths: Option<&Paths>, style_prop: &st
             scan_file(file, text, style_prop, lib, &exports, &links)
         })
         .collect();
-    let grouped: FxHashSet<&str> = modules
-        .values()
-        .flat_map(|module| {
-            let forwards = module.forwards.iter().filter(|(_, (_, imported))| imported == "*").map(|(name, _)| name.as_str());
-            module.namespaces.keys().map(String::as_str).chain(forwards)
-        })
-        .collect();
+    let mut grouped: FxHashSet<&str> = modules.values().flat_map(|module| module.namespaces.keys().map(String::as_str)).collect();
+    grouped.insert("*");
+    loop {
+        let known = grouped.len();
+        for module in modules.values() {
+            for (name, (_, imported)) in &module.forwards {
+                if grouped.contains(imported.as_str()) {
+                    grouped.insert(name);
+                }
+            }
+        }
+        if grouped.len() == known {
+            break;
+        }
+    }
     let uses: OnceCell<Vec<Vec<(Reach, u32, &'static str)>>> = OnceCell::new();
     let reached = |components: &[Vec<String>]| -> Vec<(usize, Option<String>, Hold)> {
         let mut found = Vec::new();
