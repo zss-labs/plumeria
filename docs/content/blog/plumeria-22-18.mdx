@@ -1,0 +1,75 @@
+---
+title: 'Plumeria 22.18'
+description: 'React projects get the sx type without a plumeria.d.ts, and files with many definitions compile and type-check faster.'
+date: '2026-12-24'
+---
+
+import { GitHubUser } from 'component/GitHubUser'
+
+<div style={{ display: 'flex', gap: 16, margin: '24px 0' }}>
+  <GitHubUser username="refirst11" subtext="Plumeria Core" />
+  <GitHubUser username="Anionix" subtext="Plumeria Core" />
+</div>
+
+## `sx` without a declaration file
+
+If you use `sx` in React, you no longer need `plumeria.d.ts`. The type comes with `@plumeria/core`, and one import anywhere in the project makes it available in every file.
+
+```tsx
+import * as css from '@plumeria/core';
+
+const styles = css.create({
+  title: { color: 'teal' },
+});
+
+export const Title = () => <h1 sx={styles.title}>Plumeria</h1>;
+```
+
+An existing `plumeria.d.ts` still works. With the default `sx`, you can delete it.
+
+## Renaming the prop
+
+If you set a custom `styleProp`, register the same name:
+
+```ts title="plumeria.d.ts"
+import '@plumeria/core';
+
+declare module '@plumeria/core' {
+  interface Register {
+    styleProp: 'classStyle';
+  }
+}
+```
+
+`classStyle` then replaces `sx`, so writing `sx` by mistake is a type error.
+
+`@plumeria/init` follows the same rule. It writes `plumeria.d.ts` only when you choose another name.
+
+Solid, Qwik and Preact keep their JSX types in their own packages, so they still need the [declaration in your project](/docs/installation/frameworks#the-styling-prop).
+
+## Files with many definitions
+
+For each `css.create` call, the compiler copied every definition above it in the file. Twice the definitions took up to four times as long. It now reads them in place.
+
+| `css.create` calls in one file | 22.17 | 22.18 |
+| --- | --- | --- |
+| 500 | 32 ms | 20 ms |
+| 1,000 | 57 ms | 22 ms |
+| 2,000 | 181 ms | 44 ms |
+| 4,000 | 644 ms | 91 ms |
+
+TypeScript had a similar cost. The API is now declared as functions, and checking a file with 1,000 calls takes 0.25 s instead of 0.33 s with TypeScript 7.0.
+
+These are generated files measured on an Apple silicon Mac. In a project with a few definitions per file, you will not notice a difference.
+
+## What stays the same
+
+- The generated CSS and class names do not change.
+- The API is called the same way.
+
+## 22.18.0 (Dec 24, 2026)
+
+- Feat: Type the `sx` prop on React elements without a `plumeria.d.ts`, and rename it through `Register`.
+- Update: `init` writes `plumeria.d.ts` only when the styling prop is renamed.
+- Perf: Scan files with many definitions in linear time instead of copying every earlier definition for each one.
+- Perf: Declare the API as functions so TypeScript checks files with many `css.create` calls faster.
