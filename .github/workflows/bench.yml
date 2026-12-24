@@ -29,7 +29,7 @@ jobs:
       sha: ${{ steps.baseline.outputs.sha }}
       label: ${{ steps.baseline.outputs.label }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: refs/pull/${{ github.event.pull_request.number }}/head
           fetch-depth: 0
@@ -81,11 +81,11 @@ jobs:
             script: bench-compare-compile.js
     steps:
       # Rebuild both revisions on this runner to avoid comparing past machines.
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: refs/pull/${{ github.event.pull_request.number }}/head
 
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: ${{ needs.baseline.outputs.sha }}
           path: .bench-base
@@ -93,7 +93,7 @@ jobs:
 
       - uses: ./.github/actions/setup-node
 
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo
           key: turbo-${{ runner.os }}-${{ github.sha }}
@@ -115,7 +115,7 @@ jobs:
       - name: Record the parse call verdict
         run: printf '%s' '${{ steps.bench.outputs.regressed }}' > "regressed-${{ matrix.id }}.txt"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bench-${{ matrix.id }}
           path: |
@@ -127,7 +127,7 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: bench-*
           merge-multiple: true
