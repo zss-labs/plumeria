@@ -2210,3 +2210,54 @@ fn styled_components_hold_matching_exports_in_the_imported_workspace_package() {
     assert_eq!(out[2].holds[0].kind, "styled-as");
     assert!(plan("@acme/ui-kit", "tone='red'").iter().all(|file| file.holds.is_empty()));
 }
+
+#[test]
+fn styled_components_hold_a_child_a_parent_in_another_file_selects_by_tag() {
+    let held = |parent: &str, app: &str| {
+        let list = format!("import styled, {{ css }} from 'styled-components';\n{parent}\n");
+        let item = "import styled from 'styled-components';\nexport const Item = styled.li`margin-top: 0;`;\nexport const Other = styled.li`margin-top: 0;`;\n";
+        let base = "import styled from 'styled-components';\nexport const Base = styled.ul`li { margin-top: 1px; }`;\n";
+        let app = format!("import {{ List, Plain }} from './list';\nimport {{ Item, Other }} from './index';\nexport const App = () => {app};\n");
+        let files = [("src/list.tsx", list.as_str()), ("src/item.tsx", item), ("src/base.tsx", base), ("src/index.ts", "export * from './item';\n"), ("src/App.tsx", app.as_str())];
+        let out = styled_plan(&files);
+        let text = out[1].rewritten.clone().unwrap_or_default();
+        assert_eq!(text.contains("Item = styled.li`"), !out[1].holds.is_empty(), "{parent} {app} {text}");
+        assert!(text.contains("Other = plumeriaStyled.li(") || text.contains("Other = styled.li("), "{text}");
+        assert!(out[1].holds.iter().all(|h| h.kind == "styled-selected" && h.detail.starts_with("Item at src/App.tsx:3:")), "{:?}", out[1].holds);
+        !out[1].holds.is_empty()
+    };
+    let list = "export const List = styled.ul`li { margin-top: 1px; }`;";
+    for app in [
+        "<List><Item /></List>",
+        "<List><div>{rows.map((r) => <Item key={r} />)}</div></List>",
+        "<List><Panel><Item /></Panel></List>",
+        "<><Other /><List>{on && <Item />}</List></>",
+    ] {
+        assert!(held(list, app), "{app}");
+    }
+    for app in ["<><List /><Item /></>", "<Item><List /></Item>", "<div><Item /></div>"] {
+        assert!(!held(list, app), "{app}");
+    }
+    for parent in [
+        "export const List = styled(Box)`> * { margin: 1px; }`;",
+        "const mix = css`li { margin: 1px; }`;\nexport const List = styled.ul`${mix}`;",
+        "import { Base } from './base';\nexport const List = styled(Base)`color: red;`;",
+        "export const List = styled.ul({ '& > li': { margin: 1 } });",
+    ] {
+        assert!(held(parent, "<List><Item /></List>"), "{parent}");
+    }
+    for parent in ["export const List = styled.ul`p { margin-top: 1px; }`;", "export const List = styled.ul`margin-top: 1px;`;", "export const List = styled(Box)`&:hover { color: red; }`;"] {
+        assert!(!held(parent, "<List><Item /></List>"), "{parent}");
+    }
+}
+
+#[test]
+fn styled_components_report_a_child_selected_in_its_own_file_once() {
+    let out = styled_plan(&[(
+        "src/a.tsx",
+        "import styled from 'styled-components';\nconst List = styled.ul`li { margin-top: 1px; }`;\nconst Item = styled.li`margin-top: 0;`;\nconst Free = styled.b`margin: 0;`;\nexport const App = () => <List><Item /></List>;\n",
+    )]);
+    assert_eq!(out[0].holds.iter().filter(|h| h.kind == "styled-selected").map(|h| h.detail.as_str()).collect::<Vec<_>>(), ["Item"]);
+    let text = out[0].rewritten.as_deref().unwrap();
+    assert!(text.contains("Item = styled.li`") && text.contains("Free = plumeriaStyled.b("), "{text}");
+}
