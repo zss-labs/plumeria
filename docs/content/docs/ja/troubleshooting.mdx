@@ -43,7 +43,7 @@ Plumeria はビルド時にスタイルを処理します。問題は多くの�
 次の四点を順に確認してください。
 
 1. **スタイル用 prop の名前が違う。**
-   バンドラーの設定（`withPlumeria` または unplugin の `styleProp`）と `plumeria.d.ts` の名前をそろえます。違っていると、型チェックは通っても prop が変換されず、DOM に `sx` が残ってクラスが付きません。[prop の型宣言](/ja/docs/api/types/Style#スタイリング-prop-を宣言する-declaring-the-styling-prop)
+   バンドラーの設定（`withPlumeria` または unplugin の `styleProp`）と `plumeria.d.ts` の名前をそろえます。違っていると、型チェックは通っても prop が変換されず、DOM に `sx` が残ってクラスが付きません。[prop の型宣言](/ja/docs/api/types/Style#declaring-the-styling-prop)
 2. **ファイルがコンパイル対象から外れている。**
    狭すぎる `include` や、ファイルに一致する `exclude` がないか確認します。標準では js、jsx、ts、tsx が対象で、`node_modules`、`dist`、`.next` は除外されます。
 3. **独自の prop で渡すファイルに import がない。**
