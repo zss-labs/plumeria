@@ -7,8 +7,7 @@ stability: Frozen
 import { Tab, Tabs } from 'component/Tabs';
 
 ```ts
-export type keyframes = <const T extends Keyframes>(rule: T) => string;
-export const keyframes: keyframes;
+export function keyframes<const T extends Keyframes>(rule: T): string;
 ```
 
 `keyframes()` defines an `@keyframes` rule and returns its name, a unique hash inlined at build time, for use as `animationName`.
