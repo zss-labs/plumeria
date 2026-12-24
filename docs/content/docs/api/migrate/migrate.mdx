@@ -45,7 +45,7 @@ src/theme.css.ts
         Only style, styleVariants and keyframes are converted. Move the rest out by hand, then run again.
 ```
 
-For emotion, styled-components, stylex and tailwindcss, a hold leaves the whole file untouched. For CSS Modules and vanilla-extract, it leaves the stylesheet and the references to it as written; a file that also imports a stylesheet that converts still has those references rewritten. A converted stylesheet is replaced by its `.styles.ts` (`.styles.js` for a `.css.js`) and the original is removed. A run with any hold exits with a failure code, `--dry-run` included.
+For emotion, stylex and tailwindcss, a hold leaves the whole file untouched. For styled-components, it leaves the component: the others in the file move to `@plumeria/react`, imported as `plumeriaStyled` while the old `styled` is still in use. A component that another one wraps or selects stays too. With `--to sx`, the whole file stays. For CSS Modules and vanilla-extract, it leaves the stylesheet and the references to it as written; a file that also imports a stylesheet that converts still has those references rewritten. A converted stylesheet is replaced by its `.styles.ts` (`.styles.js` for a `.css.js`) and the original is removed. A run with any hold exits with a failure code, `--dry-run` included.
 
 ### css-modules
 
