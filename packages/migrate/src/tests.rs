@@ -2141,11 +2141,11 @@ fn styled_components_hold_a_component_a_held_style_selects_by_tag() {
     ] {
         assert_eq!(moved(held), "BI", "{held}");
     }
-    for held in ["> * { margin-top: 1px; }", "> :first-child { margin: 0; }", "& [hidden] { margin: 0; }", ".x > :not(:last-child) { margin: 0; }"] {
+    for held in ["> * { margin-top: 1px; }", "> :first-child { margin: 0; }", "& > [data-x] { margin: 0; }", "[data-x] { margin: 0; }", ".a, [data-x]:hover { margin: 0; }", "& [hidden] { margin: 0; }", ".x > :not(:last-child) { margin: 0; }"] {
         assert_eq!(moved(&format!("const Z = styled(X)`{held}`;")), "", "{held}");
     }
     for held in [
-        "const Z = styled(X)`:hover { color: red; } &.p { color: red; } &-p { color: red; } .p, #p, [p] { color: red; }`;",
+        "const Z = styled(X)`:hover { color: red; } &.p { color: red; } &-p { color: red; } .p, #p, &[p], &:not([p]), &:not(.a)[p] { color: red; }`;",
         "const Z = styled(X)`transition: p 1s; /* p { */ color: red;\n// p {\n`;",
         "const G = createGlobalStyle`p { margin: 0; }`;",
     ] {
