@@ -1,10 +1,12 @@
+/// <reference path="./sx.d.ts" />
+
 /**
- * Type definitions. Without runtime implementation.\
- * Bundler plugin required.
+ * Type definitions only. No runtime implementation.\
+ * Requires a Plumeria bundler plugin.
  * ```ts
- * type create = <const T extends Record<string, CreateStyleValue>>(rule: T)=> CreateReturnType<T>;
+ * type create = <const T extends Record<string, CreateStyleValue>>(rule: T) => CreateReturnType<T>;
  * type createTheme = <const T extends CreateTheme>(themeSelector: CreateThemeSelector, rule: T) => CreateThemeReturnType<T>;
- * type createStatic = <const T extends CreateStatic>(rule: T)=> T;
+ * type createStatic = <const T extends CreateStatic>(rule: T) => T;
  * type keyframes = <const T extends Keyframes>(rule: T) => string;
  * type viewTransitionClass = <const T extends ViewTransition>(rule: T) => string;
  * type positionTry = <const T extends PositionTry>(rule: T) => CSSVariableKey;
@@ -52,45 +54,47 @@ declare module '@plumeria/core' {
     CSSProperties,
   };
 
-  export const create: create;
-  export type create = <const T extends Record<string, CreateStyleValue>>(
-    rule: T,
-  ) => CreateReturnType<T>;
+  export interface Register {}
 
-  export const createTheme: createTheme;
-  export type createTheme = <const T extends CreateTheme>(
+  export function create<const T extends Record<string, CreateStyleValue>>(
+    rule: T,
+  ): CreateReturnType<T>;
+  export type create = typeof create;
+
+  export function createTheme<const T extends CreateTheme>(
     themeSelector: CreateThemeSelector,
     rule: T,
-  ) => CreateThemeReturnType<T>;
+  ): CreateThemeReturnType<T>;
+  export type createTheme = typeof createTheme;
 
-  export const createStatic: createStatic;
-  export type createStatic = <const T extends CreateStatic>(rule: T) => T;
+  export function createStatic<const T extends CreateStatic>(rule: T): T;
+  export type createStatic = typeof createStatic;
 
-  export const keyframes: keyframes;
-  export type keyframes = <const T extends Keyframes>(rule: T) => string;
+  export function keyframes<const T extends Keyframes>(rule: T): string;
+  export type keyframes = typeof keyframes;
 
-  export const viewTransitionClass: viewTransitionClass;
-  export type viewTransitionClass = <const T extends ViewTransition>(
+  export function viewTransitionClass<const T extends ViewTransition>(
     rule: T,
-  ) => string;
+  ): string;
+  export type viewTransitionClass = typeof viewTransitionClass;
 
-  export const positionTry: positionTry;
-  export type positionTry = <const T extends PositionTry>(
+  export function positionTry<const T extends PositionTry>(
     rule: T,
-  ) => CSSVariableKey;
+  ): CSSVariableKey;
+  export type positionTry = typeof positionTry;
 
-  export const varType: varType;
-  export type varType = <const T extends VarType>(rule: T) => CSSVariableKey;
+  export function varType<const T extends VarType>(rule: T): CSSVariableKey;
+  export type varType = typeof varType;
 
-  export const marker: marker;
-  export type marker = (id: string, pseudo: string) => Marker;
+  export function marker(id: string, pseudo: string): Marker;
+  export type marker = typeof marker;
 
-  export const extended: extended;
-  export type extended = <I extends string, P extends string>(
+  export function extended<I extends string, P extends string>(
     id: I,
     pseudo: P,
-  ) => Extended<I, P>;
+  ): Extended<I, P>;
+  export type extended = typeof extended;
 
-  export const use: use;
-  export type use = (...rules: Style[]) => string;
+  export function use(...rules: Style[]): string;
+  export type use = typeof use;
 }
