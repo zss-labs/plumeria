@@ -1,5 +1,11 @@
 # @plumeria/migrate
 
+## 22.18.0
+
+### Minor Changes
+
+- 67ab8f7: Bump version to 22.18.0
+
 ## 22.17.0
 
 ### Minor Changes
