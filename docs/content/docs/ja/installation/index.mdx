@@ -31,12 +31,7 @@ core パッケージに入っているのは型定義だけです。ブラウザ
 pnpm i -D @plumeria/core
 ```
 
-### sx の型を読み込む
-`@plumeria/core` を入れただけでは、スタイル用 prop の型は追加されません。標準の `sx` を使う場合は、`src/plumeria.d.ts` から付属の型宣言を参照します。`src/` がなければ、プロジェクトのルートにファイルを置いてください。
-```ts title="plumeria.d.ts"
-/// <reference types="@plumeria/core/sx" />
-```
-ほかの名前を使う場合は、[prop の型宣言](/ja/docs/api/types/Style#スタイリング-prop-を宣言する-declaring-the-styling-prop)を参照してください。
+`sx` の型も一緒に入ります。ほかの名前を使う場合は、[prop の型宣言](/ja/docs/api/types/Style#declaring-the-styling-prop)を参照してください。
 
 エディターでの ESLint の設定は任意です。[Next.js](#nextjs) または [Vite](#vite) の設定に進んでも構いません。
 
