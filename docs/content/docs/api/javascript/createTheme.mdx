@@ -14,8 +14,7 @@ type CreateTheme = {
   };
 };
 
-export type createTheme = <const T extends CreateTheme>(themeSelector: CreateThemeSelector, rule: T) => CreateThemeReturnType<T>;
-export const createTheme: createTheme;
+export function createTheme<const T extends CreateTheme>(themeSelector: CreateThemeSelector, rule: T): CreateThemeReturnType<T>;
 ```
 
 `createTheme` defines scoped CSS variables for custom themes.  
