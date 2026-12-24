@@ -34,7 +34,7 @@ export async function GET(_req: Request, { params }: { params: { slug: string[] 
         height: '100%',
         fontFamily: 'Geist Mono',
         fontSize: 60,
-        fontWeight: 700,
+        fontWeight: 400,
         color: '#fff',
         backgroundImage: `url(${card})`,
         backgroundSize: '1200px 630px',
