@@ -1949,3 +1949,119 @@ fn styled_components_prefer_an_explicit_reexport_over_export_star() {
     assert!(out[1].holds.is_empty(), "{:?}", out[1].holds);
     assert_eq!(out[1].renamed.as_deref(), Some("src/B.tsx"));
 }
+
+fn styled_plan(files: &[(&str, &str)]) -> Vec<crate::emotion::Outcome> {
+    let sources: Vec<(String, String)> = files.iter().map(|(f, t)| (f.to_string(), t.to_string())).collect();
+    crate::emotion::plan(&sources, None, "sx", &crate::emotion::STYLED_COMPONENTS)
+}
+
+#[test]
+fn styled_components_convert_the_components_beside_a_hold() {
+    let out = styled_plan(&[(
+        "src/App.tsx",
+        "import styled, { useTheme } from 'styled-components';\n\nconst Box = styled.div`\n  margin: 0;\n`;\nconst Tone = styled.p`\n  color: ${(p) => p.theme.tone};\n`;\n",
+    )]);
+    assert_eq!(
+        out[0].rewritten.as_deref().unwrap(),
+        "import styled, { useTheme } from 'styled-components';\nimport { styled as plumeriaStyled } from '@plumeria/react';\n\nconst Box = plumeriaStyled.div({\n  margin: '0',\n});\nconst Tone = styled.p`\n  color: ${(p) => p.theme.tone};\n`;\n"
+    );
+    assert_eq!(out[0].holds.iter().map(|h| h.kind).collect::<Vec<_>>(), ["unsupported-api", "dynamic-value"]);
+
+    let again = styled_plan(&[(
+        "src/App.tsx",
+        "import styled from 'styled-components';\nimport { styled as plumeriaStyled } from '@plumeria/react';\nconst A = plumeriaStyled.div({ margin: 0 });\nconst B = styled.p`margin: 0;`;\n",
+    )]);
+    assert_eq!(
+        again[0].rewritten.as_deref().unwrap(),
+        "import { styled as plumeriaStyled } from '@plumeria/react';\nconst A = plumeriaStyled.div({ margin: 0 });\nconst B = plumeriaStyled.p({\n  margin: '0',\n});\n"
+    );
+    assert!(again[0].holds.is_empty(), "{:?}", again[0].holds);
+}
+
+#[test]
+fn styled_components_keep_the_name_when_no_styled_is_left() {
+    let out = styled_plan(&[(
+        "src/App.tsx",
+        "import styled, { createGlobalStyle } from 'styled-components';\nconst Global = createGlobalStyle`body { margin: 0; }`;\nconst Box = styled.div`margin: 0;`;\n",
+    )]);
+    assert!(
+        out[0].rewritten.as_deref().unwrap().starts_with(
+            "import { createGlobalStyle } from 'styled-components';\nimport { styled } from '@plumeria/react';\nconst Global = createGlobalStyle`body"
+        ),
+        "{:?}",
+        out[0].rewritten
+    );
+    assert_eq!(out[0].holds.iter().map(|h| h.detail.as_str()).collect::<Vec<_>>(), ["createGlobalStyle"]);
+}
+
+#[test]
+fn styled_components_leave_what_the_rest_of_the_project_still_needs() {
+    let sheet = "import styled, { keyframes } from 'styled-components';\nconst spin = keyframes`to { rotate: 1turn; }`;\nexport const Free = styled.i`margin: 0;`;\nexport const Base = styled.a`margin: 0;`;\nexport const Wide = styled(Base)`width: 1px;`;\nexport const Icon = styled.b`margin: 0;`;\nexport const Row = styled.p`${Icon} { margin: 1px; }`;\nexport const Tab = styled.u`margin: 0;`;\nexport const Spin = styled.s`animation: ${spin} 1s;`;\n";
+    let user = "import { Tab as T } from './ui';\nexport const App = () => <T as=\"a\" />;\n";
+    let out = styled_plan(&[("src/ui.tsx", sheet), ("src/App.tsx", user)]);
+    let text = out[0].rewritten.as_deref().unwrap();
+    assert_eq!(text.matches("plumeriaStyled.").count(), 1, "{text}");
+    assert!(text.contains("export const Free = plumeriaStyled.i({"));
+    assert!(out[0].holds.iter().any(|h| h.kind == "styled-as" && h.detail == "Tab at src/App.tsx:2:26"), "{:?}", out[0].holds);
+    assert!(out[1].rewritten.is_none());
+}
+
+#[test]
+fn styled_components_rename_a_partly_converted_file_only_when_no_path_names_it() {
+    let sheet = "import styled from 'styled-components';\nexport const Box = styled.div`margin: 0;`;\nexport const Wide = styled(Link)`margin: 0;`;\n";
+    let out = styled_plan(&[("src/ui.ts", sheet), ("src/App.tsx", "import { Box } from './ui';\n")]);
+    assert_eq!(out[0].renamed.as_deref(), Some("src/ui.tsx"));
+    for user in ["import { Box } from './ui.ts';\n", "jest.mock('./ui.ts');\n"] {
+        assert!(styled_plan(&[("src/ui.ts", sheet), ("src/App.tsx", user)])[0].rewritten.is_none(), "{user}");
+    }
+}
+
+#[test]
+fn styled_components_hold_values_the_compiler_refuses() {
+    let out = styled_plan(&[
+        ("src/size.ts", "export const H = 40;\n"),
+        (
+            "src/ui.tsx",
+            "import styled from 'styled-components';\nimport { H } from './size';\nconst W = 8;\nconst A = styled.a`height: ${H}px;`;\nconst B = styled.b`margin: 0 !important;`;\nconst C = styled.i`width: ${W}px;`;\n",
+        ),
+    ]);
+    assert_eq!(out[1].holds.iter().map(|h| h.kind).collect::<Vec<_>>(), ["dynamic-value", "important"]);
+    let text = out[1].rewritten.as_deref().unwrap();
+    assert!(text.contains("const C = plumeriaStyled.i({") && text.contains("A = styled.a`") && text.contains("B = styled.b`"), "{text}");
+}
+
+#[test]
+fn styled_components_read_important_as_the_compiler_does() {
+    let held = |code: &str| to_styled(code).holds.iter().any(|h| h.kind == "important");
+    for value in ["0 !important", "0 !IMPORTANT", "0 ! important", "0!important", "0 ! /* x */ Important"] {
+        assert!(held(&format!("const A = styled.a({{ margin: '{value}' }});")), "{value}");
+        assert!(held(&format!("const M = '{value}';\nconst A = styled.a({{ ':hover': {{ margin: M }} }});")), "{value}");
+        assert!(held(&format!("const S = {{ m: '{value}' }};\nconst A = styled.a({{ margin: S.m }});")), "{value}");
+    }
+    assert!(held("const A = styled.a`margin: 0 ! IMPORTANT;`;"));
+    for code in [
+        "const A = styled.a`content: '!important';`;",
+        "const A = styled.a({ content: '\"a !important\"' });",
+        "const A = styled.a({ backgroundImage: 'url(\"!important\")' });",
+        "const M = '0 !important';\nconst A = styled.a({ margin: 0 });",
+    ] {
+        let out = to_styled(code);
+        assert!(out.holds.is_empty() && out.rewritten.is_some(), "{code} {:?}", out.holds);
+    }
+}
+
+#[test]
+fn styled_components_judge_a_component_the_same_alone_or_beside_a_hold() {
+    for (code, kind) in [
+        ("let A = styled.a`margin: 0;`;\n", "styled-not-const"),
+        ("const A: React.FC = styled.a`margin: 0;`;\n", "styled-type-annotation"),
+        ("const { A } = styled.a`margin: 0;`;\n", "destructured-style"),
+        ("const A = styled.a`margin: 0 !IMPORTANT;`;\n", "important"),
+    ] {
+        for beside in ["", "const Z = styled(Link)`margin: 0;`;\n"] {
+            let out = styled_plan(&[("src/a.tsx", &format!("import styled from 'styled-components';\n{code}{beside}"))]);
+            assert!(out[0].rewritten.is_none(), "{code}{beside}");
+            assert_eq!(out[0].holds.iter().filter(|h| h.kind == kind).count(), 1, "{code}{beside} {:?}", out[0].holds);
+        }
+    }
+}
