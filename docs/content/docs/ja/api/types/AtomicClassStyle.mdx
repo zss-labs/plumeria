@@ -8,7 +8,7 @@ type AtomicClassStyle<T>;
 export type { AtomicClassStyle };
 ```
 
-`AtomicClassStyle` は、[関数で定義したスタイル](/ja/docs/api/javascript/create#動的な値-dynamic-values)を呼んだ結果一つを表します。[AtomicStyle](/ja/docs/api/types/AtomicStyle) と同じように、型引数には必要なプロパティを書きます。関数の結果は、実際に返すプロパティに応じて型が決まります。静的なスタイルは受け付けません。
+`AtomicClassStyle` は、[関数で定義したスタイル](/ja/docs/api/javascript/create#dynamic-values)を呼んだ結果一つを表します。[AtomicStyle](/ja/docs/api/types/AtomicStyle) と同じように、型引数には必要なプロパティを書きます。関数の結果は、実際に返すプロパティに応じて型が決まります。静的なスタイルは受け付けません。
 
 呼び出す側で計算した値は、CSS 変数として要素に届きます。そのため動的なスタイルは `sx` に渡します。クラス名だけを受け取る prop と区別するのは、この値も要素に届けるためです。
 
