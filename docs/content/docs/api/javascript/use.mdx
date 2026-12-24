@@ -51,8 +51,7 @@ function Component({ active }) {
 
 ## css.use()
 ```ts
-export type use = (...rules: Style[]) => string;
-export const use: use;
+export function use(...rules: Style[]): string;
 ```
 `css.use()` converts styles into a string of class names. Use it where the `sx` prop is not available, for example when passing a class name to an external component that only accepts `className`.
 
