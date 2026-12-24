@@ -715,26 +715,41 @@ fn as_uses(file: &str, text: &str) -> Vec<(Reach, u32, &'static str)> {
     reaches
 }
 
+struct ExplicitImport {
+    span: Span,
+    specifier: String,
+    target: String,
+}
+
+#[derive(Default)]
+struct ExplicitImports {
+    rewrite: Vec<ExplicitImport>,
+    pinned: Vec<ExplicitImport>,
+}
+
 fn explicit_imports(
     modules: &FxHashMap<String, Module>,
     paths: Option<&Paths>,
     importer: &str,
     text: &str,
-    target: &str,
-) -> (Vec<(Span, String)>, Vec<(Span, String)>) {
-    let Some((_, extension)) = target.rsplit_once('.') else { return Default::default() };
+) -> ExplicitImports {
     let Ok(source_type) = SourceType::from_path(importer) else { return Default::default() };
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, text, source_type).parse();
     let mut specifiers = Specifiers::default();
     specifiers.visit_program(&parsed.program);
-    let names_target = |(_, specifier): &(Span, String)| {
-        specifier.ends_with(&format!(".{extension}"))
-            && resolve_file(modules, paths, importer, specifier).as_deref() == Some(target)
+    let explicit = |(span, specifier): (Span, String)| {
+        let (_, extension) = specifier.rsplit_once('.')?;
+        if !SOURCES.contains(&extension) {
+            return None;
+        }
+        let target = resolve_file(modules, paths, importer, &specifier)?;
+        target.ends_with(&format!(".{extension}")).then_some(ExplicitImport { span, specifier, target })
     };
-    let rewrite = specifiers.0.into_iter().filter(names_target).collect();
-    let pinned = specifiers.1.into_iter().filter(names_target).collect();
-    (rewrite, pinned)
+    ExplicitImports {
+        rewrite: specifiers.0.into_iter().filter_map(explicit).collect(),
+        pinned: specifiers.1.into_iter().filter_map(explicit).collect(),
+    }
 }
 
 fn resolve_file(modules: &FxHashMap<String, Module>, paths: Option<&Paths>, importer: &str, specifier: &str) -> Option<String> {
@@ -2429,6 +2444,9 @@ pub fn plan(sources: &[(String, String)], paths: Option<&Paths>, style_prop: &st
                         (name.clone(), (0..components.len()).filter(|&i| components[i].contains(name)).collect())
                     }
                 };
+                if targets.is_empty() {
+                    continue;
+                }
                 let (line, column) = position(text, at);
                 for i in targets {
                     outcomes[i].rewritten = None;
@@ -2438,13 +2456,18 @@ pub fn plan(sources: &[(String, String)], paths: Option<&Paths>, style_prop: &st
             }
         }
     }
+    let explicit: Vec<ExplicitImports> = if outcomes.iter().any(|outcome| outcome.renamed.is_some()) {
+        sources.iter().map(|(file, text)| explicit_imports(&modules, paths, file, text)).collect()
+    } else {
+        Vec::new()
+    };
     for i in 0..outcomes.len() {
         if outcomes[i].renamed.is_none() {
             continue;
         }
-        let pinned = sources.iter().enumerate().filter(|&(j, _)| j != i).find_map(|(_, (file, text))| {
-            let (span, _) = explicit_imports(&modules, paths, file, text, &sources[i].0).1.into_iter().next()?;
-            let (line, column) = position(text, span.start);
+        let pinned = sources.iter().enumerate().filter(|&(j, _)| j != i).find_map(|(j, (file, text))| {
+            let import = explicit[j].pinned.iter().find(|import| import.target == sources[i].0)?;
+            let (line, column) = position(text, import.span.start);
             Some(format!("{file}:{line}:{column}"))
         });
         if let Some(site) = pinned {
@@ -2512,7 +2535,7 @@ pub fn plan(sources: &[(String, String)], paths: Option<&Paths>, style_prop: &st
                 j != i
                     && outcomes[j].rewritten.is_none()
                     && !outcomes[j].holds.is_empty()
-                    && !explicit_imports(&modules, paths, &sources[j].0, &sources[j].1, &sources[i].0).0.is_empty()
+                    && explicit[j].rewrite.iter().any(|import| import.target == sources[i].0)
             });
             if let Some(j) = blocked {
                 outcomes[i].rewritten = None;
@@ -2528,14 +2551,18 @@ pub fn plan(sources: &[(String, String)], paths: Option<&Paths>, style_prop: &st
         let Some(renamed) = outcomes[i].renamed.clone().filter(|_| outcomes[i].rewritten.is_some()) else { continue };
         let (_, extension) = renamed.rsplit_once('.').unwrap_or_default();
         for j in 0..sources.len() {
-            if j == i || (outcomes[j].rewritten.is_none() && !outcomes[j].holds.is_empty()) {
+            if j == i
+                || (outcomes[j].rewritten.is_none() && !outcomes[j].holds.is_empty())
+                || !explicit[j].rewrite.iter().any(|import| import.target == sources[i].0)
+            {
                 continue;
             }
             let text = outcomes[j].rewritten.clone().unwrap_or_else(|| sources[j].1.clone());
-            let edits: Vec<(u32, u32, String)> = explicit_imports(&modules, paths, &sources[j].0, &text, &sources[i].0)
-                .0
+            let edits: Vec<(u32, u32, String)> = explicit_imports(&modules, paths, &sources[j].0, &text)
+                .rewrite
                 .into_iter()
-                .map(|(span, specifier)| {
+                .filter(|import| import.target == sources[i].0)
+                .map(|ExplicitImport { span, specifier, .. }| {
                     let (stem, _) = specifier.rsplit_once('.').unwrap_or_default();
                     let quote = &text[span.start as usize..span.start as usize + 1];
                     (span.start, span.end, format!("{quote}{stem}.{extension}{quote}"))
