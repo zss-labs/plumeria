@@ -75,13 +75,13 @@ prop 名を変えるには、次の二か所の名前をそろえます。まず
 export default withPlumeria(nextConfig, { styleProp: 'classStyle' });
 ```
 
-次に TypeScript に同じ名前を宣言します。[prop の型宣言](/ja/docs/api/types/Style#スタイリング-prop-を宣言する-declaring-the-styling-prop)
+次に TypeScript に同じ名前を宣言します。[prop の型宣言](/ja/docs/api/types/Style#declaring-the-styling-prop)
 
 名前が違うと型チェックは通っても prop が変換されません。[@plumeria/eslint-plugin](/ja/docs/api/plugins/eslint-plugin) は `settings.plumeria.styleProp` から名前を読みます。
 
 ### withoutLogicalProperties と withoutPhysicalProperties [#withoutlogicalproperties-and-withoutphysicalproperties]
 
-論理名と物理名があるプロパティを一方の書き方にそろえます。挙動は [@plumeria/unplugin](/ja/docs/api/plugins/unplugin#withoutlogicalproperties-と-withoutphysicalproperties-withoutlogicalproperties-and-withoutphysicalproperties) と同じです。
+論理名と物理名があるプロパティを一方の書き方にそろえます。挙動は [@plumeria/unplugin](/ja/docs/api/plugins/unplugin#withoutlogicalproperties-and-withoutphysicalproperties) と同じです。
 
 ```ts title="next.config.ts"
 export default withPlumeria(nextConfig, { withoutPhysicalProperties: true });
