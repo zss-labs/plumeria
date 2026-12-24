@@ -43,17 +43,9 @@ export default defineConfig({
 
 以上がよく使う設定です。開発中も CSS をディスクに書き出すには `devEmitToDisk` を使います。`withoutLogicalProperties` と `withoutPhysicalProperties` は、物理名と論理名の両方があるプロパティを一方の書き方にそろえる設定です。全設定と型は [@plumeria/unplugin](/ja/docs/api/plugins/unplugin) にあります。
 
-## sx の型を読み込む
+## スタイル用 prop の型
 
-`@plumeria/core` を入れただけでは JSX の prop の型は追加されません。プロジェクトで使う prop 名に合わせて型宣言を読み込みます。
-
-標準の `sx` を使う場合は、パッケージ付属の型宣言を参照します。`src/` があればその中に、なければプロジェクトのルートに次のファイルを置きます。
-
-```ts title="plumeria.d.ts"
-/// <reference types="@plumeria/core/sx" />
-```
-
-`styleProp` を `'classStyle'` などに変えた場合は、`vite.config.ts`と同じ名前で型を宣言します。[prop の型宣言](/ja/docs/api/types/Style#スタイリング-prop-を宣言する-declaring-the-styling-prop)
+`sx` の型は `@plumeria/core` に含まれています。`styleProp` を `'classStyle'` などに変えた場合は、`vite.config.ts`と同じ名前を登録します。[prop の型宣言](/ja/docs/api/types/Style#declaring-the-styling-prop)
 
 <Cards>
   <Card title="パッケージとして配布する" href="/ja/docs/creating-packages" />
