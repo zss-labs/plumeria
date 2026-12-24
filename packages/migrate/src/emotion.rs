@@ -2108,18 +2108,27 @@ fn selected_tags(selector: &str, tags: &mut FxHashSet<String>) {
     let mut rest = selector;
     let mut compound = false;
     let mut related = false;
+    let mut depth = 0;
     while let Some(c) = rest.chars().next() {
         rest = &rest[c.len_utf8()..];
         let name = rest.trim_start_matches(':');
         let name = &name[..name.find(|c| !word(c)).unwrap_or(name.len())];
         match c {
-            ',' | '(' => (compound, related) = (false, false),
+            ',' => (compound, related) = (false, false),
+            '(' => {
+                (compound, related) = (false, false);
+                depth += 1;
+            }
+            ')' => {
+                compound = true;
+                depth -= 1;
+            }
             ' ' | '\n' | '\r' | '\t' | '>' | '+' | '~' => {
                 related |= compound || !c.is_whitespace();
                 compound = false;
             }
             '[' => {
-                if related && !compound {
+                if (related || depth == 0) && !compound {
                     tags.insert("*".to_string());
                 }
                 rest = rest.find(']').map_or("", |end| &rest[end + 1..]);
