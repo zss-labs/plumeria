@@ -1,0 +1,99 @@
+[[IgnoredVulns]]
+id = "GHSA-2xp8-p559-r942"
+effectiveUntil = 2027-06-30
+reason = "Build-time only (svgo, html-webpack-plugin, node-html-parser). It parses this repository's own markup and CSS, and is not in the deployed docs or in any published package."
+
+[[IgnoredVulns]]
+id = "GHSA-4x64-245j-54h4"
+effectiveUntil = 2027-06-30
+reason = "Build-time only (svgo, html-webpack-plugin, node-html-parser). It parses this repository's own markup and CSS, and is not in the deployed docs or in any published package."
+
+[[IgnoredVulns]]
+id = "GHSA-9j36-46c5-8qff"
+effectiveUntil = 2027-06-30
+reason = "Build-time only (svgo, html-webpack-plugin, node-html-parser). It parses this repository's own markup and CSS, and is not in the deployed docs or in any published package."
+
+[[IgnoredVulns]]
+id = "GHSA-42h4-gpjh-8xhf"
+effectiveUntil = 2027-06-30
+reason = "Build-time only (svgo, html-webpack-plugin, node-html-parser). It parses this repository's own markup and CSS, and is not in the deployed docs or in any published package."
+
+[[IgnoredVulns]]
+id = "GHSA-5pwf-qwq7-cwxj"
+effectiveUntil = 2027-06-30
+reason = "Build-time only (svgo, html-webpack-plugin, node-html-parser). It parses this repository's own markup and CSS, and is not in the deployed docs or in any published package."
+
+[[IgnoredVulns]]
+id = "GHSA-67qx-9g9r-35qr"
+effectiveUntil = 2027-06-30
+reason = "Build-time only (svgo, html-webpack-plugin, node-html-parser). It parses this repository's own markup and CSS, and is not in the deployed docs or in any published package."
+
+[[IgnoredVulns]]
+id = "GHSA-f3vc-4w2g-4762"
+effectiveUntil = 2027-06-30
+reason = "Build-time only (svgo, html-webpack-plugin, node-html-parser). It parses this repository's own markup and CSS, and is not in the deployed docs or in any published package."
+
+[[IgnoredVulns]]
+id = "GHSA-pvqx-4ghw-x6gp"
+effectiveUntil = 2027-06-30
+reason = "Build-time only (svgo, html-webpack-plugin, node-html-parser). It parses this repository's own markup and CSS, and is not in the deployed docs or in any published package."
+
+[[IgnoredVulns]]
+id = "GHSA-qx47-vpjg-465w"
+effectiveUntil = 2027-06-30
+reason = "Build-time only (svgo, html-webpack-plugin, node-html-parser). It parses this repository's own markup and CSS, and is not in the deployed docs or in any published package."
+
+[[IgnoredVulns]]
+id = "GHSA-3g3m-2fjr-6pw4"
+effectiveUntil = 2027-06-30
+reason = "Only used by Jest here, with the patterns from this repository's own config."
+
+[[IgnoredVulns]]
+id = "GHSA-qxr8-q827-836c"
+effectiveUntil = 2027-06-30
+reason = "Only used by Jest here, with the patterns from this repository's own config."
+
+[[IgnoredVulns]]
+id = "GHSA-c859-jr93-m5j4"
+effectiveUntil = 2027-06-30
+reason = "Only used by Jest here, with the patterns from this repository's own config."
+
+[[IgnoredVulns]]
+id = "GHSA-g3hv-75wg-m249"
+effectiveUntil = 2027-06-30
+reason = "Only used by Jest here, with the patterns from this repository's own config."
+
+[[IgnoredVulns]]
+id = "GHSA-hrxw-jjj6-2g2j"
+effectiveUntil = 2027-06-30
+reason = "Only affects SAFE_FOR_TEMPLATES, which monaco-editor never sets."
+
+[[IgnoredVulns]]
+id = "GHSA-qm7q-q8h9-jg8q"
+effectiveUntil = 2027-06-30
+reason = "Only affects SAFE_FOR_TEMPLATES, which monaco-editor never sets."
+
+[[IgnoredVulns]]
+id = "GHSA-238p-pmpm-9mq7"
+effectiveUntil = 2027-06-30
+reason = "Only renders this repository's own formulas while the docs are built. No user input reaches it."
+
+[[IgnoredVulns]]
+id = "GHSA-hmmp-q352-cg4j"
+effectiveUntil = 2027-06-30
+reason = "Only used by the Farm example and its local dev server, which never builds URLs from the Host header."
+
+[[IgnoredVulns]]
+id = "GHSA-ph9p-34f9-6g65"
+effectiveUntil = 2027-06-30
+reason = "Only in the Farm example, through inquirer, which the Farm CLI lists as a dependency but never imports."
+
+[[IgnoredVulns]]
+id = "GHSA-52f5-9888-hmc6"
+effectiveUntil = 2027-06-30
+reason = "Only in the Farm example, through inquirer, which the Farm CLI lists as a dependency but never imports."
+
+[[IgnoredVulns]]
+id = "GHSA-mrhx-c7xc-m3w5"
+effectiveUntil = 2027-06-30
+reason = "Only used by the Farm example and its local dev server, to validate the example's own config."
