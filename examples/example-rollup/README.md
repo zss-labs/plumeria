@@ -22,7 +22,6 @@ This runs `rollup -c` and writes the output to `dist/`.
 
 - `rollup.config.js` — registers `plumeria.rollup()` with the bundler.
 - `src/` — the example app; styles are written with `css.create` and applied with the `sx` prop.
-- `plumeria.d.ts` — declares the styling prop.
 
 ## Docs
 
