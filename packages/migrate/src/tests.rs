@@ -2152,3 +2152,27 @@ fn styled_components_hold_a_component_a_held_style_selects_by_tag() {
         assert_eq!(moved(held), "PBI", "{held}");
     }
 }
+
+#[test]
+fn styled_components_follow_a_grouped_module_through_renamed_reexports() {
+    let sheet = "import styled from 'styled-components';\nexport const Root = styled.a`margin: 0;`;\n";
+    let kinds = |files: &[(&str, &str)], import: &str, prop: &str| {
+        let user = format!("{import}\nexport const App = () => <Grid.Root {prop} />;\n");
+        let mut all = vec![("src/ui.tsx", sheet), ("src/App.tsx", user.as_str())];
+        all.extend(files);
+        styled_plan(&all)[0].holds.iter().map(|h| h.kind).collect::<Vec<_>>()
+    };
+    let named = "import { Grid } from './index';";
+    let star = ("src/table.ts", "export * as Table from './ui';\n");
+    for (prop, kind) in [("tone=\"red\"", "styled-prop"), ("className=\"x\"", "styled-classname"), ("as=\"b\"", "styled-as")] {
+        assert_eq!(kinds(&[star, ("src/index.ts", "export { Table as Grid } from './table';\n")], named, prop), [kind]);
+        assert_eq!(kinds(&[star, ("src/index.ts", "import { Table } from './table';\nexport { Table as Grid };\n")], named, prop), [kind]);
+        assert_eq!(
+            kinds(&[star, ("src/mid.ts", "export { Table as Sheet } from './table';\n"), ("src/index.ts", "export { Sheet as Grid } from './mid';\n")], named, prop),
+            [kind]
+        );
+        assert_eq!(kinds(&[star, ("src/index.ts", "export { Table as default } from './table';\n")], "import Grid from './index';", prop), [kind]);
+        assert_eq!(kinds(&[("src/index.ts", "import * as T from './ui';\nexport default T;\n")], "import Grid from './index';", prop), [kind]);
+    }
+    assert!(kinds(&[("src/index.ts", "export { Table as Grid } from 'some-package';\n")], named, "tone=\"red\"").is_empty());
+}
