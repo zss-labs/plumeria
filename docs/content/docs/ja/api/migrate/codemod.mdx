@@ -125,7 +125,7 @@ const Panel = (props: CardProps) => <section classStyle={props.classStyle} />;
 
 ### 書き換えた後 [#after-the-rewrite]
 
-コードモッドはソースを変更しますが、構成は変更しません。22.0.0以降のデフォルトである`sx`に移行するには、構成は不要です：bundlerプラグインとESLint設定から`styleProp: 'classStyle'`を削除し、宣言を`/// <reference types="@plumeria/core/sx" />`に変更してください。
+コードモッドはソースを変更しますが、構成は変更しません。22.0.0以降のデフォルトである`sx`に移行するには、構成は不要です：bundlerプラグインとESLint設定から`styleProp: 'classStyle'`を削除し、`classStyle` の型宣言も削除してください。`sx` の型が自動で読み込まれるのは 22.18.0 以降です。それより前のバージョンでは、`plumeria.d.ts` に `/// <reference types="@plumeria/core/sx" />` が必要です。
 
 他の名前の場合は、ツールチェーンをそれに向けてください。
 
@@ -141,7 +141,7 @@ export default [
 ];
 ```
 
-そして、タイプ宣言を同じ名前に指します - [スタイリングプロパティの宣言](/ja/docs/api/types/Style#スタイリング-prop-を宣言する-declaring-the-styling-prop)を参照してください。
+次に、型宣言にも同じ名前を指定します - [スタイリングプロパティの宣言](/ja/docs/api/types/Style#declaring-the-styling-prop)を参照してください。
 
 コードモッドは再フォーマットしません。新しい名前が古い名前よりも長い場合、印刷幅の近くにあった行がそれを越えてしまう可能性があります。その後、フォーマターを実行してください。
 
