@@ -14,7 +14,7 @@
     "@plumeria/unplugin": "workspace:^",
     "@sveltejs/vite-plugin-svelte": "^7.1.2",
     "@tsconfig/svelte": "^5.0.8",
-    "prettier-plugin-svelte": "^3.5.2",
+    "prettier-plugin-svelte": "^4.2.0",
     "svelte": "^5.56.0",
     "svelte-check": "^4.4.8",
     "typescript": "~6.0.3",
