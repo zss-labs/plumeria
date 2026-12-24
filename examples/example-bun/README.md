@@ -22,7 +22,6 @@ This runs `bun run build.js`, so Bun must be installed. There is no dev server i
 
 - `build.js` — registers `plumeria.bun()` with the bundler.
 - `src/` — the example app; styles are written with `css.create` and applied with the `sx` prop.
-- `plumeria.d.ts` — declares the styling prop.
 
 ## Docs
 
