@@ -1964,6 +1964,7 @@ pub fn scan_file(
                         "css" => scan.css.extend(named.local.symbol_id.get()),
                         "jsx" if lib.pragma.is_some() => scan.jsx.extend(named.local.symbol_id.get()),
                         "keyframes" => scan.keyframes.extend(named.local.symbol_id.get()),
+                        "styled" if styled => scan.styled.extend(named.local.symbol_id.get()),
                         other => scan.hold("unsupported-api", other, named.span.start),
                     },
                     _ if react => scan.hold("namespace-import", source, specifier.span().start),
