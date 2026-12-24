@@ -164,16 +164,11 @@ describe('the spelling answer', () => {
 });
 
 describe('the declaration', () => {
-  it('references the shipped one for the default prop', () => {
-    expect(declarationSource(answers())).toBe(
-      '/// <reference types="@plumeria/core/sx" />\n',
-    );
-  });
-
-  it('declares the prop the project renamed to', () => {
+  it('registers the prop the project renamed to', () => {
     const source = declarationSource(answers({ styleProp: 'classStyle' }));
-    expect(source).toContain("import type { Style } from '@plumeria/core';");
-    expect(source).toContain('classStyle?: Style;');
+    expect(source).toContain("import '@plumeria/core';");
+    expect(source).toContain("declare module '@plumeria/core' {");
+    expect(source).toContain("styleProp: 'classStyle';");
   });
 });
 
@@ -226,7 +221,21 @@ describe('plan', () => {
     );
   });
 
-  it('declares the styling prop in src when the project has one', () => {
+  it('writes no declaration for the default prop', () => {
+    project(
+      { name: 'app', devDependencies: { vite: '^8.0.13' } },
+      { 'vite.config.ts': VITE_CONFIG, 'tsconfig.json': '{}' },
+    );
+
+    expect(
+      plan(detect(dir), answers()).some(
+        (action) =>
+          action.kind !== 'install' && action.file.endsWith('plumeria.d.ts'),
+      ),
+    ).toBe(false);
+  });
+
+  it('declares a renamed prop in src when the project has one', () => {
     project(
       { name: 'app', devDependencies: { vite: '^8.0.13' } },
       {
@@ -236,20 +245,26 @@ describe('plan', () => {
       },
     );
 
-    expect(on(plan(detect(dir), answers()), 'src/plumeria.d.ts').kind).toBe(
-      'write',
-    );
+    expect(
+      on(
+        plan(detect(dir), answers({ styleProp: 'classStyle' })),
+        'src/plumeria.d.ts',
+      ).kind,
+    ).toBe('write');
   });
 
-  it('declares the styling prop at the root without src', () => {
+  it('declares a renamed prop at the root without src', () => {
     project(
       { name: 'app', devDependencies: { vite: '^8.0.13' } },
       { 'vite.config.ts': VITE_CONFIG, 'tsconfig.json': '{}' },
     );
 
-    expect(on(plan(detect(dir), answers()), 'plumeria.d.ts').kind).toBe(
-      'write',
-    );
+    expect(
+      on(
+        plan(detect(dir), answers({ styleProp: 'classStyle' })),
+        'plumeria.d.ts',
+      ).kind,
+    ).toBe('write');
   });
 
   it('registers the unplugin and carries the policy into it', () => {
