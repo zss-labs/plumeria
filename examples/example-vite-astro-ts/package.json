@@ -10,7 +10,7 @@
     "astro": "astro"
   },
   "dependencies": {
-    "@astrojs/react": "^6.0.2",
+    "@astrojs/react": "^7.1.11",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "astro": "^7.1.6",
