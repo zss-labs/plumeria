@@ -6,8 +6,7 @@ stability: Frozen
 
 
 ```ts
-export type createStatic = <const T extends CreateStatic>(rule: T)=> T;
-export const createStatic: createStatic;
+export function createStatic<const T extends CreateStatic>(rule: T): T;
 ```
 
 `createStatic`は**定値**を定義し、ビルド時にインラインします。`create`または`createTheme`内で、値として、またはメディアクエリなどのキーとして読み取ります。
