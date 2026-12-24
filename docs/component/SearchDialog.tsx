@@ -2,8 +2,7 @@
 
 import * as css from '@plumeria/core';
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useDocsSearch } from 'fumadocs-core/search/client';
-import type { SortedResult } from 'fumadocs-core/search';
+import { useStaticSearch, type SearchResultItem, type SearchResultRecord } from 'fumadocs-core/search/client';
 import { Link, useRouter } from 'waku';
 import { OPEN_SEARCH } from 'lib/openSearch';
 import { homeTheme } from 'lib/theme';
@@ -110,68 +109,65 @@ const styles = css.create({
 
 const unescape = (text: string) => text.replace(/\\(.)/g, '$1');
 
-const plainText = (content: string) => unescape(content.replace(/<\/?mark>/g, '').replace(/`/g, ''));
+const plainText = (content: string) => unescape(content.replace(/`/g, ''));
 
-const renderMarks = (text: string): ReactNode[] =>
-  text
-    .split(/(<mark>.*?<\/mark>)/g)
-    .filter(Boolean)
+const renderMarks = (text: string, query: string): ReactNode[] | string => {
+  if (!query) return unescape(text);
+  const words = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '|');
+  return unescape(text)
+    .split(new RegExp(`(${words})`, 'gi'))
     .map((part, index) =>
-      part.startsWith('<mark>') ? (
+      index % 2 === 1 ? (
         <span key={index} sx={styles.mark}>
-          {unescape(part.slice('<mark>'.length, -'</mark>'.length))}
+          {part}
         </span>
       ) : (
-        <Fragment key={index}>{unescape(part)}</Fragment>
+        <Fragment key={index}>{part}</Fragment>
       ),
     );
+};
 
-const renderContent = (content: string): ReactNode[] =>
+const renderContent = (content: string, query: string): ReactNode[] =>
   content
     .split(/(`[^`]+`)/g)
     .filter(Boolean)
     .map((part, index) =>
       part.startsWith('`') ? (
         <code key={index} sx={styles.code}>
-          {renderMarks(part.slice(1, -1))}
+          {renderMarks(part.slice(1, -1), query)}
         </code>
       ) : (
-        <Fragment key={index}>{renderMarks(part)}</Fragment>
+        <Fragment key={index}>{renderMarks(part, query)}</Fragment>
       ),
     );
 
-const withPageBreadcrumbs = (items: SortedResult[]) => {
-  let page: SortedResult | undefined;
-  return items
-    .filter((item) => item.type !== 'text')
-    .map((item) => {
-      if (item.type === 'page') {
-        page = item;
-        return item;
-      }
-      return {
-        ...item,
-        breadcrumbs: page ? [...(page.breadcrumbs ?? []), plainText(page.content as string)] : item.breadcrumbs,
-      };
-    });
+const withPageBreadcrumbs = (items: SearchResultItem[]) => {
+  let page: SearchResultRecord | undefined;
+  return items.flatMap((item) => {
+    if (item.type === 'table' || item.type === 'text') return [];
+    if (item.type === 'page') {
+      page = item;
+      return item;
+    }
+    return {
+      ...item,
+      breadcrumbs: page ? [...(page.breadcrumbs ?? []), plainText(page.content)] : item.breadcrumbs,
+    };
+  });
 };
 
 const DEFAULT_QUERY = 'css.create';
 
 // Pages whose title holds the query come first, each tier in sidebar order.
-const sortBySidebar = (items: SortedResult[], query: string) => {
-  const groups: SortedResult[][] = [];
+const sortBySidebar = (items: SearchResultRecord[], query: string) => {
+  const groups: SearchResultRecord[][] = [];
   for (const item of items) {
     if (item.type === 'page' || groups.length === 0) groups.push([]);
     groups.at(-1)!.push(item);
   }
 
-  const rank = ([page]: SortedResult[]) =>
-    (plainText(page.content as string)
-      .toLowerCase()
-      .includes(query.toLowerCase())
-      ? 0
-      : 1e6) + parseInt(page.id);
+  const rank = ([page]: SearchResultRecord[]) =>
+    (plainText(page.content).toLowerCase().includes(query.toLowerCase()) ? 0 : 1e6) + parseInt(page.id);
 
   return groups.sort((a, b) => rank(a) - rank(b)).flat();
 };
@@ -230,13 +226,12 @@ const SearchIcon = () => (
 export const SearchDialog = () => {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
-  const { search, setSearch, query } = useDocsSearch({ type: 'static' });
+  const { onSearchChange, isLoading, data } = useStaticSearch();
   const [input, setInput] = useState('');
   const locale = useRouter().path.startsWith('/ja/') ? '/ja' : '';
-  const items = useMemo(
-    () => (query.data === 'empty' ? [] : sortBySidebar(withPageBreadcrumbs(query.data ?? []), search)),
-    [query.data, search],
-  );
+  const items = useMemo(() => (data ? sortBySidebar(withPageBreadcrumbs(data.items), data.query) : []), [data]);
+  // The default results are not something the reader searched for.
+  const marked = data && (data.query !== DEFAULT_QUERY || input.trim() === DEFAULT_QUERY) ? data.query : '';
 
   // Mounts on the first request, so it opens right away and then on every later one.
   useEffect(() => {
@@ -251,8 +246,8 @@ export const SearchDialog = () => {
 
   // Waits for the dialog to open, as the first query downloads the whole index.
   useEffect(() => {
-    if (open) setSearch(input || DEFAULT_QUERY);
-  }, [open, input, setSearch]);
+    if (open) onSearchChange(input.trim() || DEFAULT_QUERY);
+  }, [open, input, onSearchChange]);
 
   const close = () => dialog.current?.close();
 
@@ -292,12 +287,12 @@ export const SearchDialog = () => {
                 )}
                 <div sx={styles.title}>
                   {item.type === 'heading' && <Hash />}
-                  <span>{typeof item.content === 'string' ? renderContent(item.content) : item.content}</span>
+                  <span>{renderContent(item.content, marked)}</span>
                 </div>
               </Link>
             </li>
           ))}
-          {!query.isLoading && items.length === 0 && <li sx={styles.empty}>No results</li>}
+          {!isLoading && items.length === 0 && <li sx={styles.empty}>No results</li>}
         </ul>
       )}
     </dialog>
