@@ -16,7 +16,6 @@ It reads the project, asks what it cannot read, shows the plan, and only then wr
 ✔ detected  next  pnpm  typescript
 
   ➡︎ install  @plumeria/core @plumeria/next-plugin @plumeria/eslint-plugin rimraf
-  + write    plumeria.d.ts     sx
   ~ patch    next.config.ts    withPlumeria(...)
   ~ patch    eslint.config.ts  plumeria.configs.recommended
   ~ patch    package.json      predev: rimraf .next, prebuild: rimraf .next
@@ -50,7 +49,7 @@ On a codebase that already has styles, answer `3` and follow [Optional rules](/d
 
 ### Which JSX prop carries styles?
 
-`sx` unless you name another. A renamed prop is written into the plugin as `styleProp` and declared in `plumeria.d.ts` at the same time, so the two cannot disagree — a mismatch type-checks but is never compiled away.
+`sx` unless you name another. A renamed prop is written into the plugin as `styleProp` and registered in `plumeria.d.ts` at the same time, so the two cannot disagree — a mismatch type-checks but is never compiled away.
 
 A renamed prop is rejected unless it is an identifier TypeScript can declare, and unless React leaves the name free — `className`, `style`, `key`, `ref` and `children` are refused, from the prompt and from `--style-prop` alike.
 
@@ -66,7 +65,7 @@ Adds the plugin and writes or extends the flat config, so a style error is repor
 
 | File | What lands in it |
 | --- | --- |
-| `plumeria.d.ts` | the styling prop TypeScript reads, in `src/` when the project has one |
+| `plumeria.d.ts` | only when the styling prop was renamed: the name TypeScript reads, in `src/` when the project has one |
 | the bundler config | the plugin, and the options the answers chose |
 | `eslint.config.ts` | `plumeria.configs.recommended`, the rules that were asked for, and `settings.plumeria.styleProp` when the styling prop was renamed |
 | `package.json` | on esbuild and Bun, `plumeria-lint --` in front of the `build` script, and on Next.js `rimraf .next` before `dev` and `build` |
