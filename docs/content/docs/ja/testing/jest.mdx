@@ -53,7 +53,7 @@ expect(getComputedStyle(button).color).toBe('red'); // don't
 ```
 
 - 生成されるクラス名を期待値に直接書くのは避けてください。クラス名はプロパティと値のハッシュなので、スタイルを一つ足すだけで、コンポーネントの動作が正しくてもテストが失敗します。
-- 計算後のスタイル値は検証できません。CSS は書き出されず、jsdom にも適用されないためです。[ブラウザーで確認すること](/ja/docs/testing#jsdom-で分からないこと-what-jsdom-does-not-give-you)
+- 計算後のスタイル値は検証できません。CSS は書き出されず、jsdom にも適用されないためです。[ブラウザーで確認すること](/ja/docs/testing#what-jsdom-does-not-give-you)
 - 同じファイルに `@swc/jest`、`ts-jest`、`babel-jest` を並べないでください。一つのパターンにつき実行される変換器は一つだけです。
 
 <Cards>
