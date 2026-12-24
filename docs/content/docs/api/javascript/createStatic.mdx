@@ -6,8 +6,7 @@ stability: Frozen
 
 
 ```ts
-export type createStatic = <const T extends CreateStatic>(rule: T)=> T;
-export const createStatic: createStatic;
+export function createStatic<const T extends CreateStatic>(rule: T): T;
 ```
 
 `createStatic` defines **static values** and inlines them at build time. Read them inside `create` or `createTheme`, as a value or as a key such as a media query.
