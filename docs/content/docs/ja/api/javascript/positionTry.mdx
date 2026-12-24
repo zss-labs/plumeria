@@ -7,8 +7,7 @@ stability: Stable
 import { Tab, Tabs } from 'component/Tabs';
 
 ```ts
-export type positionTry = <const T extends PositionTry>(rule: T) => CSSVariableKey;
-export const positionTry: positionTry;
+export function positionTry<const T extends PositionTry>(rule: T): CSSVariableKey;
 ```
 
 `positionTry()`は `@position-try` ルールを作成し、その名前を返します。このルールは、アランカー位置付けされた要素のフォールバック位置を記述し、要素がその位置に収まらないときに `positionTryFallbacks` プロパティを通じてそれを使用します。このルールは、それを使用するスタイルに隣接して定義され、グローバルなスタイルシートに記述されるのではなく、名前で参照されます。
