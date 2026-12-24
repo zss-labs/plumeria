@@ -2103,8 +2103,129 @@ fn styled_file(file: &str, text: &str) -> Result<Option<String>, Hold> {
     Ok(renamed)
 }
 
+fn selected_tags(selector: &str, tags: &mut FxHashSet<String>) {
+    let word = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '_';
+    let mut rest = selector;
+    let mut compound = false;
+    let mut related = false;
+    while let Some(c) = rest.chars().next() {
+        rest = &rest[c.len_utf8()..];
+        let name = rest.trim_start_matches(':');
+        let name = &name[..name.find(|c| !word(c)).unwrap_or(name.len())];
+        match c {
+            ',' | '(' => (compound, related) = (false, false),
+            ' ' | '\n' | '\r' | '\t' | '>' | '+' | '~' => {
+                related |= compound || !c.is_whitespace();
+                compound = false;
+            }
+            '[' => {
+                if related && !compound {
+                    tags.insert("*".to_string());
+                }
+                rest = rest.find(']').map_or("", |end| &rest[end + 1..]);
+                compound = true;
+            }
+            ':' => {
+                if related && !compound {
+                    tags.insert("*".to_string());
+                }
+                rest = &rest.trim_start_matches(':')[name.len()..];
+                compound = true;
+            }
+            '.' | '#' | '&' => {
+                rest = &rest[rest.find(|c| !word(c)).unwrap_or(rest.len())..];
+                compound = true;
+            }
+            '*' => {
+                tags.insert("*".to_string());
+                compound = true;
+            }
+            c if c.is_ascii_alphabetic() => {
+                let end = rest.find(|c| !word(c)).unwrap_or(rest.len());
+                tags.insert(format!("{c}{}", &rest[..end]));
+                rest = &rest[end..];
+                compound = true;
+            }
+            _ => {}
+        }
+    }
+}
+
+struct SelectedTags<'s, 'scan> {
+    scan: &'scan Scan<'s>,
+    css: FxHashSet<SymbolId>,
+    converted: FxHashSet<u32>,
+    inside: bool,
+    tags: FxHashSet<String>,
+}
+
+impl SelectedTags<'_, '_> {
+    fn styles(&self, expression: &Expression) -> bool {
+        match expression.get_inner_expression() {
+            Expression::Identifier(identifier) => {
+                self.scan.reference(identifier).is_some_and(|s| self.scan.styled.contains(&s) || self.css.contains(&s))
+            }
+            Expression::StaticMemberExpression(member) => self.styles(&member.object),
+            Expression::CallExpression(call) => self.styles(&call.callee),
+            _ => false,
+        }
+    }
+}
+
+impl<'a> Visit<'a> for SelectedTags<'_, '_> {
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        if self.converted.contains(&call.span.start) {
+            return;
+        }
+        let outer = self.inside;
+        self.inside |= self.styles(&call.callee);
+        walk::walk_call_expression(self, call);
+        self.inside = outer;
+    }
+
+    fn visit_tagged_template_expression(&mut self, tagged: &TaggedTemplateExpression<'a>) {
+        if self.converted.contains(&tagged.span.start) {
+            return;
+        }
+        let outer = self.inside;
+        self.inside |= self.styles(&tagged.tag);
+        walk::walk_tagged_template_expression(self, tagged);
+        self.inside = outer;
+    }
+
+    fn visit_object_property(&mut self, property: &ObjectProperty<'a>) {
+        if self.inside
+            && matches!(property.value.get_inner_expression(), Expression::ObjectExpression(_))
+            && let Some(key) = key_name(&property.key).filter(|key| !property.computed && !key.starts_with('@'))
+        {
+            selected_tags(&key, &mut self.tags);
+        }
+        walk::walk_object_property(self, property);
+    }
+
+    fn visit_template_literal(&mut self, template: &TemplateLiteral<'a>) {
+        if self.inside {
+            let text: Vec<&str> = template.quasis.iter().map(|quasi| self.scan.source(quasi.span)).collect();
+            let mut text = text.join("&");
+            while let Some(start) = text.find("/*") {
+                let end = text[start..].find("*/").map_or(text.len(), |end| start + end + 2);
+                text.replace_range(start..end, "");
+            }
+            let text: Vec<&str> = text.lines().filter(|line| !line.trim_start().starts_with("//")).collect();
+            for block in text.join("\n").split('{').rev().skip(1) {
+                let selector = block.rsplit([';', '}']).next().unwrap_or_default().trim();
+                if !selector.starts_with('@') {
+                    selected_tags(selector, &mut self.tags);
+                }
+            }
+        }
+        walk::walk_template_literal(self, template);
+    }
+}
+
+#[derive(Default)]
 struct Partial {
-    rewritten: String,
+    rewritten: Option<String>,
     renamed: Option<String>,
     components: Vec<String>,
     holds: Vec<Hold>,
@@ -2131,6 +2252,7 @@ fn scan_partial(
     let mut scan = Scan::new(text, "sx", program, scoping, &exports);
     let mut imports = Vec::new();
     let mut present = None;
+    let mut mixins = FxHashSet::default();
     for statement in &program.body {
         let Statement::ImportDeclaration(declaration) = statement else { continue };
         let source = declaration.source.value.as_str().unwrap_or_default();
@@ -2148,6 +2270,8 @@ fn scan_partial(
             };
             if source == lib.styled && (name == "default" || name == "styled") {
                 scan.styled.extend(local.symbol_id.get());
+            } else if source == lib.styled && name == "css" {
+                mixins.extend(local.symbol_id.get());
             } else if source != lib.styled && name == "styled" {
                 present = Some(local.name.to_string());
             }
@@ -2193,8 +2317,26 @@ fn scan_partial(
             }
         }
     }
+    let mut selected = SelectedTags {
+        scan: &scan,
+        css: mixins,
+        converted: rules.iter().map(|(span, _, _)| span.start).collect(),
+        inside: false,
+        tags: FxHashSet::default(),
+    };
+    selected.visit_program(program);
+    let tags = selected.tags;
+    let chosen = |rule: &str| tags.contains("*") || rule.split('(').next().is_some_and(|tag| tags.contains(tag));
+    for (name, (span, _, rule)) in components.iter().zip(&rules) {
+        if chosen(rule) {
+            holds.push((*span, vec![Hold { kind: "styled-selected", detail: name.clone(), at: span.start }]));
+        }
+    }
+    let mut kept = rules.iter().map(|(_, _, rule)| !chosen(rule)).collect::<Vec<_>>().into_iter();
+    components.retain(|_| kept.next().unwrap_or(false));
+    rules.retain(|(_, _, rule)| !chosen(rule));
     if components.is_empty() {
-        return None;
+        return Some(Partial { holds: holds.into_iter().flat_map(|(_, found)| found).collect(), ..Partial::default() });
     }
 
     let converted: FxHashSet<SymbolId> = scan
@@ -2269,7 +2411,7 @@ fn scan_partial(
     edits.sort_by_key(|(start, end, _)| (*start, *end));
     let rewritten = apply(text, &edits);
     let renamed = styled_file(file, &rewritten).ok()?;
-    Some(Partial { rewritten, renamed, components, holds: holds.into_iter().flat_map(|(_, found)| found).collect(), edits, whole })
+    Some(Partial { rewritten: Some(rewritten), renamed, components, holds: holds.into_iter().flat_map(|(_, found)| found).collect(), edits, whole })
 }
 
 pub fn scan_file(
@@ -2974,17 +3116,23 @@ pub fn plan(sources: &[(String, String)], paths: Option<&Paths>, style_prop: &st
                 continue;
             }
             let outcome = &mut outcomes[i];
-            outcome.holds.retain(|hold| !["binding-taken", "hoist-order", "linked-to-held", "plumeria-import"].contains(&hold.kind));
+            if partial.rewritten.is_some() {
+                outcome.holds.retain(|hold| !["binding-taken", "hoist-order", "linked-to-held", "plumeria-import"].contains(&hold.kind));
+            }
             for hold in partial.holds {
                 if !outcome.holds.iter().any(|h| h.at == hold.at && h.kind == hold.kind) {
                     outcome.holds.push(hold);
                 }
             }
+            if partial.rewritten.is_none() {
+                outcome.holds.sort_by_key(|hold| hold.at);
+                continue;
+            }
             if !partial.whole && outcome.holds.is_empty() {
                 outcome.holds.push(Hold { kind: "unsupported-use", detail: lib.styled.to_string(), at: 0 });
             }
             outcome.holds.sort_by_key(|hold| hold.at);
-            outcome.rewritten = Some(partial.rewritten);
+            outcome.rewritten = partial.rewritten;
             outcome.renamed = partial.renamed;
             outcome.moved = partial.edits;
         }
