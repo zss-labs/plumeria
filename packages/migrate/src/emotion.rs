@@ -1,4 +1,4 @@
-use std::cell::RefCell;
+use std::cell::{OnceCell, RefCell};
 use std::fs;
 use std::process::ExitCode;
 
@@ -94,6 +94,7 @@ pub struct Outcome {
     pub rewritten: Option<String>,
     pub renamed: Option<String>,
     pub holds: Vec<Hold>,
+    moved: Vec<(u32, u32, String)>,
     components: Vec<String>,
     depends: Vec<(String, String)>,
     shared: FxHashMap<String, Shared>,
@@ -893,6 +894,97 @@ fn states(pseudo: &str) -> (String, Vec<String>) {
     (element, parts)
 }
 
+fn read_text(expression: &Expression, texts: &dyn Fn(&str) -> Option<String>) -> Option<String> {
+    match expression.get_inner_expression() {
+        Expression::StringLiteral(literal) => literal.value.as_str().map(str::to_string),
+        Expression::NumericLiteral(literal) => Some(literal.value.to_string()),
+        Expression::TemplateLiteral(template) => {
+            let mut out = String::new();
+            for (index, quasi) in template.quasis.iter().enumerate() {
+                out.push_str(quasi.value.cooked.as_ref().and_then(|cooked| cooked.as_str()).unwrap_or_default());
+                if let Some(expression) = template.expressions.get(index) {
+                    out.push_str(&read_text(expression, texts).unwrap_or_else(|| "0".to_string()));
+                }
+            }
+            Some(out)
+        }
+        Expression::BinaryExpression(binary) if binary.operator == BinaryOperator::Addition => {
+            Some(read_text(&binary.left, texts)? + &read_text(&binary.right, texts)?)
+        }
+        other => texts(&const_path(other)?),
+    }
+}
+
+fn const_path(expression: &Expression) -> Option<String> {
+    match expression.get_inner_expression() {
+        Expression::Identifier(identifier) => Some(identifier.name.to_string()),
+        Expression::StaticMemberExpression(member) => Some(format!("{}.{}", const_path(&member.object)?, member.property.name)),
+        Expression::ComputedMemberExpression(member) => match member.expression.get_inner_expression() {
+            Expression::StringLiteral(key) => Some(format!("{}.{}", const_path(&member.object)?, key.value.as_str()?)),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+fn const_texts(program: &Program) -> FxHashMap<String, String> {
+    fn add(path: String, expression: &Expression, out: &mut FxHashMap<String, String>) {
+        if let Expression::ObjectExpression(object) = expression.get_inner_expression() {
+            for property in &object.properties {
+                if let ObjectPropertyKind::ObjectProperty(property) = property
+                    && let Some(key) = key_name(&property.key).filter(|_| !property.computed)
+                {
+                    add(format!("{path}.{key}"), &property.value, out);
+                }
+            }
+        } else if let Some(text) = read_text(expression, &|name| out.get(name).cloned()) {
+            out.insert(path, text);
+        }
+    }
+    let mut out = FxHashMap::default();
+    let declarations = program.body.iter().filter_map(|statement| match statement {
+        Statement::VariableDeclaration(declaration) => Some(declaration),
+        Statement::ExportDeclaration(export) => match &export.declaration {
+            Declaration::VariableDeclaration(declaration) => Some(declaration),
+            _ => None,
+        },
+        _ => None,
+    });
+    for declarator in declarations.filter(|d| d.kind.is_const()).flat_map(|d| &d.declarations) {
+        if let (BindingPattern::BindingIdentifier(identifier), Some(init)) = (&declarator.id, &declarator.init) {
+            add(identifier.name.to_string(), init, &mut out);
+        }
+    }
+    out
+}
+
+fn has_important(value: &str) -> bool {
+    use cssparser::{Parser, ParserInput, Token};
+
+    let mut input = ParserInput::new(value);
+    let mut parser = Parser::new(&mut input);
+    while let Ok(token) = parser.next() {
+        if *token == Token::Delim('!') {
+            return parser.expect_ident_matching("important").is_ok() && matches!(parser.next(), Err(_) | Ok(Token::Semicolon));
+        }
+    }
+    false
+}
+
+fn declares_important(body: &str, texts: &FxHashMap<String, String>) -> bool {
+    fn check(expression: &Expression, texts: &FxHashMap<String, String>) -> bool {
+        match expression.get_inner_expression() {
+            Expression::ObjectExpression(object) => object.properties.iter().any(|property| {
+                matches!(property, ObjectPropertyKind::ObjectProperty(property) if check(&property.value, texts))
+            }),
+            other => read_text(other, &|name| texts.get(name).cloned()).is_some_and(|text| has_important(&text)),
+        }
+    }
+    let allocator = Allocator::default();
+    let source = format!("({body})");
+    Parser::new(&allocator, &source, SourceType::ts()).parse_expression().is_ok_and(|expression| check(&expression, texts))
+}
+
 struct Scan<'s> {
     text: &'s str,
     style_prop: &'s str,
@@ -910,6 +1002,7 @@ struct Scan<'s> {
     params: Option<Params>,
     props: Option<Params>,
     kinds: FxHashMap<SymbolId, Shape>,
+    texts: FxHashMap<String, String>,
     imported: FxHashMap<SymbolId, (String, String)>,
     exports: &'s dyn Fn(&str, &str) -> Option<Shape>,
     styles: Vec<(String, String)>,
@@ -1034,6 +1127,62 @@ impl<'a> Visit<'a> for FrameRead<'_, '_> {
 }
 
 impl<'s> Scan<'s> {
+    fn new(
+        text: &'s str,
+        style_prop: &'s str,
+        program: &Program,
+        scoping: &'s Scoping,
+        exports: &'s dyn Fn(&str, &str) -> Option<Shape>,
+    ) -> Self {
+        Scan {
+            text,
+            style_prop,
+            scoping,
+            css: FxHashSet::default(),
+            styled: FxHashSet::default(),
+            keyframes: FxHashSet::default(),
+            jsx: FxHashSet::default(),
+            animations: Vec::new(),
+            reads: RefCell::default(),
+            components: FxHashMap::default(),
+            aliases: FxHashMap::default(),
+            handled: FxHashSet::default(),
+            taken: scoping.symbol_ids().map(|s| scoping.symbol_name(s).to_string()).collect(),
+            params: None,
+            props: None,
+            kinds: {
+                let inits = const_inits(program);
+                scoping
+                    .symbol_ids()
+                    .filter(|&s| scoping.symbol_scope_id(s) == scoping.root_scope_id())
+                    .filter_map(|s| {
+                        let name = scoping.symbol_name(s);
+                        Some((s, constant(name, &inits, &mut Vec::new())?))
+                    })
+                    .collect()
+            },
+            texts: const_texts(program),
+            imported: FxHashMap::default(),
+            exports,
+            styles: Vec::new(),
+            edits: Vec::new(),
+            holds: Vec::new(),
+        }
+    }
+
+    fn bind_import(&mut self, declaration: &ImportDeclaration, source: &str) {
+        for specifier in declaration.specifiers.iter().flatten() {
+            let (local, imported) = match specifier {
+                ImportDeclarationSpecifier::ImportSpecifier(named) => (&named.local, named.imported.name().to_string()),
+                ImportDeclarationSpecifier::ImportDefaultSpecifier(default) => (&default.local, "default".to_string()),
+                ImportDeclarationSpecifier::ImportNamespaceSpecifier(namespace) => (&namespace.local, "*".to_string()),
+            };
+            if let Some(symbol) = local.symbol_id.get() {
+                self.imported.insert(symbol, (source.to_string(), imported));
+            }
+        }
+    }
+
     fn hold(&mut self, kind: &'static str, detail: impl Into<String>, at: u32) {
         self.holds.push(Hold { kind, detail: detail.into(), at });
     }
@@ -1082,6 +1231,88 @@ impl<'s> Scan<'s> {
             other => return self.source(other.span()).to_string(),
         };
         self.source(callee.get_inner_expression().span()).to_string()
+    }
+
+    fn styled_component(
+        &mut self,
+        kind: VariableDeclarationKind,
+        declarator: &VariableDeclarator,
+        init: &Expression,
+    ) -> Option<(String, String, String)> {
+        let at = declarator.span.start;
+        let BindingPattern::BindingIdentifier(identifier) = &declarator.id else {
+            self.hold("destructured-style", "styled", at);
+            return None;
+        };
+        let name = identifier.name.as_str();
+        if !kind.is_const() {
+            self.hold("styled-not-const", name, at);
+            return None;
+        }
+        if declarator.type_annotation.is_some() {
+            self.hold("styled-type-annotation", name, at);
+            return None;
+        }
+        let (local, rule) = self.styled_rule(name, init, at)?;
+        Some((name.to_string(), local, rule))
+    }
+
+    fn styled_rule(&mut self, name: &str, init: &Expression, at: u32) -> Option<(String, String)> {
+        let (tag, local, items) = match init {
+            Expression::TaggedTemplateExpression(tagged) => {
+                (self.styled_tag(&tagged.tag), self.styled_local(&tagged.tag), None)
+            }
+            Expression::CallExpression(call) => {
+                (self.styled_tag(&call.callee), self.styled_local(&call.callee), Some(call))
+            }
+            _ => return None,
+        };
+        let tag = match tag {
+            Some(Ok(tag)) => tag,
+            Some(Err(kind)) => {
+                self.hold(kind, name, at);
+                return None;
+            }
+            None => return None,
+        };
+        if !is_identifier(&tag) {
+            self.hold("styled-tag", tag, at);
+            return None;
+        }
+        let typed = match init {
+            Expression::TaggedTemplateExpression(tagged) => tagged.type_arguments.is_some(),
+            Expression::CallExpression(call) => call.type_arguments.is_some(),
+            _ => false,
+        };
+        if typed {
+            self.hold("styled-type-arguments", name, at);
+            return None;
+        }
+        let items = match (init, items) {
+            (Expression::TaggedTemplateExpression(tagged), _) => self.template(tagged, Some(name), true),
+            (_, Some(call)) => self.arguments(call, Some(name)),
+            _ => None,
+        };
+        let Some(items) = items else { return None };
+        let key = format!("styles.{name}");
+        let body = match items.as_slice() {
+            [only] if *only == key => self.styles.iter().position(|(k, _)| k == name).map(|i| self.styles.remove(i).1),
+            [only] if only.starts_with(&format!("{key}(")) => {
+                self.hold("styled-props", name, at);
+                return None;
+            }
+            _ => None,
+        };
+        let Some(body) = body else {
+            self.hold("styled-mixin", name, at);
+            return None;
+        };
+        let body = body.replace("\n  ", "\n");
+        if declares_important(&body, &self.texts) {
+            self.hold("important", name, at);
+            return None;
+        }
+        Some((local, format!("{tag}({body})")))
     }
 
     fn styled_element(&mut self, element: &JSXElement, tag: &str, sx: &str, props: &[String]) {
@@ -1837,6 +2068,192 @@ fn through_newline(text: &str, span: Span) -> (u32, u32) {
     (span.start, span.end + newline)
 }
 
+fn styled_file(file: &str, text: &str) -> Result<Option<String>, Hold> {
+    let renamed = match file.rsplit_once('.') {
+        Some((_, "tsx" | "jsx")) => None,
+        Some((stem, "ts")) => Some(format!("{stem}.tsx")),
+        Some((stem, "js")) => Some(format!("{stem}.jsx")),
+        _ => return Err(Hold { kind: "styled-extension", detail: file.to_string(), at: 0 }),
+    };
+    let target = renamed.as_deref().unwrap_or(file);
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, text, SourceType::from_path(target).unwrap_or_default()).parse();
+    if parsed.fatal_error || !parsed.diagnostics.is_empty() {
+        let kind = if renamed.is_some() { "styled-extension" } else { "rewrite-parse" };
+        return Err(Hold { kind, detail: target.to_string(), at: 0 });
+    }
+    Ok(renamed)
+}
+
+struct Partial {
+    rewritten: String,
+    renamed: Option<String>,
+    components: Vec<String>,
+    holds: Vec<Hold>,
+    edits: Vec<(u32, u32, String)>,
+    whole: bool,
+}
+
+fn scan_partial(
+    file: &str,
+    text: &str,
+    lib: &Library,
+    leave: &FxHashSet<String>,
+) -> Option<Partial> {
+    let source_type = SourceType::from_path(file).ok()?;
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, text, source_type).parse();
+    if parsed.fatal_error || !parsed.diagnostics.is_empty() {
+        return None;
+    }
+    let program = &parsed.program;
+    let semantic = SemanticBuilder::new().build(program).semantic;
+    let scoping = semantic.scoping();
+    let exports = |_: &str, _: &str| None;
+    let mut scan = Scan::new(text, "sx", program, scoping, &exports);
+    let mut imports = Vec::new();
+    let mut present = None;
+    for statement in &program.body {
+        let Statement::ImportDeclaration(declaration) = statement else { continue };
+        let source = declaration.source.value.as_str().unwrap_or_default();
+        scan.bind_import(declaration, source);
+        if declaration.import_kind.is_type() || (source != lib.styled && source != "@plumeria/react") {
+            continue;
+        }
+        for specifier in declaration.specifiers.iter().flatten() {
+            let (local, name) = match specifier {
+                ImportDeclarationSpecifier::ImportSpecifier(named) if !named.import_kind.is_type() => {
+                    (&named.local, named.imported.name().to_string())
+                }
+                ImportDeclarationSpecifier::ImportDefaultSpecifier(default) => (&default.local, "default".to_string()),
+                _ => continue,
+            };
+            if source == lib.styled && (name == "default" || name == "styled") {
+                scan.styled.extend(local.symbol_id.get());
+            } else if source != lib.styled && name == "styled" {
+                present = Some(local.name.to_string());
+            }
+        }
+        if source == lib.styled {
+            imports.push(declaration);
+        }
+    }
+
+    let mut components = Vec::new();
+    let mut holds = Vec::new();
+    let mut rules: Vec<(Span, String, String)> = Vec::new();
+    for statement in &program.body {
+        let declaration = match statement {
+            Statement::VariableDeclaration(declaration) => declaration,
+            Statement::ExportDeclaration(export) => match &export.declaration {
+                Declaration::VariableDeclaration(declaration) => declaration,
+                _ => continue,
+            },
+            _ => continue,
+        };
+        let styled = |declarator: &VariableDeclarator| match declarator.init.as_ref().map(|e| e.get_inner_expression()) {
+            Some(Expression::TaggedTemplateExpression(tagged)) => scan.styled_tag(&tagged.tag).is_some(),
+            Some(Expression::CallExpression(call)) => scan.styled_tag(&call.callee).is_some(),
+            _ => false,
+        };
+        if !declaration.declarations.iter().all(styled) {
+            continue;
+        }
+        for declarator in &declaration.declarations {
+            let Some(init) = declarator.init.as_ref().map(|e| e.get_inner_expression()) else { continue };
+            if matches!(&declarator.id, BindingPattern::BindingIdentifier(identifier) if leave.contains(identifier.name.as_str())) {
+                continue;
+            }
+            let component = scan.styled_component(declaration.kind, declarator, init);
+            let found = std::mem::take(&mut scan.holds);
+            match component.filter(|_| found.is_empty()) {
+                Some((name, local, rule)) => {
+                    components.push(name);
+                    rules.push((init.span(), local, rule));
+                }
+                None => holds.push((declarator.span, found)),
+            }
+        }
+    }
+    if components.is_empty() {
+        return None;
+    }
+
+    let converted: FxHashSet<SymbolId> = scan
+        .styled
+        .iter()
+        .copied()
+        .filter(|&s| {
+            let used = rules.iter().filter(|(_, local, _)| local == scoping.symbol_name(s)).count();
+            used > 0 && scoping.get_resolved_references(s).count() == used
+        })
+        .collect();
+    let alias = (0..)
+        .map(|i| if i == 0 { "plumeriaStyled".to_string() } else { format!("plumeriaStyled{i}") })
+        .find(|name| !scan.taken.contains(name))
+        .unwrap();
+    let mut names: Vec<String> = Vec::new();
+    let mut edits = Vec::new();
+    for (span, local, rule) in rules {
+        let own = converted.iter().any(|&s| scoping.symbol_name(s) == local);
+        let target = match &present {
+            Some(present) => present.clone(),
+            None if own => local,
+            None => alias.clone(),
+        };
+        edits.push((span.start, span.end, format!("{target}.{rule}")));
+        if present.is_none() && !names.contains(&target) {
+            names.push(target);
+        }
+    }
+    let mut header = (!names.is_empty()).then(|| {
+        let names: Vec<String> =
+            names.iter().map(|name| if name == "styled" { name.clone() } else { format!("styled as {name}") }).collect();
+        format!("import {{ {} }} from '@plumeria/react';", names.join(", "))
+    });
+    let mut whole = true;
+    for declaration in imports {
+        let mut default = None;
+        let mut named = Vec::new();
+        let mut dropped = false;
+        for specifier in declaration.specifiers.iter().flatten() {
+            if specifier.local().symbol_id.get().is_some_and(|s| converted.contains(&s)) {
+                dropped = true;
+                continue;
+            }
+            let source = scan.source(specifier.span()).to_string();
+            match specifier {
+                ImportDeclarationSpecifier::ImportSpecifier(_) => named.push(source),
+                _ => default = Some(default.map_or(source.clone(), |first: String| format!("{first}, {source}"))),
+            }
+        }
+        let span = declaration.span;
+        if dropped && default.is_none() && named.is_empty() {
+            match header.take() {
+                Some(header) => edits.push((span.start, span.end, header)),
+                None => {
+                    let (start, end) = through_newline(text, span);
+                    edits.push((start, end, String::new()));
+                }
+            }
+            continue;
+        }
+        whole = false;
+        if dropped {
+            let named = (!named.is_empty()).then(|| format!("{{ {} }}", named.join(", ")));
+            let list = default.into_iter().chain(named).collect::<Vec<_>>().join(", ");
+            let tail = header.take().map_or(String::new(), |header| format!("\n{header}"));
+            edits.push((span.start, span.end, format!("import {list} from {};{tail}", scan.source(declaration.source.span))));
+        } else if let Some(header) = header.take() {
+            edits.push((span.end, span.end, format!("\n{header}")));
+        }
+    }
+    edits.sort_by_key(|(start, end, _)| (*start, *end));
+    let rewritten = apply(text, &edits);
+    let renamed = styled_file(file, &rewritten).ok()?;
+    Some(Partial { rewritten, renamed, components, holds: holds.into_iter().flat_map(|(_, found)| found).collect(), edits, whole })
+}
+
 pub fn scan_file(
     file: &str,
     text: &str,
@@ -1859,39 +2276,8 @@ pub fn scan_file(
     let program = &parsed.program;
     let semantic = SemanticBuilder::new().build(program).semantic;
     let scoping = semantic.scoping();
-    let mut scan = Scan {
-        text,
-        style_prop,
-        scoping,
-        css: FxHashSet::default(),
-        styled: FxHashSet::default(),
-        keyframes: FxHashSet::default(),
-        jsx: FxHashSet::default(),
-        animations: Vec::new(),
-        reads: RefCell::default(),
-        components: FxHashMap::default(),
-        aliases: FxHashMap::default(),
-        handled: FxHashSet::default(),
-        taken: scoping.symbol_ids().map(|s| scoping.symbol_name(s).to_string()).collect(),
-        params: None,
-        props: None,
-        kinds: {
-            let inits = const_inits(program);
-            scoping
-                .symbol_ids()
-                .filter(|&s| scoping.symbol_scope_id(s) == scoping.root_scope_id())
-                .filter_map(|s| {
-                    let name = scoping.symbol_name(s);
-                    Some((s, constant(name, &inits, &mut Vec::new())?))
-                })
-                .collect()
-        },
-        imported: FxHashMap::default(),
-        exports,
-        styles: Vec::new(),
-        edits: Vec::new(),
-        holds: Vec::new(),
-    };
+    let readable = |source: &str, name: &str| exports(source, name).filter(|shape| !lib.to_styled || *shape == Shape::Frames);
+    let mut scan = Scan::new(text, style_prop, program, scoping, &readable);
 
     let mut insert_at = program.directives.last().map_or(0, |d| d.span.end);
     let mut imports: Vec<Span> = Vec::new();
@@ -1938,16 +2324,7 @@ pub fn scan_file(
                 scan.hold("import-shape", source, declaration.span.start);
             }
         }
-        for specifier in declaration.specifiers.iter().flatten() {
-            let (local, imported) = match specifier {
-                ImportDeclarationSpecifier::ImportSpecifier(named) => (&named.local, named.imported.name().to_string()),
-                ImportDeclarationSpecifier::ImportDefaultSpecifier(default) => (&default.local, "default".to_string()),
-                ImportDeclarationSpecifier::ImportNamespaceSpecifier(namespace) => (&namespace.local, "*".to_string()),
-            };
-            if let Some(symbol) = local.symbol_id.get() {
-                scan.imported.insert(symbol, (source.to_string(), imported));
-            }
-        }
+        scan.bind_import(declaration, source);
         if lib.foreign.is_some_and(|foreign| source.starts_with(foreign)) {
             return Outcome::default();
         } else if source.starts_with("@plumeria/") {
@@ -2044,63 +2421,9 @@ pub fn scan_file(
                 continue;
             }
             for (declarator, init) in calls {
-                let BindingPattern::BindingIdentifier(identifier) = &declarator.id else {
-                    scan.hold("destructured-style", "styled", declarator.span.start);
-                    continue;
-                };
-                let name = identifier.name.as_str();
-                let (tag, local, items) = match init {
-                    Expression::TaggedTemplateExpression(tagged) => {
-                        (scan.styled_tag(&tagged.tag), scan.styled_local(&tagged.tag), None)
-                    }
-                    Expression::CallExpression(call) => {
-                        (scan.styled_tag(&call.callee), scan.styled_local(&call.callee), Some(call))
-                    }
-                    _ => continue,
-                };
-                let tag = match tag {
-                    Some(Ok(tag)) => tag,
-                    Some(Err(kind)) => {
-                        scan.hold(kind, name, declarator.span.start);
-                        continue;
-                    }
-                    None => continue,
-                };
-                if !is_identifier(&tag) {
-                    scan.hold("styled-tag", tag, declarator.span.start);
-                    continue;
-                }
-                let typed = match init {
-                    Expression::TaggedTemplateExpression(tagged) => tagged.type_arguments.is_some(),
-                    Expression::CallExpression(call) => call.type_arguments.is_some(),
-                    _ => false,
-                };
-                if typed {
-                    scan.hold("styled-type-arguments", name, declarator.span.start);
-                    continue;
-                }
-                let items = match (init, items) {
-                    (Expression::TaggedTemplateExpression(tagged), _) => scan.template(tagged, Some(name), true),
-                    (_, Some(call)) => scan.arguments(call, Some(name)),
-                    _ => None,
-                };
-                let Some(items) = items else { continue };
-                let key = format!("styles.{name}");
-                let body = match items.as_slice() {
-                    [only] if *only == key => scan.styles.iter().position(|(k, _)| k == name).map(|i| scan.styles.remove(i).1),
-                    [only] if only.starts_with(&format!("{key}(")) => {
-                        scan.hold("styled-props", name, declarator.span.start);
-                        continue;
-                    }
-                    _ => None,
-                };
-                let Some(body) = body else {
-                    scan.hold("styled-mixin", name, declarator.span.start);
-                    continue;
-                };
-                let body = body.replace("\n  ", "\n");
-                scan.edits.push((init.span().start, init.span().end, format!("{local}.{tag}({body})")));
-                out.components.push(name.to_string());
+                let Some((name, local, rule)) = scan.styled_component(declaration.kind, declarator, init) else { continue };
+                scan.edits.push((init.span().start, init.span().end, format!("{local}.{rule}")));
+                out.components.push(name);
                 if !styled_locals.contains(&local) {
                     styled_locals.push(local);
                 }
@@ -2295,23 +2618,13 @@ pub fn scan_file(
     edits.sort_by_key(|(start, end, _)| (*start, *end));
     let rewritten = apply(text, &edits);
     if !styled_locals.is_empty() {
-        let renamed = match file.rsplit_once('.') {
-            Some((_, "tsx" | "jsx")) => None,
-            Some((stem, "ts")) => Some(format!("{stem}.tsx")),
-            Some((stem, "js")) => Some(format!("{stem}.jsx")),
-            _ => {
-                out.holds.push(Hold { kind: "styled-extension", detail: file.to_string(), at: 0 });
+        match styled_file(file, &rewritten) {
+            Ok(renamed) => out.renamed = renamed,
+            Err(hold) => {
+                out.holds.push(hold);
                 return out;
             }
-        };
-        let target = renamed.as_deref().unwrap_or(file);
-        let parsed = Parser::new(&allocator, &rewritten, SourceType::from_path(target).unwrap_or_default()).parse();
-        if parsed.fatal_error || !parsed.diagnostics.is_empty() {
-            let kind = if renamed.is_some() { "styled-extension" } else { "rewrite-parse" };
-            out.holds.push(Hold { kind, detail: target.to_string(), at: 0 });
-            return out;
         }
-        out.renamed = renamed;
     }
     out.rewritten = Some(rewritten);
     out
@@ -2385,9 +2698,10 @@ pub fn plan(sources: &[(String, String)], paths: Option<&Paths>, style_prop: &st
             scan_file(file, text, style_prop, lib, &exports, &links)
         })
         .collect();
-    if outcomes.iter().any(|outcome| !outcome.components.is_empty()) {
-        let components: Vec<Vec<String>> = outcomes.iter().map(|outcome| outcome.components.clone()).collect();
-        let defining = |file: &str, specifier: &str, name: &str| -> Option<usize> {
+    let uses: OnceCell<Vec<Vec<(Reach, u32, &'static str)>>> = OnceCell::new();
+    let reached = |components: &[Vec<String>]| -> Vec<(usize, Option<String>, Hold)> {
+        let mut found = Vec::new();
+        let defining = |file: &str, specifier: &str, name: &str| -> Option<(usize, String)> {
             let mut queue = vec![(resolve_file(&modules, paths, file, specifier)?, name.to_string())];
             let mut seen = FxHashSet::default();
             while let Some((file, name)) = queue.pop() {
@@ -2397,7 +2711,7 @@ pub fn plan(sources: &[(String, String)], paths: Option<&Paths>, style_prop: &st
                 let module = &modules[&file];
                 if let Some(local) = module.locals.get(&name) {
                     if components[index[file.as_str()]].contains(local) {
-                        return Some(index[file.as_str()]);
+                        return Some((index[file.as_str()], local.clone()));
                     }
                 } else if let Some((source, imported)) = module.forwards.get(&name) {
                     queue.extend(resolve_file(&modules, paths, &file, source).map(|next| (next, imported.clone())));
@@ -2429,32 +2743,42 @@ pub fn plan(sources: &[(String, String)], paths: Option<&Paths>, style_prop: &st
             Some((target, source))
         };
         for (j, (file, text)) in sources.iter().enumerate() {
-            for (reach, at, kind) in as_uses(file, text) {
-                let (name, targets): (String, Vec<usize>) = match &reach {
-                    Reach::Local(name) => (name.clone(), components[j].contains(name).then_some(j).into_iter().collect()),
+            let uses = uses.get_or_init(|| sources.iter().map(|(file, text)| as_uses(file, text)).collect());
+            for (reach, at, kind) in &uses[j] {
+                let whole = |targets: Vec<usize>| targets.into_iter().map(|i| (i, None)).collect::<Vec<_>>();
+                let (name, targets): (String, Vec<(usize, Option<String>)>) = match reach {
+                    Reach::Local(name) => (name.clone(), components[j].contains(name).then(|| (j, Some(name.clone()))).into_iter().collect()),
                     Reach::Import(source, name) => match defining(file, source, name) {
-                        Some(i) => (name.clone(), vec![i]),
+                        Some((i, local)) => (name.clone(), vec![(i, Some(local))]),
                         None => match namespace(file, source, name) {
-                            Some((from, inner)) => (name.clone(), reachable(&from, &inner)),
+                            Some((from, inner)) => (name.clone(), whole(reachable(&from, &inner))),
                             None => continue,
                         },
                     },
-                    Reach::Component(source, name) => (name.clone(), defining(file, source, name).into_iter().collect()),
-                    Reach::Module(source) => (source.clone(), reachable(file, source)),
+                    Reach::Component(source, name) => (name.clone(), defining(file, source, name).into_iter().map(|(i, local)| (i, Some(local))).collect()),
+                    Reach::Module(source) => (source.clone(), whole(reachable(file, source))),
                     Reach::Anywhere(name) => {
-                        (name.clone(), (0..components.len()).filter(|&i| components[i].contains(name)).collect())
+                        let targets = (0..components.len()).filter(|&i| components[i].contains(name));
+                        (name.clone(), targets.map(|i| (i, Some(name.clone()))).collect())
                     }
                 };
                 if targets.is_empty() {
                     continue;
                 }
-                let (line, column) = position(text, at);
-                for i in targets {
-                    outcomes[i].rewritten = None;
-                    outcomes[i].renamed = None;
-                    outcomes[i].holds.push(Hold { kind, detail: format!("{name} at {file}:{line}:{column}"), at: 0 });
+                let (line, column) = position(text, *at);
+                for (i, local) in targets {
+                    found.push((i, local, Hold { kind, detail: format!("{name} at {file}:{line}:{column}"), at: 0 }));
                 }
             }
+        }
+        found
+    };
+    if outcomes.iter().any(|outcome| !outcome.components.is_empty()) {
+        let components: Vec<Vec<String>> = outcomes.iter().map(|outcome| outcome.components.clone()).collect();
+        for (i, _, hold) in reached(&components) {
+            outcomes[i].rewritten = None;
+            outcomes[i].renamed = None;
+            outcomes[i].holds.push(hold);
         }
     }
     let explicit: Vec<ExplicitImports> = if outcomes.iter().any(|outcome| outcome.renamed.is_some()) {
@@ -2574,7 +2898,74 @@ pub fn plan(sources: &[(String, String)], paths: Option<&Paths>, style_prop: &st
             }
         }
     }
+    if lib.to_styled {
+        let part = |i: usize, leave: &FxHashSet<String>| {
+            let (file, text) = &sources[i];
+            scan_partial(file, text, lib, leave)
+        };
+        let nothing = FxHashSet::default();
+        let mut partials: Vec<Option<Partial>> = outcomes
+            .iter()
+            .enumerate()
+            .map(|(i, outcome)| if outcome.rewritten.is_none() && !outcome.holds.is_empty() { part(i, &nothing) } else { None })
+            .collect();
+        if partials.iter().all(Option::is_none) {
+            return outcomes;
+        }
+        let components: Vec<Vec<String>> =
+            partials.iter().map(|partial| partial.as_ref().map_or(Vec::new(), |partial| partial.components.clone())).collect();
+        let mut leave: Vec<FxHashSet<String>> = vec![FxHashSet::default(); sources.len()];
+        for (i, local, hold) in reached(&components) {
+            match local {
+                Some(local) => leave[i].extend([local]),
+                None => leave[i].extend(components[i].iter().cloned()),
+            }
+            if !outcomes[i].holds.iter().any(|h| h.kind == hold.kind && h.detail == hold.detail) {
+                outcomes[i].holds.push(hold);
+            }
+        }
+        for (i, leave) in leave.iter().enumerate().filter(|(_, leave)| !leave.is_empty()) {
+            partials[i] = part(i, leave);
+        }
+        let named: FxHashSet<String> = if partials.iter().flatten().any(|partial| partial.renamed.is_some()) {
+            sources
+                .iter()
+                .flat_map(|(file, text)| {
+                    let explicit = explicit_imports(&modules, paths, file, text);
+                    explicit.pinned.into_iter().chain(explicit.rewrite).map(|import| import.target)
+                })
+                .collect()
+        } else {
+            FxHashSet::default()
+        };
+        for (i, partial) in partials.into_iter().enumerate() {
+            let Some(partial) = partial else { continue };
+            if let Some(renamed) = &partial.renamed
+                && (index.contains_key(renamed.as_str()) || named.contains(&sources[i].0))
+            {
+                continue;
+            }
+            let outcome = &mut outcomes[i];
+            outcome.holds.retain(|hold| !["binding-taken", "hoist-order", "linked-to-held", "plumeria-import"].contains(&hold.kind));
+            for hold in partial.holds {
+                if !outcome.holds.iter().any(|h| h.at == hold.at && h.kind == hold.kind) {
+                    outcome.holds.push(hold);
+                }
+            }
+            if !partial.whole && outcome.holds.is_empty() {
+                outcome.holds.push(Hold { kind: "unsupported-use", detail: lib.styled.to_string(), at: 0 });
+            }
+            outcome.holds.sort_by_key(|hold| hold.at);
+            outcome.rewritten = Some(partial.rewritten);
+            outcome.renamed = partial.renamed;
+            outcome.moved = partial.edits;
+        }
+    }
     outcomes
+}
+
+fn moved_to(at: u32, edits: &[(u32, u32, String)]) -> u32 {
+    edits.iter().filter(|(_, end, _)| *end <= at && at > 0).fold(at, |to, (start, end, text)| to + text.len() as u32 - (end - start))
 }
 
 pub fn run(options: &Options, lib: &Library) -> ExitCode {
@@ -2594,12 +2985,21 @@ pub fn run(options: &Options, lib: &Library) -> ExitCode {
     let paths = Paths::load(|path| fs::read_to_string(path).ok());
     let mut converted = Vec::new();
     let mut held = Vec::new();
+    let mut partly: Vec<(String, String, Vec<Hold>)> = Vec::new();
     for (i, outcome) in plan(&sources, paths.as_ref(), &options.style_prop, lib).into_iter().enumerate() {
         let (file, text) = &sources[i];
         if let Some(rewritten) = outcome.rewritten {
+            if !outcome.holds.is_empty() {
+                partly.push(if options.dry_run {
+                    (file.clone(), text.clone(), outcome.holds)
+                } else {
+                    let holds = outcome.holds.into_iter().map(|hold| Hold { at: moved_to(hold.at, &outcome.moved), ..hold });
+                    (outcome.renamed.clone().unwrap_or_else(|| file.clone()), rewritten.clone(), holds.collect())
+                });
+            }
             converted.push((file, rewritten, outcome.renamed));
         } else if !outcome.holds.is_empty() {
-            held.push((file, text, outcome.holds));
+            held.push((file.clone(), text.clone(), outcome.holds));
         }
     }
     for (file, _, renamed) in &converted {
@@ -2636,15 +3036,23 @@ pub fn run(options: &Options, lib: &Library) -> ExitCode {
             println!("  {config}");
         }
     }
-    if held.is_empty() {
+    if held.is_empty() && partly.is_empty() {
         return ExitCode::SUCCESS;
     }
-    println!("\nLeft in place — nothing was written for these files:\n");
-    for (file, text, holds) in &held {
-        println!("{file}");
-        for hold in holds {
-            let (line, column) = position(text, hold.at);
-            println!("  {line}:{column}  {}  {}", hold.kind, hold.detail);
+    for (title, files) in [
+        ("Partly converted — these parts were left as written:", &partly),
+        ("Left in place — nothing was written for these files:", &held),
+    ] {
+        if files.is_empty() {
+            continue;
+        }
+        println!("\n{title}\n");
+        for (file, text, holds) in files {
+            println!("{file}");
+            for hold in holds {
+                let (line, column) = position(text, hold.at);
+                println!("  {line}:{column}  {}  {}", hold.kind, hold.detail);
+            }
         }
     }
     ExitCode::FAILURE
