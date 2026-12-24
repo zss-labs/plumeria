@@ -46,30 +46,21 @@ The object `css.create` returns holds the styles rather than being one of them, 
 
 ## Declaring the styling prop
 
-`@plumeria/core` ships no prop declaration of its own. `sx` comes from the declaration bundled with the package, which you reference from `plumeria.d.ts`:
+`@plumeria/core` declares `sx` on React's elements, so the default name needs no setup.
+
+To use another name, set `styleProp` in the build configuration, then register the same name:
 
 ```ts title="plumeria.d.ts"
-/// <reference types="@plumeria/core/sx" />
-```
+import '@plumeria/core';
 
-Exporting `Style` is what lets you name that prop yourself instead. Set `styleProp` in the build configuration, then declare the same name against React:
-
-```ts title="plumeria.d.ts"
-import type { Style } from '@plumeria/core';
-
-declare global {
-  namespace React {
-    interface HTMLAttributes<T> {
-      classStyle?: Style;
-    }
-    interface SVGAttributes<T> {
-      classStyle?: Style;
-    }
+declare module '@plumeria/core' {
+  interface Register {
+    styleProp: 'classStyle';
   }
 }
 ```
 
-The prop then behaves exactly like `sx`, arrays and falsy values included:
+`classStyle` replaces `sx`: elements accept the new name, and `sx` becomes a type error. It behaves exactly like `sx`, arrays and falsy values included:
 
 ```tsx
 <div classStyle={[styles.text, cond && styles.cond]} />
