@@ -20,12 +20,7 @@ import {
 } from '../parser';
 
 type SelectorType =
-  | 'QUERY'
-  | 'PSEUDO'
-  | 'CLASS'
-  | 'PROPERTY'
-  | 'SKIP'
-  | 'UNKNOWN';
+  'QUERY' | 'PSEUDO' | 'CLASS' | 'PROPERTY' | 'SKIP' | 'UNKNOWN';
 
 type PseudoCall = {
   prefix: string;
