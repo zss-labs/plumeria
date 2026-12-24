@@ -72,7 +72,10 @@ const DOM_PROPS: &[&str] = &[
     "placeholder", "playsInline", "points", "poster", "preload", "r", "readOnly", "ref", "rel", "required", "role",
     "rowSpan", "rows", "selected", "sizes", "slot", "spellCheck", "src", "srcSet", "step", "stroke", "strokeWidth",
     "style", "suppressHydrationWarning", "tabIndex", "target", "title", "transform", "translate", "type", "value",
-    "viewBox", "width", "x", "xmlns", "y",
+    "viewBox", "width", "x", "xmlns", "y", "accessKey", "allow", "allowFullScreen", "autoCapitalize", "clipRule",
+    "crossOrigin", "dateTime", "fetchPriority", "fillRule", "focusable", "inert", "integrity", "itemScope", "itemType",
+    "nonce", "popover", "preserveAspectRatio", "referrerPolicy", "sandbox", "scrolling", "srcDoc", "strokeLinecap",
+    "strokeLinejoin", "useMap",
 ];
 
 fn dom_prop(name: &str) -> bool {
@@ -503,7 +506,7 @@ enum Reach {
     Import(String, String),
     Component(String, String),
     Module(String),
-    Anywhere(String),
+    Anywhere(Option<String>, String),
 }
 
 enum Used {
@@ -556,14 +559,32 @@ fn jsx_member_root<'b>(member: &'b JSXMemberExpression) -> Option<(&'b str, usiz
     }
 }
 
-fn object_as(object: &ObjectExpression) -> Option<bool> {
-    let mut found = false;
-    for property in &object.properties {
-        let ObjectPropertyKind::ObjectProperty(property) = property else { return None };
-        let key = key_name(&property.key).filter(|_| !property.computed)?;
-        found |= key == "as" || key == "forwardedAs";
+fn prop_use(name: &str) -> Option<&'static str> {
+    match name {
+        "as" | "forwardedAs" => Some("styled-as"),
+        "className" | "class" => Some("styled-classname"),
+        "sx" | "children" | "dangerouslySetInnerHTML" => None,
+        name => (!dom_prop(name)).then_some("styled-prop"),
     }
-    Some(found)
+}
+
+fn prop_rank(kind: Option<&str>) -> usize {
+    kind.map_or(4, |kind| ["styled-as", "styled-classname", "styled-spread", "styled-prop"].iter().position(|k| *k == kind).unwrap_or(4))
+}
+
+fn object_use(object: &ObjectExpression) -> Option<&'static str> {
+    object
+        .properties
+        .iter()
+        .map(|property| match property {
+            ObjectPropertyKind::ObjectProperty(property) => match key_name(&property.key).filter(|_| !property.computed) {
+                Some(key) => prop_use(&key),
+                None => Some("styled-spread"),
+            },
+            _ => Some("styled-spread"),
+        })
+        .min_by_key(|kind| prop_rank(*kind))
+        .flatten()
 }
 
 impl<'a> Visit<'a> for AsUses {
@@ -580,25 +601,21 @@ impl<'a> Visit<'a> for AsUses {
     }
 
     fn visit_jsx_opening_element(&mut self, opening: &JSXOpeningElement<'a>) {
-        let mut kind = None;
-        for item in &opening.attributes {
-            let found = match item {
-                JSXAttributeItem::Attribute(attribute) => matches!(&attribute.name, JSXAttributeName::Identifier(name)
-                    if name.name == "as" || name.name == "forwardedAs")
-                .then_some("styled-as"),
+        let kind = opening
+            .attributes
+            .iter()
+            .map(|item| match item {
+                JSXAttributeItem::Attribute(attribute) => match &attribute.name {
+                    JSXAttributeName::Identifier(name) => prop_use(name.name.as_str()),
+                    _ => None,
+                },
                 JSXAttributeItem::SpreadAttribute(spread) => match spread.argument.get_inner_expression() {
-                    Expression::ObjectExpression(object) => match object_as(object) {
-                        Some(true) => Some("styled-as"),
-                        Some(false) => None,
-                        None => Some("styled-spread"),
-                    },
+                    Expression::ObjectExpression(object) => object_use(object),
                     _ => Some("styled-spread"),
                 },
-            };
-            if found == Some("styled-as") || kind.is_none() {
-                kind = found.or(kind);
-            }
-        }
+            })
+            .min_by_key(|kind| prop_rank(*kind))
+            .flatten();
         if let Some(kind) = kind {
             let at = opening.span.start;
             match &opening.name {
@@ -704,7 +721,8 @@ fn as_uses(file: &str, text: &str) -> Vec<(Reach, u32, &'static str)> {
                     reaches.push((Reach::Import(source.clone(), property), at, kind));
                 }
                 Some((source, imported)) => {
-                    reaches.push((Reach::Anywhere(property), at, kind));
+                    let root = (imported != "*").then(|| imported.clone());
+                    reaches.push((Reach::Anywhere(root, property), at, kind));
                     if imported != "*" {
                         reaches.push((Reach::Component(source.clone(), imported.clone()), at, "styled-value"));
                     }
@@ -2700,6 +2718,13 @@ pub fn plan(sources: &[(String, String)], paths: Option<&Paths>, style_prop: &st
             scan_file(file, text, style_prop, lib, &exports, &links)
         })
         .collect();
+    let grouped: FxHashSet<&str> = modules
+        .values()
+        .flat_map(|module| {
+            let forwards = module.forwards.iter().filter(|(_, (_, imported))| imported == "*").map(|(name, _)| name.as_str());
+            module.namespaces.keys().map(String::as_str).chain(forwards)
+        })
+        .collect();
     let uses: OnceCell<Vec<Vec<(Reach, u32, &'static str)>>> = OnceCell::new();
     let reached = |components: &[Vec<String>]| -> Vec<(usize, Option<String>, Hold)> {
         let mut found = Vec::new();
@@ -2759,7 +2784,8 @@ pub fn plan(sources: &[(String, String)], paths: Option<&Paths>, style_prop: &st
                     },
                     Reach::Component(source, name) => (name.clone(), defining(file, source, name).into_iter().map(|(i, local)| (i, Some(local))).collect()),
                     Reach::Module(source) => (source.clone(), whole(reachable(file, source))),
-                    Reach::Anywhere(name) => {
+                    Reach::Anywhere(Some(root), _) if !grouped.contains(root.as_str()) => continue,
+                    Reach::Anywhere(_, name) => {
                         let targets = (0..components.len()).filter(|&i| components[i].contains(name));
                         (name.clone(), targets.map(|i| (i, Some(name.clone()))).collect())
                     }
