@@ -7,8 +7,7 @@ stability: Stable
 import { Tab, Tabs } from 'component/Tabs';
 
 ```ts
-export type varType = <const T extends VarType>(rule: T) => CSSVariableKey;
-export const varType: varType;
+export function varType<const T extends VarType>(rule: T): CSSVariableKey;
 ```
 
 `varType()`は `@property` でカスタムプロパティを登録し、ビルド時に埋め込まれたユニークなハッシュであるその名前を返します。登録されたプロパティにはタイプが付けられているため、ブラウザはグラデーションの角度などのトランジションやアニメーションでそれを間接的に計算できます。
