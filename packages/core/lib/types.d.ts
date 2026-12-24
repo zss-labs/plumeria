@@ -26,19 +26,14 @@ type ColonSelector = {
 
 type AtKeyword = '@media' | '@container' | '@supports';
 type AtRule =
-  | `${AtKeyword} ${string}`
-  | `${AtKeyword}(${string}`
-  | '@starting-style';
+  `${AtKeyword} ${string}` | `${AtKeyword}(${string}` | '@starting-style';
 
 type StyleKey = keyof CSSDefs;
 type NestedKey = ColonString | ArrayString | AtRule;
 
 type AtRuleSelector = {
   [K in AtRule]:
-    | CommonProperties
-    | ColonSelector
-    | ArraySelector
-    | CSSVariableProperty;
+    CommonProperties | ColonSelector | ArraySelector | CSSVariableProperty;
 };
 
 type CSSProperties =
@@ -111,9 +106,7 @@ type StyleList<T> = T | false | null | undefined | StyleList<T>[];
 
 type StyleNamespace = {
   readonly [key: string]:
-    | AtomicClassNameFor<string, unknown>
-    | StyleNamespace
-    | undefined;
+    AtomicClassNameFor<string, unknown> | StyleNamespace | undefined;
 };
 
 type Style = StyleList<StyleNamespace>;
