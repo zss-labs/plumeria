@@ -494,7 +494,7 @@ const isWordChar = (char: string | undefined) =>
   char !== undefined && /[A-Za-z0-9_$]/.test(char);
 
 const mentions = (text: string, name: string): boolean => {
-  for (let at = text.indexOf(name); at >= 0; ) {
+  for (let at = text.indexOf(name); at >= 0;) {
     if (!isWordChar(text[at - 1]) && !isWordChar(text[at + name.length]))
       return true;
     at = text.indexOf(name, at + name.length);
@@ -3541,7 +3541,7 @@ export const transformSource = async (
       const name =
         test.startsWith('(') && test.endsWith(')') ? test.slice(1, -1) : test;
       let valid = name.length > 0;
-      for (let i = 0; valid && i < name.length; ) {
+      for (let i = 0; valid && i < name.length;) {
         const code = name.codePointAt(i) ?? 0;
         valid =
           code === 36 ||
@@ -3899,8 +3899,7 @@ export const transformSource = async (
         let expr = '""';
         const tests: string[] = [];
         let last:
-          | { test: string; yes: string; no: string; built: string }
-          | undefined;
+          { test: string; yes: string; no: string; built: string } | undefined;
         classes.forEach((byOption, d) => {
           const dim = dimensions[d];
           const previous = last;
