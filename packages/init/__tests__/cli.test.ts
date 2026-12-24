@@ -177,7 +177,9 @@ describe('main', () => {
   });
 
   it('shows a dry run without writing', async () => {
-    await expect(main(['--cwd', dir, '--yes', '--dry-run'])).resolves.toBe(0);
+    await expect(
+      main(['--cwd', dir, '--yes', '--dry-run', '--style-prop', 'classStyle']),
+    ).resolves.toBe(0);
     expect(fs.existsSync(path.join(dir, 'plumeria.d.ts'))).toBe(false);
   });
 
@@ -188,7 +190,15 @@ describe('main', () => {
     );
     fs.rmSync(path.join(dir, 'vite.config.js'));
     await expect(
-      main(['--cwd', dir, '--yes', '--no-eslint', '--no-install']),
+      main([
+        '--cwd',
+        dir,
+        '--yes',
+        '--no-eslint',
+        '--no-install',
+        '--style-prop',
+        'classStyle',
+      ]),
     ).resolves.toBe(1);
     expect(fs.existsSync(path.join(dir, 'plumeria.d.ts'))).toBe(true);
     expect(log).toHaveBeenCalledWith(expect.stringContaining('Left to you'));
