@@ -28,16 +28,16 @@ import 'preact';
 import type { Style } from '@plumeria/core';
 
 declare module 'preact' {
-  namespace JSX {
-    interface HTMLAttributes {
-      sx?: Style;
-    }
-    interface SVGAttributes {
-      sx?: Style;
-    }
+  interface HTMLAttributes {
+    sx?: Style;
+  }
+  interface SVGAttributes {
+    sx?: Style;
   }
 }
 ```
+
+On Preact 10, wrap the two interfaces in `namespace JSX { ... }`.
 
 ```ts title="types.d.ts"
 import '@builder.io/qwik';
