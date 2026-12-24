@@ -8,7 +8,7 @@ type StaticStyles<K extends StyleKey = StyleKey> = StyleList<StaticNamespace<K>>
 export type { StaticStyles };
 ```
 
-`StaticStyles` は[関数で作った動的なスタイル](/ja/docs/api/javascript/create#動的な値-dynamic-values)を除外します。動的な値は CSS 変数で要素に渡すため、[css.use()](/ja/docs/api/javascript/use) でクラス名だけを作るコンポーネントには渡せません。
+`StaticStyles` は[関数で作った動的なスタイル](/ja/docs/api/javascript/create#dynamic-values)を除外します。動的な値は CSS 変数で要素に渡すため、[css.use()](/ja/docs/api/javascript/use) でクラス名だけを作るコンポーネントには渡せません。
 
 ## 型引数なし [#without-a-type-argument]
 
