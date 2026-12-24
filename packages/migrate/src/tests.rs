@@ -2115,3 +2115,40 @@ fn styled_components_follow_a_member_only_through_a_grouped_module() {
     assert_eq!(kinds("import * as Table from './ui';\nexport { Table };\n"), ["styled-prop"]);
     assert_eq!(kinds("import { Root } from './ui';\nexport const Table = { Root };\n"), ["styled-value"]);
 }
+
+#[test]
+fn styled_components_hold_a_component_a_held_style_selects_by_tag() {
+    let moved = |held: &str| {
+        let code = format!(
+            "import styled, {{ css, createGlobalStyle }} from 'styled-components';\nconst P = styled.p`margin-top: 0;`;\nconst B = styled.b`margin-top: 0;`;\nconst I = styled.i`margin-top: 0;`;\n{held}\n"
+        );
+        let out = styled_plan(&[("src/a.tsx", &code)]);
+        let text = out[0].rewritten.clone().unwrap_or_default();
+        let selected = out[0].holds.iter().filter(|h| h.kind == "styled-selected").map(|h| h.detail.clone()).collect::<String>();
+        let moved: String = ["P", "B", "I"].into_iter().filter(|n| !text.is_empty() && !text.contains(&format!("const {n} = styled.{}`", n.to_lowercase()))).collect();
+        assert_eq!(moved.len() + selected.len(), 3, "{held}");
+        moved
+    };
+    for held in [
+        "const Z = styled(X)`p { margin-top: 1px; }`;",
+        "const Z = styled(X)`& > p:first-child, a.b { color: red; }`;",
+        "const Z = styled.div`@media (width > 1px) { .x p { margin-top: ${(q) => q.b}; } }`;",
+        "const Z = styled.div({ p: { marginTop: 10 } });",
+        "const Z = styled.div.attrs({ id: 'x' })`color: red; p { margin-top: 1px; }`;",
+        "const mix = css`p { margin-top: 1px; }`;",
+        "const Z = styled(X)`${(q) => q.on && css`p { margin-top: 1px; }`}`;",
+        "const Z = styled(X)`&:not(p) { margin-top: 1px; }`;",
+    ] {
+        assert_eq!(moved(held), "BI", "{held}");
+    }
+    for held in ["> * { margin-top: 1px; }", "> :first-child { margin: 0; }", "& [hidden] { margin: 0; }", ".x > :not(:last-child) { margin: 0; }"] {
+        assert_eq!(moved(&format!("const Z = styled(X)`{held}`;")), "", "{held}");
+    }
+    for held in [
+        "const Z = styled(X)`:hover { color: red; } &.p { color: red; } &-p { color: red; } .p, #p, [p] { color: red; }`;",
+        "const Z = styled(X)`transition: p 1s; /* p { */ color: red;\n// p {\n`;",
+        "const G = createGlobalStyle`p { margin: 0; }`;",
+    ] {
+        assert_eq!(moved(held), "PBI", "{held}");
+    }
+}
