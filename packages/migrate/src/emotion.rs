@@ -2330,7 +2330,9 @@ pub fn scan_file(
         } else if source.starts_with("@plumeria/") {
             scan.hold("plumeria-import", source, declaration.span.start);
         } else if source == lib.styled || source == lib.react {
-            imports.push(declaration.span);
+            if declaration.specifiers.is_some() {
+                imports.push(declaration.span);
+            }
             let (styled, react) = (source == lib.styled, source == lib.react);
             for specifier in declaration.specifiers.iter().flatten() {
                 match specifier {
