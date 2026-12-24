@@ -1,5 +1,11 @@
 # @plumeria/wind
 
+## 22.19.0
+
+### Minor Changes
+
+- 00c2f01: Bump version to 22.19.0
+
 ## 22.18.0
 
 ### Minor Changes
