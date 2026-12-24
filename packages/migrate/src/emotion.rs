@@ -2157,6 +2157,7 @@ struct SelectedTags<'s, 'scan> {
     converted: FxHashSet<u32>,
     inside: bool,
     tags: FxHashSet<String>,
+    reads: Vec<String>,
 }
 
 impl SelectedTags<'_, '_> {
@@ -2173,6 +2174,10 @@ impl SelectedTags<'_, '_> {
 }
 
 impl<'a> Visit<'a> for SelectedTags<'_, '_> {
+    fn visit_identifier_reference(&mut self, identifier: &IdentifierReference<'a>) {
+        self.reads.push(identifier.name.to_string());
+    }
+
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         if self.converted.contains(&call.span.start) {
             return;
@@ -2221,6 +2226,128 @@ impl<'a> Visit<'a> for SelectedTags<'_, '_> {
         }
         walk::walk_template_literal(self, template);
     }
+}
+
+struct StyledSheet {
+    tag: Option<String>,
+    tags: FxHashSet<String>,
+    reads: Vec<Reach>,
+}
+
+#[derive(Default)]
+struct Nests {
+    sheets: FxHashMap<String, StyledSheet>,
+    elements: Vec<(Reach, Option<usize>, u32)>,
+}
+
+struct Elements<'i> {
+    imports: &'i FxHashMap<String, (String, String)>,
+    found: Vec<(Reach, Option<usize>, u32)>,
+    parent: Option<usize>,
+}
+
+fn reach_of(imports: &FxHashMap<String, (String, String)>, name: &str) -> Reach {
+    match imports.get(name) {
+        Some((source, imported)) => Reach::Import(source.clone(), imported.clone()),
+        None => Reach::Local(name.to_string()),
+    }
+}
+
+impl<'a> Visit<'a> for Elements<'_> {
+    fn visit_jsx_element(&mut self, element: &JSXElement<'a>) {
+        let name = &element.opening_element.name;
+        let reach = match name {
+            JSXElementName::IdentifierReference(name) => Some(reach_of(self.imports, name.name.as_str())),
+            JSXElementName::MemberExpression(member) => jsx_member_root(member).and_then(|(root, depth)| {
+                let property = member.property.name.to_string();
+                match self.imports.get(root)? {
+                    (source, imported) if imported == "*" && depth == 1 => Some(Reach::Import(source.clone(), property)),
+                    (_, imported) => Some(Reach::Anywhere(Some(imported.clone()), property)),
+                }
+            }),
+            _ => None,
+        };
+        let outer = self.parent;
+        if let Some(reach) = reach {
+            self.found.push((reach, outer, name.span().start));
+            self.parent = Some(self.found.len() - 1);
+        }
+        walk::walk_jsx_element(self, element);
+        self.parent = outer;
+    }
+}
+
+fn nests(file: &str, text: &str, lib: &Library) -> Nests {
+    let mut out = Nests::default();
+    let styled = text.contains(lib.styled);
+    let Ok(source_type) = SourceType::from_path(file) else { return out };
+    if !styled && !text.contains("</") {
+        return out;
+    }
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, text, source_type).parse();
+    let program = &parsed.program;
+    let mut uses = AsUses::default();
+    uses.visit_program(program);
+    let mut elements = Elements { imports: &uses.imports, found: Vec::new(), parent: None };
+    elements.visit_program(program);
+    out.elements = elements.found;
+    if !styled {
+        return out;
+    }
+    let semantic = SemanticBuilder::new().build(program).semantic;
+    let exports = |_: &str, _: &str| None;
+    let mut scan = Scan::new(text, "sx", program, semantic.scoping(), &exports);
+    let mut mixins = FxHashSet::default();
+    for statement in &program.body {
+        let Statement::ImportDeclaration(declaration) = statement else { continue };
+        if declaration.source.value != lib.styled {
+            continue;
+        }
+        for specifier in declaration.specifiers.iter().flatten() {
+            match specifier {
+                ImportDeclarationSpecifier::ImportSpecifier(named) if named.imported.name() == "css" => {
+                    mixins.extend(named.local.symbol_id.get());
+                }
+                ImportDeclarationSpecifier::ImportSpecifier(named) if !["styled", "default"].contains(&named.imported.name().as_str()) => {}
+                other => scan.styled.extend(other.local().symbol_id.get()),
+            }
+        }
+    }
+    for statement in &program.body {
+        let declaration = match statement {
+            Statement::VariableDeclaration(declaration) => declaration,
+            Statement::ExportDeclaration(export) => match &export.declaration {
+                Declaration::VariableDeclaration(declaration) => declaration,
+                _ => continue,
+            },
+            _ => continue,
+        };
+        for declarator in &declaration.declarations {
+            let (BindingPattern::BindingIdentifier(identifier), Some(init)) = (&declarator.id, &declarator.init) else { continue };
+            let mut selected = SelectedTags {
+                scan: &scan,
+                css: mixins.clone(),
+                converted: FxHashSet::default(),
+                inside: false,
+                tags: FxHashSet::default(),
+                reads: Vec::new(),
+            };
+            let (own, tag) = match init.get_inner_expression() {
+                Expression::TaggedTemplateExpression(tagged) => (selected.styles(&tagged.tag), scan.styled_tag(&tagged.tag)),
+                Expression::CallExpression(call) => (selected.styles(&call.callee), scan.styled_tag(&call.callee)),
+                _ => continue,
+            };
+            if !own {
+                continue;
+            }
+            selected.visit_expression(init);
+            let reads = selected.reads.iter().map(|name| reach_of(&uses.imports, name)).collect();
+            let sheet = StyledSheet { tag: tag.and_then(Result::ok), tags: selected.tags, reads };
+            out.sheets.insert(identifier.name.to_string(), sheet);
+        }
+    }
+    out
 }
 
 #[derive(Default)]
@@ -2323,6 +2450,7 @@ fn scan_partial(
         converted: rules.iter().map(|(span, _, _)| span.start).collect(),
         inside: false,
         tags: FxHashSet::default(),
+        reads: Vec::new(),
     };
     selected.visit_program(program);
     let tags = selected.tags;
@@ -2928,33 +3056,95 @@ pub fn plan_with_packages<'a>(
         exports.get(package).and_then(|names| names.get(name))
             .into_iter().flatten().map(|&i| (i, name.to_string())).collect()
     };
-    let uses: OnceCell<Vec<Vec<(Reach, u32, &'static str)>>> = OnceCell::new();
-    let reached = |components: &[Vec<String>]| -> Vec<(usize, Option<String>, Hold)> {
-        let mut found = Vec::new();
-        let defining = |file: &str, specifier: &str, name: &str| {
-            let mut queue = candidates(file, specifier, name);
+    let defined = |file: &str, specifier: &str, name: &str, known: &dyn Fn(usize, &str) -> bool| -> Vec<(usize, String)> {
+        let mut queue = candidates(file, specifier, name);
+        let mut seen = FxHashSet::default();
+        let mut targets = Vec::new();
+        while let Some((i, name)) = queue.pop() {
+            if !seen.insert((i, name.clone())) {
+                continue;
+            }
+            let file = &sources[i].0;
+            let module = &modules[file];
+            if let Some(local) = module.locals.get(&name) {
+                let target = (i, local.clone());
+                if known(i, local) && !targets.contains(&target) {
+                    targets.push(target);
+                }
+            } else if let Some((source, imported)) = module.forwards.get(&name) {
+                queue.extend(candidates(file, source, imported));
+            } else if name != "default" {
+                for source in &module.stars {
+                    queue.extend(candidates(file, source, &name));
+                }
+            }
+        }
+        targets
+    };
+    let nested: OnceCell<Vec<Nests>> = OnceCell::new();
+    let selected = |components: &[Vec<String>], moved: &[Vec<String>]| -> Vec<(usize, Option<String>, Hold)> {
+        let nested = nested.get_or_init(|| sources.iter().map(|(file, text)| nests(file, text, lib)).collect());
+        let places = |j: usize, reach: &Reach| -> Vec<(usize, String)> {
+            let known = |i: usize, name: &str| nested[i].sheets.contains_key(name);
+            match reach {
+                Reach::Local(name) if known(j, name) => vec![(j, name.clone())],
+                Reach::Import(source, name) => defined(&sources[j].0, source, name, &known),
+                Reach::Anywhere(Some(root), name) if grouped.contains(root.as_str()) => {
+                    (0..nested.len()).filter(|&i| known(i, name)).map(|i| (i, name.clone())).collect()
+                }
+                _ => Vec::new(),
+            }
+        };
+        let holds = |i: usize, name: &str, tag: &str| {
+            let mut queue = vec![(i, name.to_string())];
             let mut seen = FxHashSet::default();
-            let mut targets = Vec::new();
             while let Some((i, name)) = queue.pop() {
-                if !seen.insert((i, name.clone())) {
+                let sheet = &nested[i].sheets[&name];
+                if sheet.tags.contains(tag) || sheet.tags.contains("*") {
+                    return true;
+                }
+                if seen.insert((i, name)) {
+                    queue.extend(sheet.reads.iter().flat_map(|reach| places(i, reach)));
+                }
+            }
+            false
+        };
+        let mut found = Vec::new();
+        for (j, nests) in nested.iter().enumerate() {
+            let (file, text) = &sources[j];
+            for (reach, parent, at) in &nests.elements {
+                if parent.is_none() {
                     continue;
                 }
-                let file = &sources[i].0;
-                let module = &modules[file];
-                if let Some(local) = module.locals.get(&name) {
-                    let target = (i, Some(local.clone()));
-                    if components[i].contains(local) && !targets.contains(&target) {
-                        targets.push(target);
-                    }
-                } else if let Some((source, imported)) = module.forwards.get(&name) {
-                    queue.extend(candidates(file, source, imported));
-                } else if name != "default" {
-                    for source in &module.stars {
-                        queue.extend(candidates(file, source, &name));
+                for (i, name) in places(j, reach) {
+                    let Some(tag) = nested[i].sheets[&name].tag.as_deref().filter(|_| components[i].contains(&name)) else { continue };
+                    let mut above = *parent;
+                    while let Some(index) = above {
+                        let (reach, next, _) = &nests.elements[index];
+                        let caught = places(j, reach).into_iter().any(|(p, parent)| {
+                            let tags = &nested[p].sheets[&parent].tags;
+                            let beside = p == i && (tags.contains(tag) || tags.contains("*"));
+                            !beside && !moved[p].contains(&parent) && holds(p, &parent, tag)
+                        });
+                        if caught {
+                            let (line, column) = position(text, *at);
+                            let detail = format!("{name} at {file}:{line}:{column}");
+                            found.push((i, Some(name.clone()), Hold { kind: "styled-selected", detail, at: 0 }));
+                            break;
+                        }
+                        above = *next;
                     }
                 }
             }
-            targets
+        }
+        found
+    };
+    let uses: OnceCell<Vec<Vec<(Reach, u32, &'static str)>>> = OnceCell::new();
+    let reached = |components: &[Vec<String>], moved: &[Vec<String>]| -> Vec<(usize, Option<String>, Hold)> {
+        let mut found = Vec::new();
+        let defining = |file: &str, specifier: &str, name: &str| -> Vec<(usize, Option<String>)> {
+            let known = |i: usize, name: &str| components[i].iter().any(|component| component == name);
+            defined(file, specifier, name, &known).into_iter().map(|(i, local)| (i, Some(local))).collect()
         };
         let reachable = |file: &str, specifier: &str| -> Vec<usize> {
             let mut queue: Vec<String> = resolve_file(&modules, paths, file, specifier).into_iter().collect();
@@ -3006,11 +3196,12 @@ pub fn plan_with_packages<'a>(
                 }
             }
         }
+        found.extend(selected(components, moved));
         found
     };
     if outcomes.iter().any(|outcome| !outcome.components.is_empty()) {
         let components: Vec<Vec<String>> = outcomes.iter().map(|outcome| outcome.components.clone()).collect();
-        for (i, _, hold) in reached(&components) {
+        for (i, _, hold) in reached(&components, &components) {
             outcomes[i].rewritten = None;
             outcomes[i].renamed = None;
             outcomes[i].holds.push(hold);
@@ -3150,7 +3341,12 @@ pub fn plan_with_packages<'a>(
         let components: Vec<Vec<String>> =
             partials.iter().map(|partial| partial.as_ref().map_or(Vec::new(), |partial| partial.components.clone())).collect();
         let mut leave: Vec<FxHashSet<String>> = vec![FxHashSet::default(); sources.len()];
-        for (i, local, hold) in reached(&components) {
+        let moved: Vec<Vec<String>> = outcomes
+            .iter()
+            .zip(&components)
+            .map(|(outcome, partial)| if outcome.rewritten.is_some() { outcome.components.clone() } else { partial.clone() })
+            .collect();
+        for (i, local, hold) in reached(&components, &moved) {
             match local {
                 Some(local) => leave[i].extend([local]),
                 None => leave[i].extend(components[i].iter().cloned()),
