@@ -1797,6 +1797,31 @@ fn styled_components_follow_as_through_reexports_and_spreads() {
 }
 
 #[test]
+fn styled_components_read_the_named_styled_import() {
+    let named = |code: &str, lib| library_scan(code, lib);
+    let outcome = named("import { styled } from 'styled-components';\nconst Box = styled.div`margin: 0;`;\n", &crate::emotion::STYLED_COMPONENTS);
+    assert!(outcome.holds.is_empty(), "{:?}", outcome.holds);
+    assert_eq!(
+        outcome.rewritten.as_deref().unwrap(),
+        "import { styled } from '@plumeria/react';\nconst Box = styled.div({\n  margin: '0',\n});\n"
+    );
+
+    let aliased = named("import { styled as sc } from 'styled-components';\nconst Box = sc.div({ margin: 0 });\n", &crate::emotion::STYLED_COMPONENTS);
+    assert!(aliased.rewritten.as_deref().unwrap().starts_with("import { styled as sc } from '@plumeria/react';\n"));
+
+    let sx = named(
+        "import { styled } from 'styled-components';\nconst Box = styled.div`margin: 0;`;\nexport const App = () => <Box />;\n",
+        &crate::emotion::STYLED_COMPONENTS_SX,
+    );
+    assert!(sx.holds.is_empty(), "{:?}", sx.holds);
+    assert!(sx.rewritten.as_deref().unwrap().contains("<div sx={styles.Box} />"), "{}", sx.rewritten.as_deref().unwrap());
+
+    let theme = named("import { styled, useTheme } from 'styled-components';\nconst Box = styled.div`margin: 0;`;\n", &crate::emotion::STYLED_COMPONENTS);
+    assert_eq!(theme.holds.iter().map(|h| h.kind).collect::<Vec<_>>(), ["unsupported-api"]);
+    assert!(theme.rewritten.is_none());
+}
+
+#[test]
 fn styled_components_import_every_styled_alias() {
     let outcome = library_scan(
         "import styled from 'styled-components';\nimport sc from 'styled-components';\nconst A = styled.div({ margin: 0 });\nconst B = sc.button({ margin: 0 });\n",
