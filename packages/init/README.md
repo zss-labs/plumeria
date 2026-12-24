@@ -14,7 +14,6 @@ writes. Nothing is installed or patched before you say so.
 ✔ detected  next  pnpm  typescript
 
   ➡︎ install  @plumeria/core @plumeria/next-plugin @plumeria/eslint-plugin
-  + write    plumeria.d.ts     sx
   ~ patch    next.config.ts    withPlumeria(...)
   ~ patch    eslint.config.ts  plumeria.configs.recommended
 ```
@@ -42,7 +41,7 @@ is reported while you type. Answering "none" sets neither. `--sizes` extends
 the answer to the size axis, where `width` and `inlineSize` are the pair.
 
 **Which JSX prop carries styles?** — `sx` by default. A renamed prop is
-written into the plugin as `styleProp` and declared in `plumeria.d.ts`, so the
+written into the plugin as `styleProp` and registered in `plumeria.d.ts`, so the
 two cannot disagree. It has to be an identifier TypeScript can declare, and a
 name React leaves free; `className`, `style`, `key`, `ref` and `children` are
 refused, from the prompt and from `--style-prop` alike.
@@ -61,7 +60,7 @@ the `build` script is prefixed with `plumeria-lint --` instead.
 
 ## What it writes
 
-- `plumeria.d.ts` — the styling prop TypeScript reads, in `src/` when the project has one.
+- `plumeria.d.ts` — only when the styling prop was renamed: the name TypeScript reads, in `src/` when the project has one.
 - the bundler config — the plugin, and the options the answers chose. An
   existing config is patched: the import lands after the last import, and the
   plugin joins the `plugins` array. A Next config has its default export
