@@ -13,6 +13,13 @@ Include the actual model name after Claude when known.
 - Use `@plumeria@x.y.z` as the exact commit message when committing release changesets.
 - Release changesets are the only exception to the one-file-per-commit rule; commit both changeset files together.
 
+## Pull requests
+
+- Open a PR for compiler changes, type changes, major dependency updates, and any batch of 10 or more commits.
+- Commit smaller docs and config changes and release changesets directly to `main`.
+- Show the title and body before pushing the branch. Merge with "Rebase and merge".
+- Keep at least one merged PR in the latest 30 commits on `main`; the Scorecard SAST score drops to 0 without one.
+
 ## Release changesets
 
 - Release every package under the same version as the matching Plumeria release, starting at 22.0.0.
@@ -30,8 +37,3 @@ Do not react to the generation of zero-virtual.css.
 Avoid unnecessary secondary labels and descriptions.
 Let the layout do the talking.
 Before writing Plumeria styles anywhere in this repo, read `docs/content/docs/ai.md` and follow it.
-
-## Code Review Rules
-
-- `packages/compiler` (Rust) and `packages/utils` (TypeScript) must emit the same CSS and code. Flag a behavior change made to only one of them. Safe path: change both and cover it in the parity tests.
-- Intentional, do not flag: inline lookup tables in compiled output, loose `css.create` types, and the missing `revert`, `revert-layer` and system colors in the CSS types.
