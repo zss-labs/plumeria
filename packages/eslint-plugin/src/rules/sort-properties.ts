@@ -170,8 +170,8 @@ export const sortProperties: Rule.RuleModule = {
         propertyToIndexInSorted.set(prop, index);
       });
 
-      const targetPositions = properties.map(
-        (prop) => propertyToIndexInSorted.get(prop)!,
+      const targetPositions = properties.map((prop) =>
+        propertyToIndexInSorted.get(prop)!,
       );
       const lisIndices = new Set(getLIS(targetPositions));
 
