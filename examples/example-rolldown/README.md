@@ -22,7 +22,6 @@ This runs `rolldown -c` and writes the output to `dist/`.
 
 - `rolldown.config.js` — registers `plumeria.rolldown()` with the bundler.
 - `src/` — the example app; styles are written with `css.create` and applied with the `sx` prop.
-- `plumeria.d.ts` — declares the styling prop.
 
 ## Docs
 
