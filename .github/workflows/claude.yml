@@ -22,12 +22,16 @@ jobs:
       contents: read
       pull-requests: write
       issues: write
+      id-token: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          # Without this the action uses the Claude app's token, which can push commits.
-          github_token: ${{ github.token }}
-          claude_args: --allowedTools "mcp__github_inline_comment__create_inline_comment"
+          # The Claude app's token can push commits by default; this lowers it to read-only.
+          additional_permissions: |
+            contents: read
+          claude_args: >-
+            --allowedTools "mcp__github_inline_comment__create_inline_comment"
+            --disallowedTools "Bash(git push:*),Bash(git commit:*)"
