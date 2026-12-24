@@ -1,36 +1,51 @@
-import { docs, meta, blogDocs, blogMeta } from '../.source/server';
 import { loader } from 'fumadocs-core/source';
 import type { Node, Root } from 'fumadocs-core/page-tree';
-import { toFumadocsSource } from 'fumadocs-mdx/runtime/server';
+import { pageSchema } from 'fumadocs-core/source/schema';
+import { defineCollections, defineDocs } from 'fumadocs-mdx/macro';
 import { i18n } from 'lib/i18n';
+import { z } from 'zod';
 
+const docs = defineDocs({
+  dir: 'content/docs',
+  docs: {
+    schema: pageSchema.extend({
+      stability: z.enum(['Frozen', 'Stable', 'Candidate']).optional(),
+    }),
+  },
+});
+
+const blogDocs = defineCollections({
+  type: 'doc',
+  dir: 'content/blog',
+  schema: pageSchema.extend({
+    date: z.string(),
+  }),
+});
+
+const docsSource = docs.toFumadocsSource();
 const isTranslation = (path: string) => i18n.languages.some((lang) => path.startsWith(`${lang}/`));
-const enDocs = docs.filter((doc) => !isTranslation(doc.info.path));
-const enMeta = meta.filter((item) => !isTranslation(item.info.path));
+const enFiles = docsSource.files.filter((file) => !isTranslation(file.path));
 
 export const source = loader({
   baseUrl: '/docs',
-  source: toFumadocsSource(enDocs, enMeta),
+  source: { files: enFiles },
 });
 
 export const localizedSource = loader({
   baseUrl: '/docs',
   i18n,
-  source: toFumadocsSource(docs, meta),
+  source: docsSource,
 });
 
 // ai.md is written for AI assistants, so keep it out of the site search index.
 export const searchSource = loader({
   baseUrl: '/docs',
-  source: toFumadocsSource(
-    enDocs.filter((doc) => doc.info.path !== 'ai.md'),
-    enMeta,
-  ),
+  source: { files: enFiles.filter((file) => file.path !== 'ai.md') },
 });
 
 export const blog = loader({
   baseUrl: '/blog',
-  source: toFumadocsSource(blogDocs, blogMeta),
+  source: blogDocs.toFumadocsSource(),
   pageTree: {
     idPrefix: 'blog',
     transformers: [
@@ -47,7 +62,7 @@ export const blog = loader({
 const specialBlogSlugs = ['how-to-plumeria'];
 
 const blogDates = new Map(
-  blogDocs.map((doc) => [doc.info.path.replace(/\.mdx?$/, ''), doc.date.replaceAll('/', '-')] as const),
+  blogDocs.entries.map((doc) => [doc.info.path.replace(/\.mdx?$/, ''), doc.date.replaceAll('/', '-')] as const),
 );
 
 function getBlogSlug(node: Node): string {
