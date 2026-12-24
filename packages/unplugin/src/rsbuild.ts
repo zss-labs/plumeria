@@ -4,8 +4,7 @@ import rspack from './rspack';
 
 type ChunkModule = { nameForCondition?(): string | null; resource?: string };
 type CacheGroupTest =
-  | RegExp
-  | ((module: ChunkModule, context: unknown) => boolean);
+  RegExp | ((module: ChunkModule, context: unknown) => boolean);
 type CacheGroup = { test?: CacheGroupTest | string; [key: string]: unknown };
 type Config = {
   plugins: { push(plugin: RspackPluginInstance): unknown };
