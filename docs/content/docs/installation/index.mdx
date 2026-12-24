@@ -34,12 +34,7 @@ The core package holds type definitions only, so it adds no runtime to the bundl
 pnpm i -D @plumeria/core
 ```
 
-### plumeria.d.ts
-`@plumeria/core` ships no prop declaration of its own. In `src/` when the project has one, or at the application root otherwise, reference the one for the default `sx` prop:
-```ts title="plumeria.d.ts"
-/// <reference types="@plumeria/core/sx" />
-```
-To use another name, see [Declaring the styling prop](/docs/api/types/Style#declaring-the-styling-prop).
+The `sx` prop is typed along with it. To use another name, see [Declaring the styling prop](/docs/api/types/Style#declaring-the-styling-prop).
 
 ESLint is optional. Skip to your bundler: [Next.js](/docs/installation#nextjs) / [Vite](/docs/installation#vite)
 
