@@ -7,8 +7,7 @@ stability: Frozen
 import { Tab, Tabs } from 'component/Tabs';
 
 ```ts
-export type viewTransitionClass = <const T extends ViewTransition>(rule: T) => string;
-export const viewTransitionClass: viewTransitionClass;
+export function viewTransitionClass<const T extends ViewTransition>(rule: T): string;
 ```
 
 `viewTransitionClass()` customizes how a View Transition animates. It returns a `view-transition-class`, and the rules it defines select every transition that carries that class, so one definition can be shared by any number of elements.
