@@ -65,7 +65,7 @@ Apply? (Y/n)
 
 | ファイル | 何がそれに着くのですか |
 | --- | --- |
-| `plumeria.d.ts` | スタイル用 prop の名前を変えた場合だけ作成し、その名前を TypeScript に登録します。`src/` があればその中に置きます |
+| `plumeria.d.ts` | React では、スタイル用 prop の名前を変えた場合だけ作成します。TypeScript を使う Preact、Qwik 1、Solid 2 のプロジェクトでは、フレームワークの JSX 型に prop を宣言します。`src/` があればその中に置き、すでに宣言があればそのまま残します |
 | バンドラー構成 | プラグイン、そして回答者が選択したオプション |
 | `eslint.config.ts` | `plumeria.configs.recommended`、要求されたルール、そしてスタイルプロパティが再名されたときには `settings.plumeria.styleProp` |
 | `package.json` | esbuildとBunでは、`build`スクリプトの前に`plumeria-lint --`を、Next.jsでは`dev`と`build`の前に`rimraf .next`を使用してください。 |
