@@ -20,6 +20,16 @@ Include the actual model name after Claude when known.
 - Show the title and body before pushing the branch. Merge with "Rebase and merge".
 - Keep at least one merged PR in the latest 30 commits on `main`; the Scorecard SAST score drops to 0 without one.
 
+### Review loop
+
+After opening a PR, repeat until the review has nothing left worth fixing:
+
+1. Comment `@claude review see PR at <hash>` with the latest commit hash.
+2. Wait for the review and check each finding against the code.
+3. Fold the fixes into the existing commits and force-push the PR branch with `--force-with-lease`.
+
+When you are the reviewer, read the whole PR diff at that hash, not only that commit, and check earlier findings against the current code before repeating them.
+
 ## Release changesets
 
 - Release every package under the same version as the matching Plumeria release, starting at 22.0.0.
