@@ -22,7 +22,7 @@ Include the actual model name after Claude when known.
 
 ### Review loop
 
-After opening a PR, repeat until the review has nothing left worth fixing:
+After opening a PR, repeat until the review has no findings left, including minor and optional ones:
 
 1. Comment `@claude review see PR at <hash>` with the latest commit hash.
 2. Wait for the review and check each finding against the code.
