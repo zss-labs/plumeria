@@ -18,6 +18,12 @@ const injectInspectorCSS = () => {
   isCssInjected = true;
 };
 
+const accent = css.createStatic({
+  cyan: '#16b8d8',
+  cyanGlow: 'rgba(22, 184, 216, 0.35)',
+  cyanFill: 'rgba(22, 184, 216, 0.06)',
+});
+
 // Style definitions using Plumeria
 const styles = css.create({
   toggleBadge: {
@@ -45,8 +51,8 @@ const styles = css.create({
     transition: 'all 0.2s ease',
   },
   toggleBadgeActive: {
-    borderColor: '#a855f7',
-    boxShadow: '0 4px 20px rgba(168, 85, 247, 0.35)',
+    borderColor: accent.cyan,
+    boxShadow: `0 4px 20px ${accent.cyanGlow}`,
   },
   statusDot: {
     width: '8px',
@@ -56,8 +62,8 @@ const styles = css.create({
     transition: 'background-color 0.2s ease',
   },
   statusDotActive: {
-    backgroundColor: '#a855f7',
-    boxShadow: '0 0 8px #a855f7',
+    backgroundColor: accent.cyan,
+    boxShadow: `0 0 8px ${accent.cyan}`,
   },
   overlay: (top: string, left: string, width: string, height: string) => ({
     position: 'fixed',
@@ -67,8 +73,8 @@ const styles = css.create({
     width,
     height,
     pointerEvents: 'none',
-    backgroundColor: 'rgba(168, 85, 247, 0.06)',
-    borderColor: '#a855f7',
+    backgroundColor: accent.cyanFill,
+    borderColor: accent.cyan,
     borderStyle: 'dashed',
     borderWidth: '1px',
     transition: 'all 0.08s cubic-bezier(0.16, 1, 0.3, 1)',
@@ -89,6 +95,7 @@ const styles = css.create({
     fontFamily: 'system-ui, -apple-system, sans-serif',
     color: '#f3f4f6',
     pointerEvents,
+    colorScheme: 'dark',
     backgroundColor: 'rgba(17, 24, 39, 0.9)',
     borderColor: 'rgba(255, 255, 255, 0.12)',
     borderStyle: 'solid',
@@ -103,7 +110,7 @@ const styles = css.create({
   }),
   title: {
     display: 'flex',
-    alignItems: 'center',
+    alignItems: 'baseline',
     marginBottom: '6px',
     fontSize: '13px',
     fontWeight: 'bold',
@@ -111,16 +118,14 @@ const styles = css.create({
   tag: {
     marginRight: '6px',
     fontFamily: 'monospace',
-    color: '#67e8f9',
+    color: '#f3f4f6',
   },
   classNameText: {
-    padding: '2px 6px',
     fontFamily: 'monospace',
     fontSize: '11px',
-    color: '#c084fc',
+    fontWeight: 'normal',
+    color: '#9ca3af',
     wordBreak: 'break-all',
-    backgroundColor: 'rgba(168, 85, 247, 0.1)',
-    borderRadius: '4px',
   },
   rulesContainer: {
     maxHeight: '180px',
@@ -139,7 +144,14 @@ const styles = css.create({
     marginBottom: '2px',
     fontFamily: 'monospace',
     fontSize: '11px',
-    color: '#a5b4fc',
+    color: '#d1d5db',
+  },
+  condition: {
+    display: 'block',
+    marginBottom: '2px',
+    fontFamily: 'monospace',
+    fontSize: '11px',
+    color: '#9ca3af',
   },
   propertyLine: {
     display: 'block',
@@ -150,10 +162,10 @@ const styles = css.create({
     color: '#d1d5db',
   },
   propertyName: {
-    color: '#f472b6',
+    color: '#e5e7eb',
   },
   propertyValue: {
-    color: '#93c5fd',
+    color: '#5ee7f7',
   },
   emptyText: {
     fontSize: '11px',
@@ -174,6 +186,7 @@ const styles = css.create({
 });
 
 interface RuleInfo {
+  condition: string;
   selector: string;
   cssText: string;
 }
@@ -190,22 +203,41 @@ const getClassName = (el: HTMLElement | SVGElement | null): string => {
   return '';
 };
 
+const conditionOf = (rule: CSSRule): string => {
+  if (rule instanceof CSSMediaRule) return `@media ${rule.conditionText}`;
+  if (rule instanceof CSSContainerRule)
+    return `@container ${rule.conditionText}`;
+  if (rule instanceof CSSSupportsRule) return `@supports ${rule.conditionText}`;
+  return '';
+};
+
+const NEGATION = /:not\((?:\\.|[^\\()]|\((?:\\.|[^\\()])*\))*\)/g;
+
 const getStylesForElement = (el: HTMLElement): RuleInfo[] => {
   const rulesFound: RuleInfo[] = [];
 
-  const traverse = (rule: CSSRule | CSSStyleSheet) => {
+  const traverse = (rule: CSSRule | CSSStyleSheet, condition: string) => {
     try {
       const rules = 'cssRules' in rule ? Array.from(rule.cssRules) : [];
       for (const r of rules) {
         if (r instanceof CSSStyleRule) {
-          if (el.matches(r.selectorText)) {
-            rulesFound.push({
-              selector: r.selectorText,
-              cssText: r.style.cssText,
-            });
+          const selector = r.selectorText;
+          if (!el.matches(selector)) continue;
+          const cssText = r.style.cssText;
+          const isListed = rulesFound.some(
+            (rule) =>
+              rule.condition === condition &&
+              rule.selector === selector &&
+              rule.cssText === cssText,
+          );
+          if (!isListed) {
+            rulesFound.push({ condition, selector, cssText });
           }
         } else if ('cssRules' in r) {
-          traverse(r);
+          traverse(
+            r as CSSRule,
+            [condition, conditionOf(r as CSSRule)].filter(Boolean).join(' '),
+          );
         }
       }
     } catch (e) {
@@ -214,10 +246,25 @@ const getStylesForElement = (el: HTMLElement): RuleInfo[] => {
   };
 
   for (const sheet of Array.from(document.styleSheets)) {
-    traverse(sheet);
+    traverse(sheet, '');
   }
 
-  return rulesFound;
+  const classSelectors = Array.from(
+    el.classList,
+    (name) => `.${CSS.escape(name)}`,
+  );
+  const byClass = (rule: RuleInfo) =>
+    classSelectors.some((name) =>
+      rule.selector
+        .replace(NEGATION, '')
+        .split(name)
+        .slice(1)
+        .some((rest) => !/^[\w-]/.test(rest)),
+    );
+  return [
+    ...rulesFound.filter(byClass),
+    ...rulesFound.filter((rule) => !byClass(rule)),
+  ];
 };
 
 const parseCssText = (cssText: string): { name: string; value: string }[] => {
@@ -237,7 +284,12 @@ const parseCssText = (cssText: string): { name: string; value: string }[] => {
     .filter((x): x is { name: string; value: string } => x !== null);
 };
 
-const DevInspector = ({ initial }: { initial: boolean }) => {
+interface InspectorProps {
+  initial?: boolean;
+  within?: string;
+}
+
+const DevInspector = ({ initial = false, within }: InspectorProps) => {
   React.useEffect(() => {
     injectInspectorCSS();
   }, []);
@@ -258,6 +310,7 @@ const DevInspector = ({ initial }: { initial: boolean }) => {
 
   // Toggle active state with Alt + I or Cmd + I
   React.useEffect(() => {
+    if (within) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.altKey || e.metaKey) && e.key.toLowerCase() === 'i') {
         e.preventDefault();
@@ -266,7 +319,7 @@ const DevInspector = ({ initial }: { initial: boolean }) => {
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  }, [within]);
 
   // Listen to Shift key to toggle freeze state (fixed macOS Shift + scroll issue)
   React.useEffect(() => {
@@ -290,14 +343,24 @@ const DevInspector = ({ initial }: { initial: boolean }) => {
       return;
     }
 
+    if (within) {
+      try {
+        document.querySelector(within);
+      } catch (error) {
+        console.error(error);
+        return;
+      }
+    }
+
     const handleMouseOver = (e: MouseEvent) => {
       if (isFrozen) return;
 
       const target = e.target as HTMLElement;
       if (!target) return;
 
-      // If hovering over inspector UI, don't change target
+      // Clear target if hovering over inspector UI or an ignored element
       if (target.closest('[data-plumeria-inspector-ignore]')) {
+        setHoveredElement(null);
         return;
       }
 
@@ -307,14 +370,26 @@ const DevInspector = ({ initial }: { initial: boolean }) => {
         return;
       }
 
+      if (within && !target.closest(within)) {
+        setHoveredElement(null);
+        return;
+      }
+
       setHoveredElement(target);
     };
 
+    const handleMouseLeave = () => {
+      if (within && !isFrozen) setHoveredElement(null);
+    };
+
+    const root = document.documentElement;
     document.addEventListener('mouseover', handleMouseOver);
+    root.addEventListener('mouseleave', handleMouseLeave);
     return () => {
       document.removeEventListener('mouseover', handleMouseOver);
+      root.removeEventListener('mouseleave', handleMouseLeave);
     };
-  }, [isActive, isFrozen]);
+  }, [isActive, isFrozen, within]);
 
   // Fetch rules only when hoveredElement changes
   React.useEffect(() => {
@@ -365,7 +440,7 @@ const DevInspector = ({ initial }: { initial: boolean }) => {
         left = viewportWidth - tooltipWidth - margin;
       }
       if (top + tooltipHeight > viewportHeight - margin) {
-        top = rect.top - tooltipHeight - margin;
+        top = Math.max(margin, rect.top - tooltipHeight - margin);
       }
 
       setTooltipStyle({
@@ -385,22 +460,24 @@ const DevInspector = ({ initial }: { initial: boolean }) => {
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
     };
-  }, [hoveredElement, isActive, isFrozen]);
+  }, [hoveredElement, isActive, isFrozen, rules]);
 
   return (
     <React.Fragment>
       {/* Dynamic toggle badge */}
-      <div
-        data-plumeria-inspector-ignore="true"
-        sx={[styles.toggleBadge, isActive && styles.toggleBadgeActive]}
-        onClick={() => setIsActive((prev) => !prev)}
-      >
-        <span sx={[styles.statusDot, isActive && styles.statusDotActive]} />
-        <span>
-          Inspector: {isActive ? 'ON' : 'OFF'}{' '}
-          <span style={{ opacity: 0.6 }}>(⌘ + I)</span>
-        </span>
-      </div>
+      {!within && (
+        <div
+          data-plumeria-inspector-ignore="true"
+          sx={[styles.toggleBadge, isActive && styles.toggleBadgeActive]}
+          onClick={() => setIsActive((prev) => !prev)}
+        >
+          <span sx={[styles.statusDot, isActive && styles.statusDotActive]} />
+          <span>
+            Inspector: {isActive ? 'ON' : 'OFF'}{' '}
+            <span style={{ opacity: 0.6 }}>(⌘ + I)</span>
+          </span>
+        </div>
+      )}
 
       {/* Target element highlight overlay */}
       {isActive && hoveredElement && (
@@ -450,6 +527,9 @@ const DevInspector = ({ initial }: { initial: boolean }) => {
                 const parsedProps = parseCssText(rule.cssText);
                 return (
                   <div key={idx} sx={styles.ruleBlock}>
+                    {rule.condition && (
+                      <span sx={styles.condition}>{rule.condition}</span>
+                    )}
                     <span sx={styles.selector}>
                       {rule.selector} {'{'}
                     </span>
@@ -478,6 +558,6 @@ const DevInspector = ({ initial }: { initial: boolean }) => {
   );
 };
 
-export const Inspector = ({ initial = false }: { initial?: boolean }) => {
-  return <DevInspector initial={initial} />;
+export const Inspector = (props: InspectorProps) => {
+  return <DevInspector {...props} />;
 };
