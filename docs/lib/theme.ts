@@ -51,5 +51,7 @@ export const homeTheme = css.createTheme('.dark', {
   buttonBorder: { default: '#c4c4c4', theme: '#423f45' },
   code: { default: '#f5f5f5', theme: '#212121' },
   primary: { default: '#d653bb', theme: '#d653bb' },
+  inspect: { default: '#16b8d8', theme: '#16b8d8' },
+  inspectSoft: { default: 'rgba(22, 184, 216, 0.1)', theme: 'rgba(22, 184, 216, 0.1)' },
   primarySoft: { default: 'rgba(214, 83, 187, 0.1)', theme: 'rgba(214, 83, 187, 0.1)' },
 });
