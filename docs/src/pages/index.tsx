@@ -1,5 +1,6 @@
 import * as css from '@plumeria/core';
 import { Link } from 'waku';
+import { HomeInspector } from 'component/HomeInspector';
 import { Seo } from 'component/Seo';
 import { SiteFooter } from 'component/SiteFooter';
 import { breakpoints } from 'lib/mediaQuery';
@@ -166,7 +167,7 @@ export default function Page() {
         subtitle="Plumeria brings predictable overrides to React styling. When you combine styles in an array, the rightmost style wins for each property, regardless of import or load order."
       />
       <div sx={styles.page}>
-        <div sx={styles.hero}>
+        <div data-inspect sx={styles.hero}>
           <div sx={styles.heroBody}>
             <div>
               <h1 sx={styles.title}>Zero-Runtime CSS-in-JS</h1>
@@ -181,6 +182,7 @@ export default function Page() {
               <Link to="/docs/why-plumeria" unstable_prefetchOnView={{}} sx={styles.button}>
                 Why Plumeria?
               </Link>
+              <HomeInspector />
             </div>
           </div>
           <div aria-hidden="true" sx={styles.banner}>
