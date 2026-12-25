@@ -44,10 +44,26 @@ import '@builder.io/qwik';
 import type { Style } from '@plumeria/core';
 
 declare module '@builder.io/qwik' {
-  interface HTMLAttributes extends JSX.HTMLAttributes {
+  interface HTMLAttributes<E extends Element> {
     sx?: Style;
   }
-  interface SVGAttributes extends JSX.SVGAttributes {
+  interface SVGAttributes<T extends Element> {
+    sx?: Style;
+  }
+}
+```
+
+Qwik 2 ではパッケージが `@qwik.dev/core` に変わり、HTML 側の interface は `HTMLElementAttrs` です。
+
+```ts title="types.d.ts"
+import '@qwik.dev/core';
+import type { Style } from '@plumeria/core';
+
+declare module '@qwik.dev/core' {
+  interface HTMLElementAttrs {
+    sx?: Style;
+  }
+  interface SVGAttributes<T extends Element> {
     sx?: Style;
   }
 }
@@ -65,6 +81,24 @@ declare module '@solidjs/web' {
       sx?: Style;
     }
     interface SVGAttributes<T> {
+      sx?: Style;
+    }
+  }
+}
+```
+
+Solid 1 の型は `solid-js` にあり、SVG 側の interface は `CoreSVGAttributes` です。
+
+```ts title="types.d.ts"
+import 'solid-js';
+import type { Style } from '@plumeria/core';
+
+declare module 'solid-js' {
+  namespace JSX {
+    interface HTMLAttributes<T> {
+      sx?: Style;
+    }
+    interface CoreSVGAttributes<T> {
       sx?: Style;
     }
   }
@@ -130,22 +164,6 @@ Error:   x Expected '</', got ':'
 ```
 
 Qwik、Preact、Solid、React Router のように TSX でコンポーネントを書く場合は、そのファイルに定義を置けます。別のモジュールに分ける必要はありません。
-
-## Qwik
-
-`plumeria.vite()` は `qwikVite()` より前に置きます。Qwik の optimizer はコンポーネントを書き換えて定義を再 export するので、その前にスタイルの変換を終えておきます。
-
-```ts title="vite.config.ts"
-import { defineConfig } from 'vite';
-import { qwikVite } from '@builder.io/qwik/optimizer';
-import plumeria from '@plumeria/unplugin';
-
-export default defineConfig({
-  plugins: [plumeria.vite(), qwikVite({ csr: true })],
-});
-```
-
-逆の順番にすると `Export 'styles' is not defined` でビルドが止まります。
 
 ## Astro
 
