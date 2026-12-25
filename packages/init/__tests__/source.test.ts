@@ -15,6 +15,7 @@ import {
   pluginsArrayOf,
   readsMember,
   codeMask,
+  declaresMember,
   configObjects,
   defaultExportOf,
   wrapDefaultExport,
@@ -285,6 +286,34 @@ describe('pluginsArrayOf', () => {
   it('reads the object a build script passes to a call', () => {
     const source = `await Bun.build({\n  outdir: './dist',\n  plugins: [],\n});\n`;
     expect(at(source)).toBe('[]');
+  });
+
+  it.each([
+    'export default defineConfig(({ mode }) => {\n  const a = { b: 1 };\n  return { plugins: [one()] };\n});\n',
+    'export default defineConfig(async () => {\n  return { plugins: [one()] };\n});\n',
+    'export default async (env) => {\n  return { plugins: [one()] };\n};\n',
+    'export default env => {\n  return { plugins: [one()] };\n};\n',
+  ])('reads the object a config callback returns: %j', (source) => {
+    expect(at(source)).toBe('[one()]');
+  });
+
+  it('takes nothing from an object another function returns', () => {
+    const source = `export default defineConfig({
+  test: {
+    setup() {
+      return { plugins: [] };
+    },
+  },
+});
+`;
+    expect(pluginsArrayOf(source)).toBeUndefined();
+    expect(
+      pluginsArrayOf('export default defineConfig((env => { return {} });'),
+    ).toBeUndefined();
+    expect(pluginsArrayOf('export default (env => {')).toBeUndefined();
+    expect(
+      pluginsArrayOf('export default defineConfig((env) => shared);'),
+    ).toBeUndefined();
   });
 
   it('collects exported and callback config objects only once', () => {
@@ -613,5 +642,61 @@ export default { plugins: [] };
     expect(names).toEqual(['plumeria']);
     expect(rest).toContain("// import plumeria from '@plumeria/unplugin';");
     expect(rest.match(/^import plumeria/m)).toBeNull();
+  });
+});
+
+describe('declaresMember', () => {
+  const inPreact = (body: string) =>
+    declaresMember(`declare module 'preact' {\n${body}\n}\n`, 'preact', 'sx');
+
+  it.each([
+    'interface HTMLAttributes { sx?: Style }',
+    'interface HTMLElementAttrs { id: string; sx: Style }',
+    'interface HTMLAttributes { a: { b: { c: 1 } }; on: (e: E) => void; sx?: Style }',
+    'interface Theme { a: 1 }\ninterface SVGAttributes<T> extends A<T> { sx?: Style }',
+    'namespace JSX { interface HTMLAttributes<T> { sx?: Style } }',
+    'interface HTMLAttributes<T = {}> { sx?: Style }',
+    'interface HTMLAttributes<T = () => {}> extends A<{ id: 1 }> { sx?: Style }',
+  ])('finds the prop in %j', (body) => {
+    expect(inPreact(body)).toBe(true);
+  });
+
+  it.each([
+    'interface HTMLAttributes { classStyle?: Style }',
+    'interface HTMLAttributes { _sx?: Style }',
+    'interface HTMLAttributes { theme: { sx: Style } }',
+    'interface HTMLAttributes { a: { b: { c: 1 }; sx: Style } }',
+    'interface HTMLAttributes { a: { b: { sx: Style } } }',
+    'interface HTMLAttributes { on: (sx: Style) => void }',
+    'interface HTMLAttributes { sx?: Style',
+    'interface HTMLAttributes { /* sx?: Style */ }',
+    'interface Theme { sx: Style }',
+    'interface HTMLAttributes<T = { sx: Style }> { id: string }',
+    'type A = HTMLAttributes; interface HTMLAttributes',
+  ])('does not count %j', (body) => {
+    expect(inPreact(body)).toBe(false);
+  });
+
+  it('takes $ in a name literally', () => {
+    const block = `declare module 'preact' { interface HTMLAttributes { $sx?: Style } }`;
+    expect(declaresMember(block, 'preact', '$sx')).toBe(true);
+    expect(declaresMember(block, 'preact', '$s')).toBe(false);
+  });
+
+  it('takes . in a module name literally', () => {
+    const block = `declare module '@builder-io/qwik' { interface HTMLAttributes { sx?: Style } }`;
+    expect(declaresMember(block, '@builder.io/qwik', 'sx')).toBe(false);
+  });
+
+  it('reads only the module it is asked about', () => {
+    const block = `declare module 'other' { interface HTMLAttributes { sx?: Style } }`;
+    expect(declaresMember(block, 'preact', 'sx')).toBe(false);
+    expect(
+      declaresMember(
+        `// ${block.replace('other', 'preact')}\n`,
+        'preact',
+        'sx',
+      ),
+    ).toBe(false);
   });
 });
