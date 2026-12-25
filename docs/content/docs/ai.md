@@ -855,7 +855,7 @@ module.exports = {
 
 ## Toolchain Notes
 
-**Setup.** Do not write the configuration by hand. `npx @plumeria/init` detects the package manager and the bundler, installs the packages, writes `plumeria.d.ts` and the bundler config, extends the ESLint flat config (or, with only an oxlint config, merges the plugin and its recommended rules into it), and on esbuild and Bun puts `plumeria-lint --` in front of the `build` script. The other bundler plugins lint the build themselves. It shows the plan before it writes, `--dry-run` stops at the plan, and `--yes` takes every default without asking, which is what makes it usable without a TTY. A project that is already set up reads as done and nothing is written.
+**Setup.** Do not write the configuration by hand. `npx @plumeria/init` detects the package manager and the bundler, installs the packages, writes the bundler config (and `plumeria.d.ts` when the styling prop is renamed), extends the ESLint flat config (or, with only an oxlint config, merges the plugin and its recommended rules into it), and on esbuild and Bun puts `plumeria-lint --` in front of the `build` script. The other bundler plugins lint the build themselves. It shows the plan before it writes, `--dry-run` stops at the plan, and `--yes` takes every default without asking, which is what makes it usable without a TTY. A project that is already set up reads as done and nothing is written.
 
 **Global styles.** Plumeria does not style `html`, `body` or other global selectors. Put them in a plain `global.css` at the root, import it from the app entry or root layout, and keep every component style in `css.create()`.
 
