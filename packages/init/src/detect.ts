@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { moduleBlocks } from './source';
 
 export type PackageManager = 'npm' | 'yarn' | 'pnpm' | 'bun';
 
@@ -33,9 +34,21 @@ export interface Detected {
   eslintConfig: string | undefined;
   oxlintConfig: string | undefined;
   declaration: string | undefined;
+  jsx: JsxFramework | undefined;
   typescript: boolean;
   esm: boolean;
 }
+
+export type JsxFramework =
+  'preact' | 'preact10' | 'preact11' | 'qwik' | 'solid';
+
+export const JSX_MODULES: Record<JsxFramework, string> = {
+  preact: 'preact',
+  preact10: 'preact',
+  preact11: 'preact',
+  qwik: '@builder.io/qwik',
+  solid: '@solidjs/web',
+};
 
 export const BUNDLERS: readonly Bundler[] = [
   'next',
@@ -216,6 +229,57 @@ export const detectBundler = (
   return undefined;
 };
 
+const versionOf = (root: string, name: string, range: string): string => {
+  for (let dir = root; ; dir = path.dirname(dir)) {
+    const file = path.join(dir, 'node_modules', name, 'package.json');
+    if (fs.existsSync(file)) {
+      try {
+        const { version } = JSON.parse(fs.readFileSync(file, 'utf8')) as {
+          version?: string;
+        };
+        return version ?? range;
+      } catch {
+        return range;
+      }
+    }
+    if (path.dirname(dir) === dir) return range;
+  }
+};
+
+export const detectJsx = (
+  root: string,
+  manifest: Manifest,
+): JsxFramework | undefined => {
+  const deps = installed(manifest);
+  if (JSX_MODULES.qwik in deps) return 'qwik';
+  if (JSX_MODULES.solid in deps) return 'solid';
+  if (!('preact' in deps)) return undefined;
+  if ('react' in deps && !deps.react.startsWith('npm:@preact/compat'))
+    return undefined;
+  const major = /^[\^~=v]?(10|11)(?:\.[\w.+-]*)?$/.exec(
+    versionOf(root, 'preact', deps.preact),
+  )?.[1];
+  if (major === '10') return 'preact10';
+  return major === '11' ? 'preact11' : 'preact';
+};
+
+const jsxDeclaration = (root: string, module: string): string | undefined => {
+  for (const dir of ['', 'src', 'app', 'types']) {
+    const folder = path.join(root, dir);
+    if (!fs.existsSync(folder)) continue;
+    for (const name of fs.readdirSync(folder)) {
+      if (!name.endsWith('.d.ts')) continue;
+      const source = fs.readFileSync(path.join(folder, name), 'utf8');
+      if (
+        source.includes('@plumeria/core') &&
+        moduleBlocks(source, module).length > 0
+      )
+        return path.posix.join(dir, name);
+    }
+  }
+  return undefined;
+};
+
 export const detect = (root: string, override?: Bundler): Detected => {
   const manifest = readManifest(root);
   const bundler = override ?? detectBundler(root, manifest);
@@ -226,10 +290,13 @@ export const detect = (root: string, override?: Bundler): Detected => {
     );
   }
 
-  const declaration = firstExisting(root, DECLARATION_NAMES);
   const typescript =
     fs.existsSync(path.join(root, 'tsconfig.json')) ||
     'typescript' in installed(manifest);
+  const jsx = typescript ? detectJsx(root, manifest) : undefined;
+  const declaration = jsx
+    ? jsxDeclaration(root, JSX_MODULES[jsx])
+    : firstExisting(root, DECLARATION_NAMES);
 
   return {
     root,
@@ -240,6 +307,7 @@ export const detect = (root: string, override?: Bundler): Detected => {
     eslintConfig: firstExisting(root, ESLINT_NAMES),
     oxlintConfig: firstExisting(root, ['.oxlintrc.json']),
     declaration,
+    jsx,
     typescript,
     esm: manifest.type === 'module',
   };
