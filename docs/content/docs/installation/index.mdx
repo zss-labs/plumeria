@@ -18,7 +18,7 @@ It shows the plan before it writes anything, and `--dry-run` stops at the plan.
 See [@plumeria/init](/docs/api/migrate/init) for every question it asks and
 every file it touches. The rest of this page shows the setup by hand.
 
-On Preact, Qwik or Solid, finish with the [framework-specific setup](#preact-qwik-and-solid).
+In a TypeScript project on Preact, Qwik 1 or Solid 2, it declares `sx` too. On Qwik 2 or Solid 1, [declare it yourself](#preact-qwik-and-solid).
 
 Moving an existing project? Run [@plumeria/migrate](/docs/api/migrate/migrate) after init.
 
@@ -83,8 +83,6 @@ export default defineConfig({
 ## Preact, Qwik and Solid
 
 Install the same packages as for Vite, then [declare `sx` in your project](/docs/installation/frameworks#the-styling-prop). These frameworks keep their JSX types in their own packages.
-
-On Qwik, [`plumeria.vite()` goes before `qwikVite()`](/docs/installation/frameworks#qwik).
 
 ## Vue, Svelte and Astro
 
