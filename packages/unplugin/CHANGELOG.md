@@ -1,5 +1,17 @@
 # @plumeria/unplugin
 
+## 22.21.0
+
+### Minor Changes
+
+- b39590b: Bump version to 22.21.0
+
+### Patch Changes
+
+- Updated dependencies [b39590b]
+  - @plumeria/compiler@22.21.0
+  - @plumeria/eslint-plugin@22.21.0
+
 ## 22.20.0
 
 ### Minor Changes
