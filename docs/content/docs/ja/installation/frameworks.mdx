@@ -53,6 +53,24 @@ declare module '@builder.io/qwik' {
 }
 ```
 
+Solid 2 の型は `@solidjs/web` にあります。
+
+```ts title="types.d.ts"
+import '@solidjs/web';
+import type { Style } from '@plumeria/core';
+
+declare module '@solidjs/web' {
+  namespace JSX {
+    interface HTMLAttributes<T> {
+      sx?: Style;
+    }
+    interface SVGAttributes<T> {
+      sx?: Style;
+    }
+  }
+}
+```
+
 `SVGAttributes` が `HTMLAttributes` を継承するフレームワークでも、両方を宣言しておくと確実です。たとえば Qwik の SVG は `AriaAttributes` を継承するので、HTML だけの宣言では `<svg sx={...}>` が型エラーになります。
 
 型名は `Style` です。ここではパッケージが公開していない型名を書いてもエラーにならず、古い名前のままだと `sx` がどんな値でも受け取れてしまいます。
