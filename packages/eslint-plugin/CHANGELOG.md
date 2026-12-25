@@ -1,3 +1,14 @@
+## 22.20.0
+
+### Minor Changes
+
+- 11bec91: Bump version to 22.20.0
+
+### Patch Changes
+
+- Updated dependencies [11bec91]
+  - @plumeria/compiler@22.20.0
+
 ## 22.19.0
 
 ### Minor Changes

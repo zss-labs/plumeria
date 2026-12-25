@@ -1,5 +1,12 @@
 # @plumeria/init
 
+## 22.20.0
+
+### Minor Changes
+
+- 11bec91: - Feat: Declare the styling prop for Preact, Qwik 1 and Solid 2 in TypeScript projects, keeping a declaration the project already has.
+  - Feat: Add the plugin to a config whose callback returns the object, such as `defineConfig(() => { return { plugins: [] } })`.
+
 ## 22.19.0
 
 ### Minor Changes

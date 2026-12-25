@@ -1,5 +1,11 @@
 # Release Notes
 
+## 22.20.0 (Dec 25, 2026)
+
+- Feat: Declare the styling prop for Preact, Qwik 1 and Solid 2 in TypeScript projects, keeping a declaration the project already has.
+
+- Feat: Add the plugin to a config whose callback returns the object, such as `defineConfig(() => { return { plugins: [] } })`.
+
 ## 22.19.0 (Dec 24, 2026)
 
 - Feat: Convert styled-components one component at a time instead of leaving the whole file.
