@@ -60,7 +60,10 @@ the `build` script is prefixed with `plumeria-lint --` instead.
 
 ## What it writes
 
-- `plumeria.d.ts` — only when the styling prop was renamed: the name TypeScript reads, in `src/` when the project has one.
+- `plumeria.d.ts` — in `src/` when the project has one. On React, only when the
+  styling prop was renamed. In a TypeScript project on Preact, Qwik 1 or Solid 2,
+  the prop declared on the framework's own JSX types. A declaration the project
+  already has is kept.
 - the bundler config — the plugin, and the options the answers chose. An
   existing config is patched: the import lands after the last import, and the
   plugin joins the `plugins` array. A Next config has its default export
