@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { defaultConfigName, installed } from './detect';
+import { JSX_MODULES, defaultConfigName, installed } from './detect';
 import {
   addImport,
   appendAtArray,
@@ -9,6 +9,7 @@ import {
   callsFunction,
   callsMethod,
   closerOf,
+  declaresMember,
   importedFrom,
   moduleKindOf,
   pluginsArrayOf,
@@ -16,7 +17,7 @@ import {
   wrapDefaultExport,
 } from './source';
 import type { ModuleKind } from './source';
-import type { Bundler, Detected, PackageManager } from './detect';
+import type { Bundler, Detected, JsxFramework, PackageManager } from './detect';
 
 export type Spelling = 'logical' | 'physical' | 'none';
 
@@ -164,6 +165,46 @@ declare module '@plumeria/core' {
   }
 }
 `;
+
+const JSX_TYPE_PARAMETERS: Record<JsxFramework, [string, string]> = {
+  preact: ['', ''],
+  preact10: ['', ''],
+  preact11: ['', ''],
+  qwik: ['<E extends Element>', '<T extends Element>'],
+  solid: ['<T>', '<T>'],
+};
+
+export const jsxDeclarationSource = (
+  jsx: JsxFramework,
+  answers: Answers,
+): string => {
+  const [html, svg] = JSX_TYPE_PARAMETERS[jsx];
+  const interfaces = [
+    `interface HTMLAttributes${html} {`,
+    `  ${answers.styleProp}?: Style;`,
+    `}`,
+    `interface SVGAttributes${svg} {`,
+    `  ${answers.styleProp}?: Style;`,
+    `}`,
+  ];
+  const namespaced = [
+    `namespace JSX {`,
+    ...interfaces.map((line) => `  ${line}`),
+    `}`,
+  ];
+  const body = [
+    ...(jsx === 'preact10' || jsx === 'solid' ? [] : interfaces),
+    ...(jsx === 'preact11' || jsx === 'qwik' ? [] : namespaced),
+  ];
+
+  return `import '${JSX_MODULES[jsx]}';
+import type { Style } from '@plumeria/core';
+
+declare module '${JSX_MODULES[jsx]}' {
+${body.map((line) => `  ${line}`).join('\n')}
+}
+`;
+};
 
 const nextOptions = (answers: Answers): string => {
   const options = pluginOptions(answers);
@@ -339,12 +380,50 @@ export const plan = (detected: Detected, answers: Answers): Action[] => {
   }
 
   if (detected.declaration) {
-    actions.push({
-      kind: 'skip',
-      label: 'skip',
-      note: 'already declares the styling prop',
-      file: detected.declaration,
-    });
+    actions.push(
+      detected.jsx &&
+        !declaresMember(
+          fs.readFileSync(
+            path.join(detected.root, detected.declaration),
+            'utf8',
+          ),
+          JSX_MODULES[detected.jsx],
+          answers.styleProp,
+        )
+        ? {
+            kind: 'manual',
+            label: 'manual',
+            note: `declare ${answers.styleProp} here`,
+            file: detected.declaration,
+            snippet: jsxDeclarationSource(detected.jsx, answers).trimEnd(),
+          }
+        : {
+            kind: 'skip',
+            label: 'skip',
+            note: 'already declares the styling prop',
+            file: detected.declaration,
+          },
+    );
+  } else if (detected.jsx) {
+    const file = declarationFile(detected);
+    const source = jsxDeclarationSource(detected.jsx, answers);
+    actions.push(
+      fs.existsSync(path.join(detected.root, file))
+        ? {
+            kind: 'manual',
+            label: 'manual',
+            note: 'add to the declarations already there',
+            file,
+            snippet: source.trimEnd(),
+          }
+        : {
+            kind: 'write',
+            label: 'write',
+            note: answers.styleProp,
+            file,
+            contents: source,
+          },
+    );
   } else if (answers.styleProp !== DEFAULT_STYLE_PROP) {
     actions.push({
       kind: 'write',
