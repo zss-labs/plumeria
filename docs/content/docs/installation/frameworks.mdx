@@ -44,10 +44,26 @@ import '@builder.io/qwik';
 import type { Style } from '@plumeria/core';
 
 declare module '@builder.io/qwik' {
-  interface HTMLAttributes extends JSX.HTMLAttributes {
+  interface HTMLAttributes<E extends Element> {
     sx?: Style;
   }
-  interface SVGAttributes extends JSX.SVGAttributes {
+  interface SVGAttributes<T extends Element> {
+    sx?: Style;
+  }
+}
+```
+
+Qwik 2 moves to `@qwik.dev/core` and names the HTML interface `HTMLElementAttrs`:
+
+```ts title="types.d.ts"
+import '@qwik.dev/core';
+import type { Style } from '@plumeria/core';
+
+declare module '@qwik.dev/core' {
+  interface HTMLElementAttrs {
+    sx?: Style;
+  }
+  interface SVGAttributes<T extends Element> {
     sx?: Style;
   }
 }
@@ -65,6 +81,24 @@ declare module '@solidjs/web' {
       sx?: Style;
     }
     interface SVGAttributes<T> {
+      sx?: Style;
+    }
+  }
+}
+```
+
+Solid 1 keeps them in `solid-js` and names the SVG interface `CoreSVGAttributes`:
+
+```ts title="types.d.ts"
+import 'solid-js';
+import type { Style } from '@plumeria/core';
+
+declare module 'solid-js' {
+  namespace JSX {
+    interface HTMLAttributes<T> {
+      sx?: Style;
+    }
+    interface CoreSVGAttributes<T> {
       sx?: Style;
     }
   }
@@ -130,22 +164,6 @@ Error:   x Expected '</', got ':'
 ```
 
 A framework whose components are TSX — Qwik, Preact, Solid, React Router — has nowhere to put the call but the component, and needs no separate module.
-
-## Qwik
-
-`plumeria.vite()` goes before `qwikVite()`. The Qwik optimizer rewrites the component and re-exports what it finds there, so it has to run on styles that are already compiled away:
-
-```ts title="vite.config.ts"
-import { defineConfig } from 'vite';
-import { qwikVite } from '@builder.io/qwik/optimizer';
-import plumeria from '@plumeria/unplugin';
-
-export default defineConfig({
-  plugins: [plumeria.vite(), qwikVite({ csr: true })],
-});
-```
-
-The other order fails the build with `Export 'styles' is not defined`.
 
 ## Astro
 
