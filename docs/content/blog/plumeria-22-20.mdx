@@ -1,0 +1,69 @@
+---
+title: 'Plumeria 22.20'
+description: 'On Preact, Qwik and Solid, one init command now sets up the bundler and the types for sx.'
+date: '2026-12-25'
+---
+
+import { GitHubUser } from 'component/GitHubUser'
+
+<div style={{ display: 'flex', gap: 16, margin: '24px 0' }}>
+  <GitHubUser username="refirst11" subtext="Plumeria Core" />
+  <GitHubUser username="Anionix" subtext="Plumeria Core" />
+</div>
+
+## One command on Preact, Qwik and Solid
+
+These frameworks keep their JSX types in their own packages, so `sx` was a type error until you declared it by hand. `@plumeria/init` now writes that declaration along with the bundler config.
+
+```sh
+npx @plumeria/init
+```
+
+In a TypeScript project on Preact 11, it adds this file:
+
+```ts title="src/plumeria.d.ts"
+import 'preact';
+import type { Style } from '@plumeria/core';
+
+declare module 'preact' {
+  interface HTMLAttributes {
+    sx?: Style;
+  }
+  interface SVGAttributes {
+    sx?: Style;
+  }
+}
+```
+
+Preact 10, Qwik 1 and Solid 2 each get the form their types need. If you choose another name for the prop, the declaration uses it.
+
+Qwik 2 and Solid 1 still need a declaration by hand. [The styling prop](/docs/installation/frameworks#the-styling-prop) now has an example for each.
+
+## Your declarations stay
+
+A declaration your project already has is left alone. If `plumeria.d.ts` holds something else, or declares the prop under another name, the command prints what to add instead of changing the file.
+
+`--dry-run` shows the plan without writing anything.
+
+## Configs that return an object
+
+The plugin is now added to a config like this one, which used to be left for you to edit:
+
+```ts title="vite.config.ts"
+export default defineConfig(({ mode }) => {
+  return {
+    plugins: [],
+  };
+});
+```
+
+A callback that returns from more than one place still gets a snippet to paste.
+
+## Plugin order on Qwik
+
+The docs asked you to put `plumeria.vite()` before `qwikVite()`. That is no longer needed: Plumeria's transform runs first in either order. A config that follows the old advice keeps working.
+
+## 22.20.0 (Dec 25, 2026)
+
+- Feat: Declare the styling prop for Preact, Qwik 1 and Solid 2 in TypeScript projects, keeping a declaration the project already has.
+- Feat: Add the plugin to a config whose callback returns the object, such as `defineConfig(() => { return { plugins: [] } })`.
