@@ -17,11 +17,12 @@ npx @plumeria/init
 
 It detects the bundler and the package manager, installs the packages, and writes the configs.
 
-To set up by hand, three pieces are needed:
+To set up by hand, two pieces are needed:
 
 - `@plumeria/core`, which contains type definitions only. Every import is compiled away, so it is a dev dependency.
 - A bundler integration that compiles the styles at build time — [`@plumeria/next-plugin`](https://www.npmjs.com/package/@plumeria/next-plugin) for Next.js, or [`@plumeria/unplugin`](https://www.npmjs.com/package/@plumeria/unplugin) for Vite, Webpack, and others.
-- One declaration file naming the JSX prop that carries styles — see [Declaring the styling prop](#declaring-the-styling-prop).
+
+React needs no declaration file unless you [rename the styling prop](#declaring-the-styling-prop). Preact, Qwik and Solid [declare it in the project](https://plumeria.dev/docs/installation/frameworks#the-styling-prop).
 
 ```sh
 pnpm add -D @plumeria/core
@@ -133,6 +134,12 @@ The name you register has to match what the bundler plugin was given — if they
 | `css.marker`              | ★★★★☆  | Stable |
 | `css.extended`            | ★★★★☆  | Stable |
 | `css.use`                 | ★★★★★  | Frozen |
+
+## Contributing
+
+We welcome contributions of all kinds — bug reports, feature ideas, pull requests.
+
+[Contributing Guide](https://github.com/zss-labs/plumeria/blob/main/.github/CONTRIBUTING.md)
 
 ## License
 
