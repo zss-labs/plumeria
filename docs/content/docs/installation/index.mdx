@@ -1,18 +1,14 @@
 ---
 title: 'Installation'
-description: 'Install Plumeria and set up the compiler, ESLint, and your bundler integration.'
+description: 'Install Plumeria with one command, or add the compiler to your bundler by hand.'
 ---
-
-import { Step, Steps } from "component/Steps";
 
 Install commands in these docs use pnpm. Plumeria works the same with any other package manager.
 
-<Steps>
-<Step>
 ## One command
 
 `npx @plumeria/init` reads the project, asks what it cannot read, and writes the
-rest: the packages, the bundler plugin, `plumeria.d.ts` and the ESLint config.
+rest: the packages, the bundler plugin and the ESLint config.
 
 ```sh title="Terminal"
 npx @plumeria/init
@@ -22,35 +18,90 @@ It shows the plan before it writes anything, and `--dry-run` stops at the plan.
 See [@plumeria/init](/docs/api/migrate/init) for every question it asks and
 every file it touches. The rest of this page shows the setup by hand.
 
+On Preact, Qwik or Solid, finish with the [framework-specific setup](#preact-qwik-and-solid).
+
 Moving an existing project? Run [@plumeria/migrate](/docs/api/migrate/migrate) after init.
 
-</Step>
+## React
 
-<Step>
-## Installing core
-The core package holds type definitions only, so it adds no runtime to the bundle.
-
-```sh title="Terminal"
-pnpm i -D @plumeria/core
-```
+Install the core package and the plugin for your bundler. The core package holds type definitions only, so it adds no runtime to the bundle.
 
 The `sx` prop is typed along with it. To use another name, see [Declaring the styling prop](/docs/api/types/Style#declaring-the-styling-prop).
 
-ESLint is optional. Skip to your bundler: [Next.js](/docs/installation#nextjs) / [Vite](/docs/installation#vite)
+### Next.js
 
-</Step>
+```sh title="Terminal"
+pnpm i -D @plumeria/core @plumeria/next-plugin
+```
 
-<Step>
+It works with both Turbopack and Webpack.
+
+```ts title="next.config.ts"
+import type { NextConfig } from "next";
+import { withPlumeria } from "@plumeria/next-plugin";
+
+const nextConfig: NextConfig = {
+  /* config options here */
+};
+
+export default withPlumeria(nextConfig);
+```
+
+The plugin updates the stylesheet when your source files change, including when
+Next.js reuses its build cache. There is no need to install `rimraf` or delete
+`.next` before running `dev` or `build`.
+
+### Vite
+
+```sh title="Terminal"
+pnpm i -D @plumeria/core @plumeria/unplugin
+```
+
+```ts title="vite.config.ts"
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react-swc';
+import plumeria from '@plumeria/unplugin';
+
+export default defineConfig({
+  plugins: [react(), plumeria.vite()],
+});
+```
+
+### Other bundlers
+
+<Cards>
+  <Card title="Bun" href="/docs/installation/bun" />
+  <Card title="esbuild" href="/docs/installation/esbuild" />
+  <Card title="Farm" href="/docs/installation/farm" />
+  <Card title="Rollup" href="/docs/installation/rollup" />
+  <Card title="Rolldown" href="/docs/installation/rolldown" />
+  <Card title="Rsbuild" href="/docs/installation/rsbuild" />
+  <Card title="Rspack" href="/docs/installation/rspack" />
+  <Card title="Webpack" href="/docs/installation/webpack" />
+</Cards>
+
+## Preact, Qwik and Solid
+
+Install the same packages as for Vite, then [declare `sx` in your project](/docs/installation/frameworks#the-styling-prop). These frameworks keep their JSX types in their own packages.
+
+On Qwik, [`plumeria.vite()` goes before `qwikVite()`](/docs/installation/frameworks#qwik).
+
+## Vue, Svelte and Astro
+
+Install the same packages as for Vite, then [write styles in a `.ts` file](/docs/installation/frameworks#single-file-components) and pass the class name to the template. `sx` needs no declaration, because the template does not use it.
+
+Astro takes the plugin [under `vite`](/docs/installation/frameworks#astro). React components inside Astro use `sx` as in [React](#react).
 
 ## ESLint Setup
 
-Install the plugin:
+The bundler plugins lint the build with the recommended rules by default, so a style error
+or warning stops it with no setup. Add the ESLint plugin to see the same reports in your editor.
 
 ```sh title="Terminal"
 pnpm i -D @plumeria/eslint-plugin
 ```
 
-[`@plumeria/eslint-plugin`](/docs/api/plugins/eslint-plugin) sorts and formats style properties and reports invalid values and selectors. Its reference page lists every rule.
+[`@plumeria/eslint-plugin`](/docs/api/plugins/eslint-plugin) also sorts and formats style properties. Its reference page lists every rule.
 
 ```ts title="eslint.config.ts"
 import eslint from '@eslint/js';
@@ -79,81 +130,22 @@ On oxlint, load the plugin as a JS plugin and enable its rules. With an oxlint c
 }
 ```
 
-The bundler plugins lint the build with these rules by default, so a style error
-or warning stops it with no setup. Property order and formatting are left to
+The build lint leaves property order and formatting to
 `--fix` and a [pre-commit hook](/docs/editor-integration#pre-commit-hook). On esbuild and Bun, put `plumeria-lint --` in
 front of the build command instead. If you renamed the styling prop to `classStyle`,
 use `plumeria-lint --style-prop classStyle --` before the build command.
-
-</Step>
-
-<Step>
-## Integration
-
-Add the plugin for your bundler.
-
-### Next.js
-
-```sh title="Terminal"
-pnpm i -D @plumeria/next-plugin
-```
-
-It works with both Turbopack and Webpack.
-
-The plugin updates the stylesheet when your source files change, including when
-Next.js reuses its build cache. There is no need to install `rimraf` or delete
-`.next` before running `dev` or `build`.
-
-```ts title="next.config.ts"
-import type { NextConfig } from "next";
-import { withPlumeria } from "@plumeria/next-plugin";
-
-const nextConfig: NextConfig = {
-  /* config options here */
-};
-
-export default withPlumeria(nextConfig);
-```
-
-### Vite
-```sh title="Terminal"
-pnpm i -D @plumeria/unplugin
-```
-
-```ts title="vite.config.ts"
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react-swc';
-import plumeria from '@plumeria/unplugin';
-
-export default defineConfig({
-  plugins: [react(), plumeria.vite()],
-});
-
-```
-<Cards>
-  <Card title="Bun" href="/docs/installation/bun" />
-  <Card title="esbuild" href="/docs/installation/esbuild" />
-  <Card title="Farm" href="/docs/installation/farm" />
-  <Card title="Next.js" href="/docs/installation/next" />
-  <Card title="Rollup" href="/docs/installation/rollup" />
-  <Card title="Rolldown" href="/docs/installation/rolldown" />
-  <Card title="Rsbuild" href="/docs/installation/rsbuild" />
-  <Card title="Rspack" href="/docs/installation/rspack" />
-  <Card title="Vite" href="/docs/installation/vite" />
-  <Card title="Webpack" href="/docs/installation/webpack" />
-  <Card title="Frameworks" href="/docs/installation/frameworks" />
-  <Card title="Creating Packages" href="/docs/creating-packages" />
-</Cards>
-
-</Step>
-</Steps>
 
 ## First steps
 
 Setup is done when the first item holds. The rest walk through the model once:
 
-- [ ] The bundler config registers Plumeria and `plumeria.d.ts` is in place. Paste the `Footer` from the [Introduction](/docs#write-a-style), build, and check in DevTools that the `<p>` has a `class` instead of `sx` and renders gray
+- [ ] The bundler config registers Plumeria. In React, paste the `Footer` from the [Introduction](/docs#write-a-style), build, and check in DevTools that the `<p>` has a `class` instead of `sx` and renders gray
 - [ ] Override a style from the right — [Why Plumeria](/docs/why-plumeria)
 - [ ] Pass a runtime value through a function key — [Dynamic values](/docs/api/javascript/create#dynamic-values)
 - [ ] Switch a theme with `createTheme` — [createTheme](/docs/api/javascript/createTheme)
 - [ ] When the build stops, find the message in [Troubleshooting](/docs/troubleshooting)
+
+<Cards>
+  <Card title="Frameworks" href="/docs/installation/frameworks" />
+  <Card title="Creating Packages" href="/docs/creating-packages" />
+</Cards>
