@@ -15,7 +15,7 @@ npx @plumeria/init
 
 変更前に作業予定が表示されます。予定だけ確認するには `--dry-run` を付けます。質問と変更対象のファイルは [@plumeria/init](/ja/docs/api/migrate/init) にすべて載っています。以下では、同じ設定を手動で行う方法も紹介します。
 
-Preact、Qwik、Solid では、初期設定の後に[フレームワーク固有の設定](#preactqwiksolid)も行ってください。
+TypeScript を使う Preact、Qwik 1、Solid 2 のプロジェクトでは、`sx` の型宣言も作成します。Qwik 2 と Solid 1 では、[自分で宣言](#preactqwiksolid)してください。
 
 既存のプロジェクトを別のスタイルライブラリから移す場合は、初期設定の後に [@plumeria/migrate](/ja/docs/api/migrate/migrate) を実行してください。
 
@@ -78,8 +78,6 @@ export default defineConfig({
 ## Preact、Qwik、Solid
 
 Vite と同じパッケージを追加し、[プロジェクト内で `sx` の型を宣言](/ja/docs/installation/frameworks#sx-の型)します。これらのフレームワークは、JSX の型を自分のパッケージに持っているためです。
-
-Qwik では、[`plumeria.vite()` を `qwikVite()` より前に置きます](/ja/docs/installation/frameworks#qwik)。
 
 ## Vue、Svelte、Astro
 
