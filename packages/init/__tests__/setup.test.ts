@@ -267,6 +267,114 @@ describe('plan', () => {
     ).toBe('write');
   });
 
+  it.each([
+    [{ preact: '^11.3.0' }, "declare module 'preact' {\n  interface HTML"],
+    [
+      { preact: '^10.29.0', react: 'npm:@preact/compat@^18.0.0' },
+      "declare module 'preact' {\n  namespace JSX {\n    interface HTML",
+    ],
+    [
+      { preact: 'latest' },
+      "declare module 'preact' {\n  interface HTMLAttributes {\n    sx?: Style;\n  }\n  interface SVGAttributes {\n    sx?: Style;\n  }\n  namespace JSX {\n    interface HTMLAttributes {",
+    ],
+    [
+      { '@builder.io/qwik': '^1.20.0' },
+      "declare module '@builder.io/qwik' {\n  interface HTMLAttributes<E extends Element> {\n    sx?: Style;",
+    ],
+    [
+      { 'solid-js': '^2.0.6', '@solidjs/web': '^2.0.6' },
+      "declare module '@solidjs/web' {\n  namespace JSX {\n    interface HTMLAttributes<T> {\n      sx?: Style;",
+    ],
+  ])('declares the prop on the JSX types of %j', (dependencies, expected) => {
+    project(
+      { name: 'app', dependencies, devDependencies: { vite: '^8.0.13' } },
+      {
+        'vite.config.ts': VITE_CONFIG,
+        'tsconfig.json': '{}',
+        'src/main.tsx': '',
+      },
+    );
+
+    const written = on(plan(detect(dir), answers()), 'src/plumeria.d.ts');
+    expect(contentsOf(written)).toContain(expected);
+
+    add(dir, 'src/plumeria.d.ts', contentsOf(written));
+    expect(on(plan(detect(dir), answers()), 'src/plumeria.d.ts').kind).toBe(
+      'skip',
+    );
+  });
+
+  it('declares a renamed prop on the JSX types of the framework', () => {
+    project(
+      {
+        name: 'app',
+        dependencies: { preact: '^11.3.0' },
+        devDependencies: { vite: '^8.0.13' },
+      },
+      { 'vite.config.ts': VITE_CONFIG, 'tsconfig.json': '{}' },
+    );
+
+    expect(
+      contentsOf(
+        on(
+          plan(detect(dir), answers({ styleProp: 'classStyle' })),
+          'plumeria.d.ts',
+        ),
+      ),
+    ).toContain('classStyle?: Style;');
+  });
+
+  it('keeps a declaration the project already has', () => {
+    const files = { 'vite.config.ts': VITE_CONFIG, 'tsconfig.json': '{}' };
+    const manifest = {
+      name: 'app',
+      dependencies: { preact: '^11.3.0' },
+      devDependencies: { vite: '^8.0.13' },
+    };
+    project(manifest, {
+      ...files,
+      'types.d.ts': `import type { Style } from '@plumeria/core';
+
+declare module 'preact' {
+  interface HTMLAttributes {
+    // classStyle?: Style;
+    sx?: Style;
+  }
+}
+`,
+    });
+    const actions = plan(detect(dir), answers());
+    expect(on(actions, 'types.d.ts').kind).toBe('skip');
+    expect(() => on(actions, 'plumeria.d.ts')).toThrow();
+
+    const renamed = on(
+      plan(detect(dir), answers({ styleProp: 'classStyle' })),
+      'types.d.ts',
+    );
+    expect(renamed.kind).toBe('manual');
+    if (renamed.kind === 'manual')
+      expect(renamed.snippet).toContain('classStyle?: Style;');
+  });
+
+  it('hands back the declaration when plumeria.d.ts holds something else', () => {
+    project(
+      {
+        name: 'app',
+        dependencies: { preact: '^11.3.0' },
+        devDependencies: { vite: '^8.0.13' },
+      },
+      {
+        'vite.config.ts': VITE_CONFIG,
+        'tsconfig.json': '{}',
+        'plumeria.d.ts': "import '@plumeria/core';\n",
+      },
+    );
+
+    expect(on(plan(detect(dir), answers()), 'plumeria.d.ts').kind).toBe(
+      'manual',
+    );
+  });
+
   it('registers the unplugin and carries the policy into it', () => {
     project(
       { name: 'app', devDependencies: { vite: '^8.0.13' } },
@@ -833,6 +941,64 @@ export default defineConfig({
     expect(patched).toContain('plugins: [react(), plumeria.vite()],');
     expect(patched).toContain('    plugins: [],\n');
   });
+
+  it('registers in a config a callback returns', () => {
+    vite(
+      {},
+      {
+        'vite.config.ts': `import { defineConfig, type UserConfig } from 'vite';
+import { qwikVite } from '@builder.io/qwik/optimizer';
+import { qwikCity } from '@builder.io/qwik-city/vite';
+
+export default defineConfig(({ command, mode }): UserConfig => {
+  return {
+    plugins: [
+      qwikCity(),
+      qwikVite(),
+    ],
+  };
+});
+`,
+      },
+    );
+
+    expect(contentsOf(on(plan(detect(dir), answers()), 'vite.config.ts')))
+      .toContain(`    plugins: [
+      qwikCity(),
+      qwikVite(),
+      plumeria.vite(),
+    ],
+`);
+  });
+
+  it.each([
+    `export default defineConfig(({ mode }) => {
+  if (mode === 'test') return { plugins: [] };
+  return base;
+});
+`,
+    `export default defineConfig(({ mode }) => {
+  if (mode === 'test') {
+    return base;
+  }
+  return { plugins: [] };
+});
+`,
+    `export default defineConfig(() => {
+  const config = { plugins: [] };
+  return config;
+});
+`,
+  ])(
+    'hands back a snippet when a callback does not return one object',
+    (source) => {
+      vite({}, { 'vite.config.ts': source });
+
+      expect(on(plan(detect(dir), answers()), 'vite.config.ts').kind).toBe(
+        'manual',
+      );
+    },
+  );
 
   it('hands back a snippet rather than write into a foreign plugins array', () => {
     vite(
