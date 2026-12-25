@@ -53,6 +53,24 @@ declare module '@builder.io/qwik' {
 }
 ```
 
+Solid 2 keeps the types in `@solidjs/web`:
+
+```ts title="types.d.ts"
+import '@solidjs/web';
+import type { Style } from '@plumeria/core';
+
+declare module '@solidjs/web' {
+  namespace JSX {
+    interface HTMLAttributes<T> {
+      sx?: Style;
+    }
+    interface SVGAttributes<T> {
+      sx?: Style;
+    }
+  }
+}
+```
+
 Declare `SVGAttributes` even where the framework has it extend `HTMLAttributes` and one interface would do — Qwik's extends `AriaAttributes` instead, and an `<svg sx={...}>` under a declaration that covers only HTML is rejected outright.
 
 The type is `Style`. A name the package does not export is not reported here, so a stale one leaves `sx` accepting anything at all rather than failing.
