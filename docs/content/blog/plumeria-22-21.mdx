@@ -1,0 +1,46 @@
+---
+title: 'Plumeria 22.21'
+description: 'The inspector can now be limited to one part of a page, and its panel is easier to read.'
+date: '2026-12-25'
+---
+
+import { GitHubUser } from 'component/GitHubUser'
+
+<div style={{ display: 'flex', gap: 16, margin: '24px 0' }}>
+  <GitHubUser username="refirst11" subtext="Plumeria Core" />
+  <GitHubUser username="Anionix" subtext="Plumeria Core" />
+</div>
+
+## Inspect one part of a page
+
+`Inspector` takes a new `within` prop. It is a CSS selector, and only a match and the elements inside it are inspected:
+
+```tsx
+import { Inspector } from '@plumeria/inspector/production';
+
+<Inspector initial within="[data-inspect]" />;
+```
+
+With `within`, the badge and the toggle shortcut are removed, so your page decides when to render it.
+
+The [home page](/) uses it. Press the button beside "Why Plumeria?" and move over the hero.
+
+## A panel that is easier to read
+
+- The rules that match the element's own classes come first, before resets and other global rules.
+- A rule inside `@media`, `@container` or `@supports` shows its condition.
+- A rule found in more than one stylesheet is listed once.
+- The panel no longer covers the element when there is room beside it, and it stays below the top of the window.
+- The purple accent is now cyan, and property values stand out from the rest.
+
+## Leaving elements out
+
+An element with `data-plumeria-inspector-ignore` was already skipped, but the panel of the previous element stayed open. It now closes.
+
+## 22.21.0 (Dec 25, 2026)
+
+- Feat: Add the `within` prop to `Inspector`, which limits it to the elements that match a CSS selector and those inside them.
+- Feat: Show the `@media`, `@container` and `@supports` condition of a rule in the inspector.
+- Update: List the rules that match the element's classes first, list a repeated rule once, and use a cyan accent.
+- Fix: Keep the inspector's panel off the element when there is room beside it, and inside the top of the window.
+- Fix: Close the inspector's panel over an element with `data-plumeria-inspector-ignore`.
