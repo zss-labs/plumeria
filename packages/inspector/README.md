@@ -42,6 +42,9 @@ import { Inspector } from '@plumeria/inspector/production';
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `initial` | `boolean` | `false` | If `true`, the inspector starts toggled ON. If `false`, it starts toggled OFF. |
+| `within` | `string` | none | A CSS selector. Only a match and the elements inside it are inspected. The badge and the toggle shortcut are removed, so render the inspector with `initial` when it should run. |
+
+The tooltip lists the rules that match one of the element's classes first, so the list is not in cascade order.
 
 ## Keyboard Shortcuts
 
