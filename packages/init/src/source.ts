@@ -230,16 +230,14 @@ export const moduleKindOf = (file: string, source: string): ModuleKind => {
   return 'esm';
 };
 
-export const directProperty = (
+const directMatch = (
   source: string,
   open: number,
-  key: string,
+  pattern: RegExp,
 ): number | undefined => {
   if (source[open] !== '{') return undefined;
   const close = closerOf(source, open);
   if (close === -1) return undefined;
-
-  const pattern = new RegExp(`^${key}\\s*:\\s*`);
 
   for (let i = open + 1; i < close; i++) {
     const char = source[i];
@@ -271,10 +269,43 @@ export const directProperty = (
   return undefined;
 };
 
+export const directProperty = (
+  source: string,
+  open: number,
+  key: string,
+): number | undefined =>
+  directMatch(source, open, new RegExp(`^${key}\\s*:\\s*`));
+
+const returnedObject = (source: string, start: number): number | undefined => {
+  const head =
+    /^(?:(?!async\b)[\w$]+\s*\(\s*)?(?:async\s*)?(?=\(|[\w$]+\s*=>)/.exec(
+      source.slice(start),
+    );
+  if (!head) return undefined;
+
+  const params = start + head[0].length;
+  const from = source[params] === '(' ? closerOf(source, params) + 1 : params;
+  if (from === 0) return undefined;
+
+  const arrow = /^[^={]*=>\s*(?=\{)/.exec(source.slice(from));
+  if (!arrow) return undefined;
+  const body = from + arrow[0].length;
+  const at = directMatch(source, body, /^return\s*(?=\{)/);
+  if (at === undefined) return undefined;
+
+  const code = codeMask(source);
+  const returns = code.slice(body, at).match(/\breturn\b/g);
+  const last = /^[\s;]*\}/.test(code.slice(closerOf(source, at) + 1));
+  return returns?.length === 1 && last ? at : undefined;
+};
+
 export const configObjects = (source: string): number[] => {
   const found: number[] = [];
   const exported = defaultExportOf(source);
   if (exported && source[exported.start] === '{') found.push(exported.start);
+
+  const returned = exported && returnedObject(source, exported.start);
+  if (returned !== undefined) found.push(returned);
 
   const pattern = /(?:\(|=>)\s*\(?\s*\{/g;
   for (let match = pattern.exec(source); match; match = pattern.exec(source)) {
@@ -457,3 +488,50 @@ export const readsMember = (
   member: string,
 ): boolean =>
   new RegExp(`\\b${name}\\s*\\.\\s*${member}\\b`).test(codeMask(source));
+
+const escaped = (text: string): string =>
+  text.replace(/[\\^$.*+?()[\]{}|]/g, '\\$&');
+
+export const moduleBlocks = (source: string, module: string): string[] => {
+  const code = codeMask(source);
+  const pattern = new RegExp(
+    `\\bdeclare\\s+module\\s+['"]${escaped(module)}['"]\\s*(?=\\{)`,
+    'g',
+  );
+  const blocks: string[] = [];
+  for (const found of source.matchAll(pattern)) {
+    const open = found.index + found[0].length;
+    const close = closerOf(code, open);
+    if (code[found.index] === ' ' || close === -1) continue;
+    blocks.push(code.slice(open, close));
+  }
+  return blocks;
+};
+
+const interfaceBody = (block: string, from: number): number => {
+  let depth = 0;
+  for (let i = from; i < block.length; i++) {
+    if (block[i] === '<') depth++;
+    if (block[i] === '>' && block[i - 1] !== '=') depth--;
+    if (block[i] !== '{') continue;
+    if (depth === 0) return i;
+    i = closerOf(block, i);
+  }
+  return -1;
+};
+
+export const declaresMember = (
+  source: string,
+  module: string,
+  member: string,
+): boolean => {
+  const declared = new RegExp(`^${escaped(member)}\\??\\s*:`);
+  return moduleBlocks(source, module).some((block) =>
+    [...block.matchAll(/\binterface\s+\w*(?:Attributes|Attrs)\b/g)].some(
+      (head) => {
+        const open = interfaceBody(block, head.index + head[0].length);
+        return directMatch(block, open, declared) !== undefined;
+      },
+    ),
+  );
+};
