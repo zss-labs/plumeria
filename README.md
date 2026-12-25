@@ -85,6 +85,12 @@ It detects the bundler and the package manager, asks what it cannot detect — w
 
 To set it up by hand, add [`@plumeria/next-plugin`](https://plumeria.dev/docs/installation/next) for Next.js or [`@plumeria/unplugin`](https://plumeria.dev/docs/installation) for Vite, webpack, Rollup and the other bundlers.
 
+To move an existing project, run [`@plumeria/migrate`](https://plumeria.dev/docs/api/migrate/migrate) after init. It converts CSS Modules, vanilla-extract, Emotion, styled-components, StyleX and Tailwind CSS, and reports what it leaves for you to decide.
+
+```sh
+npx @plumeria/migrate from styled-components --dry-run
+```
+
 ## Benchmark
 
 For how Plumeria compares with other libraries, see the [benchmark](https://refirst11.github.io/css-compiler-bench/). The [harness](https://github.com/refirst11/css-compiler-bench) is public.
@@ -137,6 +143,7 @@ Plumeria publishes frequently. To make that legible, every public API is rated f
 | `@plumeria/eslint-plugin` | ★★★★☆  | Stable    |
 | `@plumeria/headlessui`    | ★★★★☆  | Stable    |
 | `@plumeria/inspector`     | ★★★☆☆  | Candidate |
+| `@plumeria/migrate`       | ★★★☆☆  | Candidate |
 | `@plumeria/swc-jest`      | ★★★★☆  | Stable    |
 | `@plumeria/wind`          | ★★★★☆  | Stable    |
 
@@ -171,6 +178,7 @@ Every package is released under the same version.
   - [headlessui](https://github.com/zss-labs/plumeria/tree/main/packages/headlessui)
   - [init](https://github.com/zss-labs/plumeria/tree/main/packages/init)
   - [inspector](https://github.com/zss-labs/plumeria/tree/main/packages/inspector)
+  - [migrate](https://github.com/zss-labs/plumeria/tree/main/packages/migrate)
   - [next-plugin](https://github.com/zss-labs/plumeria/tree/main/packages/next-plugin)
   - [react](https://github.com/zss-labs/plumeria/tree/main/packages/react)
   - [swc-jest](https://github.com/zss-labs/plumeria/tree/main/packages/swc-jest)
