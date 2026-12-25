@@ -65,7 +65,7 @@ Adds the plugin and writes or extends the flat config, so a style error is repor
 
 | File | What lands in it |
 | --- | --- |
-| `plumeria.d.ts` | only when the styling prop was renamed: the name TypeScript reads, in `src/` when the project has one |
+| `plumeria.d.ts` | on React, the styling prop when it was renamed; in a TypeScript project on Preact, Qwik 1 or Solid 2, the prop on the framework's own JSX types. It goes in `src/` when the project has one, and a declaration the project already has is kept |
 | the bundler config | the plugin, and the options the answers chose |
 | `eslint.config.ts` | `plumeria.configs.recommended`, the rules that were asked for, and `settings.plumeria.styleProp` when the styling prop was renamed |
 | `package.json` | on esbuild and Bun, `plumeria-lint --` in front of the `build` script, and on Next.js `rimraf .next` before `dev` and `build` |
