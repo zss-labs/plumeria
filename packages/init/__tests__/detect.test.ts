@@ -6,6 +6,7 @@ import {
   configNames,
   detect,
   detectBundler,
+  detectJsx,
   detectPackageManager,
   installed,
   readManifest,
@@ -53,6 +54,49 @@ describe('detect', () => {
 
     it('falls back to npm', () => {
       expect(detectPackageManager(dir, {})).toBe('npm');
+    });
+  });
+
+  describe('JSX framework', () => {
+    it.each([
+      ['^10.29.0', 'preact10'],
+      ['10', 'preact10'],
+      ['~11.3.0', 'preact11'],
+      ['11.0.0-beta.0', 'preact11'],
+      ['>=10', 'preact'],
+      ['^10.0.0 || ^11.0.0', 'preact'],
+      ['latest', 'preact'],
+      ['catalog:', 'preact'],
+      ['npm:preact@10', 'preact'],
+      ['>=10 <12', 'preact'],
+    ])('reads Preact %s as %s before it is installed', (preact, expected) => {
+      expect(detectJsx(dir, { dependencies: { preact } })).toBe(expected);
+    });
+
+    it('reads the installed Preact before the range', () => {
+      const dependencies = { preact: '^10.29.0' };
+      const file = 'node_modules/preact/package.json';
+      add(dir, file, '{"version":"11.3.0"}');
+      expect(detectJsx(dir, { dependencies })).toBe('preact11');
+      add(dir, file, '{}');
+      expect(detectJsx(dir, { dependencies })).toBe('preact10');
+      add(dir, file, '{');
+      expect(detectJsx(dir, { dependencies })).toBe('preact10');
+    });
+
+    it('leaves React projects and JavaScript projects alone', () => {
+      expect(
+        detectJsx(dir, {
+          dependencies: { react: '^19.0.0', preact: '^11.0.0' },
+        }),
+      ).toBeUndefined();
+      expect(detectJsx(dir, {})).toBeUndefined();
+      add(
+        dir,
+        'package.json',
+        manifest({ dependencies: { preact: '^11.0.0', vite: '^8.0.0' } }),
+      );
+      expect(detect(dir).jsx).toBeUndefined();
     });
   });
 
