@@ -626,7 +626,6 @@ declare module 'preact' {
       },
       {
         'tsconfig.json': '{}',
-        'plumeria.d.ts': '/// <reference types="@plumeria/core/sx" />\n',
         'vite.config.ts': `import plumeria from '@plumeria/unplugin';\n\nexport default { plugins: [plumeria.vite()] };\n`,
         'eslint.config.ts': `import plumeria from '@plumeria/eslint-plugin';\n\nexport default [plumeria.configs.recommended];\n`,
       },
