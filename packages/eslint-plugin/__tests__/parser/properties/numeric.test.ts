@@ -109,3 +109,22 @@ test.each([
 ])('rejects %s with %s', (key, value) => {
   expect(isValidValue(key, value)).toBe(false);
 });
+
+test.each([
+  ['zIndex', 'sibling-index()'],
+  ['opacity', 'calc(1 / sibling-count())'],
+  ['width', 'calc(1px * sibling-index())'],
+  ['transitionDelay', 'calc(sibling-index() * 100ms)'],
+  ['gridColumnStart', 'span calc(sibling-index() - 2)'],
+  ['transitionTimingFunction', 'steps(sibling-index(), jump-none)'],
+])('accepts %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+});
+
+test.each([
+  ['zIndex', 'sibling-index(1)'],
+  ['width', 'sibling-index()'],
+  ['width', 'calc(1px + sibling-index())'],
+])('rejects %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(false);
+});
