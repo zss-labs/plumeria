@@ -26,6 +26,9 @@ test.each([
   ['fontVariantNumeric', 'ordinal, slashed-zero'],
   ['fontVariantEastAsian', 'ruby jis78 full-width proportional-width'],
   ['fontPalette', 'palette-mix(in srgb, 2, normal)'],
+  ['fontSynthesis', 'style oblique-only'],
+  ['fontSynthesis', 'none oblique-only'],
+  ['fontSynthesis', 'weight weight'],
 ])('rejects %s with %s', (key, value) => {
   expect(matchesValidator(key, value)).toBe(false);
 });
@@ -45,6 +48,7 @@ test.each([
   ['fontVariantEastAsian', 'jis78'],
   ['fontVariantAlternates', 'historical-forms'],
   ['fontSynthesis', 'weight'],
+  ['fontSynthesis', 'weight oblique-only'],
   ['fontStyle', 'oblique 10deg'],
   ['fontPalette', 'light'],
   ['fontSizeAdjust', '0.5'],
