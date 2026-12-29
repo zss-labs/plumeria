@@ -7,6 +7,7 @@ import {
   TokenType,
   type ValueNode,
 } from '.';
+import { globalValues } from './properties/groups';
 
 export const BORDER_BUNDLES = [
   'border-block',
@@ -48,13 +49,7 @@ const COLOR_FUNCTIONS = new Set([
   'color',
   'light-dark',
 ]);
-const GLOBAL_KEYWORDS = new Set([
-  'inherit',
-  'initial',
-  'unset',
-  'revert',
-  'revert-layer',
-]);
+const GLOBAL_KEYWORDS = new Set(globalValues);
 const INITIAL = { width: 'medium', style: 'none', color: 'currentColor' };
 
 export const EXPRESSION_MARKER = '\u0000';
