@@ -23,6 +23,8 @@ function directListener() {
   ]);
   const reports: Rule.ReportDescriptor[] = [];
   const context = {
+    options: [],
+    filename: 'styles.ts',
     sourceCode: {
       getScope: () => ({ set: variables, upper: null }),
     },
