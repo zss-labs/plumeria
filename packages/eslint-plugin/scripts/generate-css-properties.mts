@@ -18,7 +18,13 @@ const core = path.join(
   'package.json',
 );
 const require = createRequire(core);
-const source = fs.readFileSync(require.resolve('cssdefs/index.d.ts'), 'utf8');
+const source = fs.readFileSync(
+  path.join(
+    path.dirname(require.resolve('cssdefs/package.json')),
+    'index.d.ts',
+  ),
+  'utf8',
+);
 
 const body = source.match(/^export type CSSDefs = Readonly<\{\n([\s\S]*?)^\}>;/m);
 if (!body) throw new Error('CSSDefs was not found in cssdefs/index.d.ts');
