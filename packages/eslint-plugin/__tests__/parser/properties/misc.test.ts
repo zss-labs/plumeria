@@ -68,3 +68,22 @@ test.each([
 ])('rejects %s with %s', (key, value) => {
   expect(isValidValue(key, value)).toBe(false);
 });
+
+test.each([
+  ['cursor', 'light-dark(url(a.png), url(b.png)) 5 6, grab'],
+  ['cursor', 'light-dark(url(a.png), none), auto'],
+  [
+    'cursor',
+    'url(a.png), light-dark(image-set("a.png" 1x), url(b.png)) 3 4, move',
+  ],
+])('accepts %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+});
+
+test.each([
+  ['cursor', 'light-dark(url(a.png), url(b.png))'],
+  ['cursor', 'light-dark(url(a.png)), auto'],
+  ['cursor', 'light-dark(url(a.png), linear-gradient(red, blue)), auto'],
+])('rejects %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(false);
+});
