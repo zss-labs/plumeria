@@ -145,9 +145,10 @@ const radial = (size: Matcher): Matcher =>
     spaced('any', size, keyword('at'), shapePosition),
   );
 const circle = shapeFn('circle', radial(alt(nonNegativeLp, extent)), 1);
+const ellipseRadius = alt(nonNegativeLp, extent);
 const ellipse = shapeFn(
   'ellipse',
-  radial(alt(extent, spaced('any', nonNegativeLp, nonNegativeLp))),
+  radial(alt(extent, spaced('any', ellipseRadius, ellipseRadius))),
   2,
 );
 
@@ -188,9 +189,10 @@ const shapeFunction = term((node) => {
   const [head, ...commands] = splitByComma(node.children).map((part) =>
     part.filter((child) => !isWhitespace(child)),
   );
+  const start = isIdent(head[0], 'nonzero', 'evenodd') ? 1 : 0;
   return (
-    head.length > 1 &&
-    isIdent(head[0], 'from') &&
+    head.length > start + 1 &&
+    isIdent(head[start], 'from') &&
     commands.length > 0 &&
     commands.every((command) => identValue(command[0]) !== null)
   );
@@ -294,10 +296,11 @@ export const shapeValidators: Record<string, () => Validator> = {
       'padding-box',
       'content-box',
     );
+    const shape = alt(basicShape, clipPathShape);
     return grammar(
       alt(
-        seq(basicShape, opt(then('any', box))),
-        seq(box, opt(then('any', basicShape))),
+        seq(shape, opt(then('any', box))),
+        seq(box, opt(then('any', shape))),
         image,
       ),
     );
