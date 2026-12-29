@@ -1190,8 +1190,8 @@ importers:
   packages/core:
     dependencies:
       cssdefs:
-        specifier: 1.3.0
-        version: 1.3.0
+        specifier: 1.3.3
+        version: 1.3.3
 
   packages/eslint-plugin:
     dependencies:
@@ -7075,8 +7075,8 @@ packages:
     resolution: {integrity: sha512-wD5oz5xibMOPHzy13CyGmogB3phdvcDaB5t0W/Nr5Z2O/agcB8YwOz6e2Lsp10pNDzBoDO9nVa3RGs/2BttpHQ==}
     engines: {node: '>= 6'}
 
-  cssdefs@1.3.0:
-    resolution: {integrity: sha512-9DWREdA73g/1EmwPwL+MKAhWLB5++nuVptrx5ntL5oqdCKcIJRUE906TVaJIi1MN14mkL0HRQEt03x80z7k37w==}
+  cssdefs@1.3.3:
+    resolution: {integrity: sha512-3YPDCLzWZ7IEYSNT/jemgncY4pV5uppJP5hmhCzklNL60IlVzSQ+IjiRpH+W0pP8ejxSvoGTzZW6SuAfr3dXAQ==}
 
   cssnano-preset-default@5.2.14:
     resolution: {integrity: sha512-t0SFesj/ZV2OTylqQVOrFgEh5uanxbO6ZAdeCrNsUQ6fVuXwYTxJPNAGvGTxHbD68ldIJNec7PyYZDBrfDQ+6A==}
@@ -16956,7 +16956,7 @@ snapshots:
 
   css-what@7.0.0: {}
 
-  cssdefs@1.3.0: {}
+  cssdefs@1.3.3: {}
 
   cssnano-preset-default@5.2.14(postcss@8.5.26):
     dependencies:
@@ -22772,6 +22772,6 @@ snapshots:
 
   zss-engine@3.6.4:
     dependencies:
-      cssdefs: 1.3.0
+      cssdefs: 1.3.3
 
   zwitch@2.0.4: {}
