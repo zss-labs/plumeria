@@ -107,3 +107,20 @@ test.each([
 ])('rejects %s with %s', (key, value) => {
   expect(isValidValue(key, value)).toBe(false);
 });
+
+test.each([
+  ['flex', '0 0 0'],
+  ['flex', '1 1 0'],
+  ['flex', '0px 0 1'],
+  ['flex', 'auto 0 1'],
+  ['flex', 'var(--a) 0 1'],
+])('accepts %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+});
+
+test.each([
+  ['flex', '0 0 1'],
+  ['flex', '0 2 3'],
+])('rejects %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(false);
+});
