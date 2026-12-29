@@ -222,6 +222,19 @@ Formats a style object so that each property sits on its own line, with no empty
 
 Validates CSS property values. A property is checked when its key is a plain identifier naming a standard CSS property and its value is a literal; a computed or quoted key is skipped.
 
+In TypeScript files, the types of `css.create` and this rule share the work. The types check the words and their order; the rule checks what is inside them and how large they are:
+
+- **Types**: misspelled keywords, unknown units, and the number and order of words.
+- **This rule**: the contents of functions and quotes, numeric ranges, and numbers without a unit.
+
+Names you choose, such as a font or an animation, are not judged by either. The rule checks every value where the types do not reach: `css.keyframes`, function styles and JavaScript files.
+
+The default `mode`, `normal`, relies on type checking in your editor or with `tsc`. If you lint without it, set `mode` to `strict` to report every invalid value in TypeScript files too. `plumeria-lint` and the lint that the bundler plugins run in the build use `strict`.
+
+```js
+'@plumeria/validate-values': ['warn', { mode: 'strict' }]
+```
+
 ### validate-pseudos
 
 Validates CSS pseudo-classes and pseudo-elements inside `css.create()`, checking for typos and malformed structure. A computed key is followed back to where it is declared and validated the same way.
