@@ -8,7 +8,10 @@ const requireFromCore = createRequire(
   path.join(__dirname, '..', '..', '..', 'core', 'package.json'),
 );
 const source = fs.readFileSync(
-  requireFromCore.resolve('cssdefs/index.d.ts'),
+  path.join(
+    path.dirname(requireFromCore.resolve('cssdefs/package.json')),
+    'index.d.ts',
+  ),
   'utf8',
 );
 
