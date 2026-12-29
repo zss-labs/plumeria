@@ -91,6 +91,13 @@ const textDecoration: Validator = (value) => {
     const key = words.keys[index];
     let group: string;
     if (key !== null && DECORATION_LINES.has(key)) {
+      const previous = words.nodes[index - 1];
+      if (
+        lineCount > 0 &&
+        !isVar(previous) &&
+        !DECORATION_LINES.has(words.keys[index - 1] ?? '')
+      )
+        return false;
       group = key;
       lineCount++;
     } else if (key !== null && DECORATION_SINGLE_LINES.has(key)) {
