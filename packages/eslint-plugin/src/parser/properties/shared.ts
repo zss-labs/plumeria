@@ -6,7 +6,6 @@ import {
   type Matcher,
   type MatchOptions,
 } from '../grammar';
-import { isVar } from '../primitives';
 
 export type Validator = (value: ParsedValue) => boolean;
 
@@ -33,8 +32,3 @@ export function wordsOf(value: ParsedValue, edges = false): Words | null {
     keys: nodes.map((node) => identValue(node)?.toLowerCase() ?? null),
   };
 }
-
-export const VAR_KEY = '$var';
-
-export const keyOf = (node: ValueNode): string | null =>
-  isVar(node) ? VAR_KEY : (identValue(node)?.toLowerCase() ?? null);
