@@ -27,6 +27,11 @@ test.each([
   ['display', 'run-in flow'],
   ['display', 'grid inline'],
   ['display', 'var(--outer) flex'],
+  ['display', 'block grid-lanes'],
+  ['display', 'inline grid-lanes'],
+  ['display', 'inline-grid-lanes'],
+  ['overscrollBehavior', 'chain'],
+  ['overscrollBehavior', 'chain contain'],
   ['flex', '1 1 calc(50% - (1rem + 2px))'],
   ['display', 'flex'],
   ['overflow', 'scroll auto'],
@@ -76,6 +81,9 @@ test.each([
 test.each([
   ['columns', '3 4'],
   ['display', 'BLOCKS'],
+  ['display', 'grid grid-lanes'],
+  ['display', 'block inline-grid-lanes'],
+  ['overscrollBehavior', 'chain auto none'],
 ])('rejects %s with %s', (key, value) => {
   expect(isValidValue(key, value)).toBe(false);
 });
