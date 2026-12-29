@@ -23,6 +23,8 @@ const CONTENT_POSITION = slot(
   'end',
   'flex-start',
   'flex-end',
+  'flow-start',
+  'flow-end',
 );
 const CONTENT_POSITION_LR = slot(...CONTENT_POSITION, 'left', 'right');
 const SELF_POSITION = slot(
@@ -33,6 +35,8 @@ const SELF_POSITION = slot(
   'self-end',
   'flex-start',
   'flex-end',
+  'flow-start',
+  'flow-end',
 );
 const SELF_POSITION_LR = slot(...SELF_POSITION, 'left', 'right');
 const LEGACY = new Set(['legacy']);
