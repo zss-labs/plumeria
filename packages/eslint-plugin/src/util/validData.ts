@@ -162,6 +162,7 @@ const validData: { [key: string]: readonly string[] } = {
     'none',
     'auto',
     'base',
+    'base-select',
     // <compat-auto> =
     'searchfield',
     'textarea',
@@ -506,6 +507,7 @@ const validData: { [key: string]: readonly string[] } = {
     'table',
     'flex',
     'grid',
+    'grid-lanes',
     'ruby',
     'math',
 
@@ -565,6 +567,7 @@ const validData: { [key: string]: readonly string[] } = {
     'inline-table',
     'inline-flex',
     'inline-grid',
+    'inline-grid-lanes',
     'inline-list-item',
     'list-item',
   ], // 165
@@ -650,9 +653,16 @@ const validData: { [key: string]: readonly string[] } = {
     'ultra-expanded',
   ], // 188
   fontStyle: ['normal', 'italic', 'oblique'], // 189
-  fontSynthesis: ['none', 'weight', 'style', 'small-caps', 'position'], // 190
+  fontSynthesis: [
+    'none',
+    'weight',
+    'style',
+    'oblique-only',
+    'small-caps',
+    'position',
+  ], // 190
   fontSynthesisSmallCaps: ['auto', 'none'], // 191
-  fontSynthesisStyle: ['auto', 'none'], // 192
+  fontSynthesisStyle: ['auto', 'none', 'oblique-only'], // 192
   fontSynthesisWeight: ['auto', 'none'], // 193
   fontVariant: ['normal', 'none'], // 194
   fontVariantAlternates: ['normal', 'historical-forms'], // 195
@@ -939,7 +949,7 @@ const validData: { [key: string]: readonly string[] } = {
   order: [], // 282
   outline: ['auto'], // 283
   // outlineColor: [], // single coloer group
-  outlineOffset: [], // 284
+  outlineOffset: ['inset'], // 284
   outlineStyle: ['auto', ...lineStyle.filter((style) => style !== 'hidden')], // 285
   outlineWidth: [...widthKeywords], // 286
   overflow: [...overflowKeyword], // 287
@@ -950,11 +960,11 @@ const validData: { [key: string]: readonly string[] } = {
   overflowWrap: ['normal', 'anywhere', 'break-word'], // 292
   overflowX: [...overflowKeyword], // 293
   overflowY: [...overflowKeyword], // 294
-  overscrollBehavior: ['none', 'auto', 'contain'], // 295
-  overscrollBehaviorBlock: ['none', 'auto', 'contain'], // 296
-  overscrollBehaviorInline: ['none', 'auto', 'contain'], // 297
-  overscrollBehaviorX: ['none', 'auto', 'contain'], // 298
-  overscrollBehaviorY: ['none', 'auto', 'contain'], // 299
+  overscrollBehavior: ['none', 'auto', 'contain', 'chain'], // 295
+  overscrollBehaviorBlock: ['none', 'auto', 'contain', 'chain'], // 296
+  overscrollBehaviorInline: ['none', 'auto', 'contain', 'chain'], // 297
+  overscrollBehaviorX: ['none', 'auto', 'contain', 'chain'], // 298
+  overscrollBehaviorY: ['none', 'auto', 'contain', 'chain'], // 299
   paddingBlock: [], // 300
   paddingBlockEnd: [], // 301
   paddingBlockStart: [], // 302
@@ -1332,7 +1342,7 @@ const validData: { [key: string]: readonly string[] } = {
   rowRuleBreak: ['none', 'normal', 'intersection'], // 450
   rowRuleVisibilityItems: ['all', 'around', 'between', 'normal'], // 451
   rubyMerge: ['separate', 'collapse', 'auto'], // 452
-  rubyOverhang: ['auto', 'none'], // 453
+  rubyOverhang: ['auto', 'none', 'spaces'], // 453
   ruleBreak: ['none', 'normal', 'intersection'], // 454
   ruleOverlap: ['row-over-column', 'column-over-row'], // 455
   ruleStyle: [...lineStyle], // 456
@@ -1587,6 +1597,7 @@ const validData: { [key: string]: readonly string[] } = {
   textDecorationInset: ['auto'], // 597
   textDecorationSkip: [
     'none',
+    'auto',
     'objects',
     'spaces',
     'leading-spaces',
