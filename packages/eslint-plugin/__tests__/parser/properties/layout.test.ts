@@ -87,3 +87,23 @@ test.each([
 ])('rejects %s with %s', (key, value) => {
   expect(isValidValue(key, value)).toBe(false);
 });
+
+test.each([
+  ['columns', '10px / 100px'],
+  ['columns', '2 10px / auto'],
+  ['columns', 'auto/calc(1px + 1px)'],
+  ['scrollSnapType', 'pair'],
+  ['scrollSnapType', 'pair mandatory'],
+])('accepts %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+});
+
+test.each([
+  ['columns', '/ 10px'],
+  ['columns', '10px / 10%'],
+  ['columns', '10px / -1px'],
+  ['columns', '10px / 1px 1px'],
+  ['scrollSnapType', 'pair x'],
+])('rejects %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(false);
+});
