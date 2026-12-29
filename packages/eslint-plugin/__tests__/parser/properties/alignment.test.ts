@@ -28,3 +28,31 @@ test.each([
 ])('accepts %s with %s', (key, value) => {
   expect(isValidValue(key, value)).toBe(true);
 });
+
+test.each([
+  ['alignContent', 'flow-start'],
+  ['alignContent', 'unsafe flow-end'],
+  ['alignItems', 'flow-start'],
+  ['alignItems', 'unsafe flow-end'],
+  ['alignSelf', 'flow-start'],
+  ['alignSelf', 'unsafe flow-end'],
+  ['justifyContent', 'flow-start'],
+  ['justifyContent', 'unsafe flow-end'],
+  ['justifyItems', 'flow-start'],
+  ['justifyItems', 'unsafe flow-end'],
+  ['justifySelf', 'flow-start'],
+  ['justifySelf', 'unsafe flow-end'],
+  ['placeContent', 'safe flow-end unsafe flow-start'],
+  ['placeItems', 'flow-start flow-end'],
+  ['placeSelf', 'flow-start'],
+])('accepts %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+});
+
+test.each([
+  ['alignItems', 'flow-center'],
+  ['justifySelf', 'flow-start flow-end'],
+  ['placeItems', 'safe flow'],
+])('rejects %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(false);
+});
