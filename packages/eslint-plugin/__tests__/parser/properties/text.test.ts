@@ -32,3 +32,18 @@ test.each([
 test.each([['textIndent', '  ']])('rejects %s with %s', (key, value) => {
   expect(isValidValue(key, value)).toBe(false);
 });
+
+test.each([
+  ['textDecoration', 'underline overline blue'],
+  ['textDecoration', 'blue underline overline'],
+  ['textDecoration', 'underline var(--a) overline'],
+])('accepts %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+});
+
+test.each([['textDecoration', 'overline blue underline']])(
+  'rejects %s with %s',
+  (key, value) => {
+    expect(isValidValue(key, value)).toBe(false);
+  },
+);
