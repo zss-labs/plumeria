@@ -3,6 +3,26 @@ import * as os from 'os';
 import * as path from 'path';
 import { cliOverrides, stylePropFromESLint, takeStyleProp } from '../src/cli';
 
+describe('oxlint.cli.json', () => {
+  const read = (file: string) =>
+    fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
+
+  it('reports every invalid value when plumeria-lint runs on its own', () => {
+    expect(JSON.parse(read('oxlint.cli.json'))).toEqual({
+      extends: ['./oxlint.json'],
+      rules: { '@plumeria/validate-values': ['warn', { mode: 'strict' }] },
+    });
+    expect(read('bin/oxlint.js')).toContain("'oxlint.cli.json'");
+    expect(JSON.parse(read('package.json')).files).toContain('oxlint.cli.json');
+  });
+
+  it('leaves the editor configuration to share the work with the types', () => {
+    expect(
+      JSON.parse(read('oxlint.json')).rules['@plumeria/validate-values'],
+    ).toBe('warn');
+  });
+});
+
 describe('takeStyleProp', () => {
   it('takes the styling prop out of the oxlint arguments', () => {
     expect(takeStyleProp(['--style-prop', 'classStyle', '--fix'])).toEqual({
