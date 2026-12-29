@@ -101,7 +101,14 @@ const rules: Record<string, KeywordTokenRule> = {
     standalone: ['none'],
     check: isPositionArea,
   },
-  positionVisibility: { max: 3, standalone: ['always'] },
+  positionVisibility: {
+    max: 3,
+    standalone: ['always'],
+    exclusive: [
+      ['anchors-valid', 'anchor-valid'],
+      ['anchors-visible', 'anchor-visible'],
+    ],
+  },
   speakAs: {
     max: 3,
     standalone: ['normal'],
