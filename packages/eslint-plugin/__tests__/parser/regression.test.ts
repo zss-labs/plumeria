@@ -900,7 +900,7 @@ test.each([
   ['alignmentBaseline', 'text-top', true],
   ['verticalAlign', 'middle 2px', true],
   ['verticalAlign', '2px 3px', false],
-  ['overflowClipMargin', 'content-box -2px', false],
+  ['overflowClipMargin', 'content-box -2px', true],
   ['hyphenateLimitLines', '-1', false],
   ['flexLineCount', '0', false],
   ['scrollTimelineName', 'none, --main', true],
