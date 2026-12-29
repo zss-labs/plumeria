@@ -128,7 +128,7 @@ const rules: Record<string, KeywordTokenRule> = {
   },
   textDecorationSkip: {
     max: 5,
-    standalone: ['none'],
+    standalone: ['none', 'auto'],
     exclusive: [
       ['spaces', 'leading-spaces'],
       ['spaces', 'trailing-spaces'],
