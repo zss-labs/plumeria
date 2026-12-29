@@ -93,3 +93,36 @@ test.each([
 ])('rejects %s with %s', (key, value) => {
   expect(isValidValue(key, value)).toBe(false);
 });
+
+test.each([
+  ['color', 'CanvasText'],
+  ['backgroundColor', 'canvas'],
+  ['border', '1px solid LinkText'],
+  ['color', 'light-dark(Canvas, black)'],
+  ['color', 'alpha(from red / 0.5)'],
+  ['color', 'alpha(from red / none)'],
+  ['color', 'alpha(from currentcolor / calc(alpha + 0.1))'],
+  ['color', 'alpha(from alpha(from red / 50%) / alpha)'],
+  ['color', 'alpha(from green / sibling-index())'],
+  ['color', 'rgb(from alpha(from red / 0.5) r g b)'],
+  ['color', 'alpha(from red / calc(alpha * sibling-index()))'],
+  ['color', 'rgb(from red sibling-index() g b)'],
+  ['color', 'lch(from var(--accent) l c calc(h + 180 * sibling-index()))'],
+  ['color', 'color(from red --space sibling-count())'],
+])('accepts %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+});
+
+test.each([
+  ['color', 'CanvasTex'],
+  ['color', 'ThreeDFace'],
+  ['color', 'alpha(from red)'],
+  ['color', 'alpha(red / 0.5)'],
+  ['color', 'alpha(from red / r)'],
+  ['color', 'rgb(from red calc() g b)'],
+  ['color', 'alpha(from red / 1px)'],
+  ['color', 'alpha(from redd / 0.5)'],
+  ['color', 'alpha(from red / 0.5 0.5)'],
+])('rejects %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(false);
+});
