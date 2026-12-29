@@ -47,3 +47,20 @@ test.each([
 ])('rejects %s with %s', (key, value) => {
   expect(isValidValue(key, value)).toBe(false);
 });
+
+test.each([
+  ['textFit', 'grow consistent 150%'],
+  ['textFit', 'shrink 50%'],
+  ['imageResolution', 'snap from-image 3dpi'],
+  ['imageResolution', 'from-image 3dpi snap'],
+])('accepts %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+});
+
+test.each([
+  ['textFit', 'consistent 100%'],
+  ['textFit', 'grow 150% consistent'],
+  ['imageResolution', 'from-image snap 4dppx'],
+])('rejects %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(false);
+});
