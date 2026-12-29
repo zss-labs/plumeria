@@ -38,6 +38,18 @@ const SELF = [
   'center',
   'flex-start',
   'flex-end',
+  'flow-start',
+  'flow-end',
+];
+
+const CONTENT = [
+  'start',
+  'end',
+  'center',
+  'flex-start',
+  'flex-end',
+  'flow-start',
+  'flow-end',
 ];
 
 const fromString =
@@ -84,14 +96,13 @@ export const alignmentValidators: Record<string, () => Validator> = {
     }),
   justifySelf: () => twoWord(['left', 'right', ...SELF], { extra: [stretch] }),
   justifyContent: () =>
-    twoWord(
-      ['left', 'right', 'start', 'end', 'center', 'flex-start', 'flex-end'],
-      { baseline: false, extra: [stretch] },
-    ),
+    twoWord(['left', 'right', ...CONTENT], {
+      baseline: false,
+      extra: [stretch],
+    }),
   alignItems: () => twoWord(SELF),
   alignSelf: () => twoWord(SELF),
-  alignContent: () =>
-    twoWord(['start', 'end', 'center', 'flex-start', 'flex-end']),
+  alignContent: () => twoWord(CONTENT),
   placeSelf: () => fromString(isValidPlaceSelf),
   placeItems: () => fromString(isValidPlaceItems),
   placeContent: () => fromString(isValidPlaceContent),
