@@ -90,14 +90,11 @@ const flex = (): Validator => {
 
 const columns = (): Validator => {
   const auto = keyword('auto');
+  const size = alt(nonNegative(length), lengthMath, varRef, auto);
   return grammar(
-    unordered(
-      [
-        alt(nonNegative(length), lengthMath, varRef, auto),
-        alt(typedPositiveInteger, auto),
-      ],
-      1,
-      ws('opt'),
+    seq(
+      unordered([size, alt(typedPositiveInteger, auto)], 1, ws('opt')),
+      opt(seq(slash(), size)),
     ),
   );
 };
@@ -187,7 +184,7 @@ export const layoutValidators: Record<string, () => Validator> = {
   scrollSnapType: () =>
     grammar(
       seq(
-        keywordOrVar('x', 'y', 'block', 'inline', 'both'),
+        keywordOrVar('x', 'y', 'block', 'inline', 'both', 'pair'),
         opt(then('any', keywordOrVar('mandatory', 'proximity'))),
       ),
     ),
