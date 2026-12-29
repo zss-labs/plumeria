@@ -65,6 +65,26 @@ A key resolves when it is a `const` holding a string, a member of a `const` obje
 | `validate-pseudos` | warn | a misspelled or malformed pseudo-class or pseudo-element |
 | `validate-values` | warn | a value the property does not accept |
 
+In TypeScript files, the types of `css.create` and `validate-values` share the
+work. The types check the words and their order; the rule checks what is inside
+them and how large they are:
+
+- **Types**: misspelled keywords, unknown units, and the number and order of words.
+- **`validate-values`**: the contents of functions and quotes, numeric ranges, and numbers without a unit.
+
+Names you choose, such as a font or an animation, are not judged by either. The
+rule checks every value where the types do not reach: `css.keyframes`, function
+styles and JavaScript files. `plumeria-lint` and the build
+check every value as well.
+
+The default `mode`, `normal`, relies on type checking in your editor or with
+`tsc`. If you lint without it, set `mode` to `strict` to check every value in
+TypeScript files too:
+
+```js
+'@plumeria/validate-values': ['warn', { mode: 'strict' }]
+```
+
 Three more rules ship with the plugin and stay off until you ask for them. They
 do not report a defect; they remove the room for one. See
 [Optional rules](/docs/api/plugins/eslint-plugin/optional-rules).
