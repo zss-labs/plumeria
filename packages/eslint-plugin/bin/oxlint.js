@@ -31,7 +31,7 @@ if (doubleDashIndex !== -1) {
 const oxlintConfig = path.join(
   __dirname,
   '..',
-  buildCommand ? 'oxlint.build.json' : 'oxlint.json',
+  buildCommand ? 'oxlint.build.json' : 'oxlint.cli.json',
 );
 
 async function startOxlint() {
