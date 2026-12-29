@@ -65,6 +65,19 @@ export const styles = css.create({
 | `validate-pseudos` | 警告 | 疑似クラスや疑似要素の名前・書式の誤り |
 | `validate-values` | 警告 | プロパティが受け付けない値 |
 
+TypeScript のファイルでは、`css.create` の型と `validate-values` が分担して値を調べます。型は単語と並びを、`validate-values` は中身と大きさを調べます。
+
+- **型**：キーワードの打ち間違い、存在しない単位、語の数と順番
+- **`validate-values`**：関数や引用符の中身、数値の範囲、単位のない数値
+
+フォント名やアニメーション名のように自由に決められる名前は、どちらも判定しません。`css.keyframes`、関数スタイル、JavaScript のファイルなど、型の検査が届かない場所では、`validate-values` がすべての値を調べます。`plumeria-lint` とビルド時も同じです。
+
+標準の `mode` は `normal` で、エディタや `tsc` で型を検査していることが前提です。型を検査せずに lint だけを使う場合は、`mode` を `strict` にすると、TypeScript のファイルでもすべての値を調べます。
+
+```js
+'@plumeria/validate-values': ['warn', { mode: 'strict' }]
+```
+
 ほかに三つの任意のルールがあります。初期状態では無効です。書き方を絞って問題を未然に防ぐためのルールです。[追加できるルール](/ja/docs/api/plugins/eslint-plugin/optional-rules)
 
 ## スタイリング prop の設定 [#configuring-the-styling-prop]
