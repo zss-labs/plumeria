@@ -39,6 +39,7 @@
     "dist/",
     "oxlint-plugin.js",
     "oxlint.json",
+    "oxlint.cli.json",
     "oxlint.build.json"
   ],
   "bin": {
