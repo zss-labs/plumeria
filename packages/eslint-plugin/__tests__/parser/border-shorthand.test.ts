@@ -26,6 +26,7 @@ describe('splitBorderValue', () => {
     ['initial', null],
     ['unset', null],
     ['revert-layer', null],
+    ['revert-rule', null],
     ['solid  dashed', { width: 'medium', style: 'solid', color: 'dashed' }],
     ['thin thick', { width: 'thin', style: 'none', color: 'thick' }],
     ['red blue', null],
