@@ -48,7 +48,8 @@
     "@emnapi/core": "1.11.3",
     "@emnapi/runtime": "1.11.3",
     "@napi-rs/cli": "3.7.3",
-    "@napi-rs/wasm-runtime": "1.2.4"
+    "@napi-rs/wasm-runtime": "1.2.4",
+    "styleq": "0.3.0"
   },
   "engines": {
     "node": ">=20"
