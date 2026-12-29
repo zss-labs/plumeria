@@ -86,6 +86,7 @@ const relativeChannels = (...names: string[]): Matcher => {
       ...(hue ? [angle] : []),
       varRef,
       math,
+      numberMath,
       none,
     );
   return seq(
@@ -102,6 +103,7 @@ const customChannel = alt(
   percentage,
   varRef,
   math,
+  numberMath,
 );
 
 const relativeSpace = alt(
@@ -244,6 +246,8 @@ const colorFunctions: Record<string, () => Matcher> = {
   },
   'light-dark': () => seq(color, comma(), color),
   'contrast-color': () => color,
+  alpha: () =>
+    seq(from, then('any', color), slash(), alt(alpha, keyword('alpha'), math)),
   'device-cmyk': () =>
     alt(
       withAlpha(cmykComponent, cmykComponent, cmykComponent, cmykComponent),
