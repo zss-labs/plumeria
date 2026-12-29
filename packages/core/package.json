@@ -58,7 +58,8 @@
   },
   "types": "./lib/css.d.ts",
   "imports": {
-    "#types": "./lib/types.d.ts"
+    "#types": "./lib/types.d.ts",
+    "#typecheck": "./lib/typecheck.d.ts"
   },
   "files": [
     "lib/"
@@ -68,6 +69,6 @@
     "provenance": true
   },
   "dependencies": {
-    "cssdefs": "1.2.2"
+    "cssdefs": "1.3.0"
   }
 }
