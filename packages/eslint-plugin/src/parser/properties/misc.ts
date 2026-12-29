@@ -152,8 +152,10 @@ const cursor = (): Validator => {
   const cursorKeyword = keywordOrVar(...CURSORS);
   const coordinate = alt(numberOrVar, numberMath);
   const hotspot = alt(spaced('any', coordinate, coordinate), varRef);
+  const picture = alt(url, imageSet, varRef);
+  const scheme = alt(picture, keyword('none'));
   const cursorImage = seq(
-    alt(url, imageSet, varRef),
+    alt(picture, fn(['light-dark'], seq(scheme, comma(), scheme))),
     opt(then('any', hotspot)),
   );
   return grammar(
