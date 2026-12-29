@@ -87,3 +87,70 @@ test.each([
 ])('rejects %s with %s', (key, value) => {
   expect(isValidValue(key, value)).toBe(false);
 });
+
+test.each([
+  ['animationName', 'none, slide'],
+  ['animationName', '"a b", c'],
+  ['animationName', '--a'],
+  ['animationName', 'var(--a), b'],
+  ['fontFamily', 'Helvetica Neue, Arial'],
+  ['fontFamily', '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'],
+  ['fontFamily', 'PT Serif'],
+  ['fontFamily', 'inherit foo'],
+  ['fontFamily', 'ui-serif foo'],
+  ['fontFamily', '-webkit-body foo'],
+  ['fontFamily', 'generic(fangsong), serif'],
+  ['fontFamily', 'revert-rule'],
+  ['fontFamily', 'Arial, attr(data-font type(*))'],
+  ['fontFamily', 'A, --font()'],
+  ['fontFamily', 'A, env(x, b)'],
+  ['fontFamily', 'random-item(--x, {Times, serif}, sans-serif)'],
+  ['fontFamily', 'first-valid(Arial, sans-serif)'],
+  ['animationName', 'ident(slide 1), fade'],
+  ['transitionProperty', 'ident(opacity)'],
+  ['positionTryFallbacks', 'ident("--" fallback)'],
+  ['transitionProperty', 'all, opacity'],
+  ['transitionProperty', '--a, opacity'],
+  ['transitionProperty', 'var(--a), opacity'],
+  ['positionTryFallbacks', 'none'],
+  ['positionTryFallbacks', '--foo flip-block flip-inline'],
+  ['positionTryFallbacks', 'flip-x flip-y --foo'],
+  ['positionTryFallbacks', '--foo, left'],
+  ['positionTryFallbacks', 'left top, --foo'],
+  ['positionTryFallbacks', 'var(--a) flip-block var(--b)'],
+  ['positionTry', 'var(--a) flip-block var(--b)'],
+])('accepts %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+});
+
+test.each([
+  ['animationName', '12'],
+  ['animationName', 'one two'],
+  ['animationName', 'slide, ""'],
+  ['animationName', 'one, inherit'],
+  ['animationName', 'default, two'],
+  ['animationName', 'slide, revert-rule'],
+  ['fontFamily', 'Hawaii 5-0, sans-serif'],
+  ['fontFamily', 'cursive serif'],
+  ['fontFamily', 'bogus(A)'],
+  ['fontFamily', 'A, inherit'],
+  ['fontFamily', 'default, A'],
+  ['fontFamily', 'test@foo, serif'],
+  ['fontFamily', '"a" b'],
+  ['fontFamily', 'A, revert-rule'],
+  ['transitionProperty', '9zz'],
+  ['transitionProperty', 'one two'],
+  ['transitionProperty', 'none, one'],
+  ['transitionProperty', '"opacity"'],
+  ['transitionProperty', 'initial, opacity'],
+  ['positionTryFallbacks', 'foo'],
+  ['positionTryFallbacks', '-foo'],
+  ['positionTryFallbacks', '--foo --bar'],
+  ['positionTryFallbacks', '--foo, none'],
+  ['positionTryFallbacks', 'flip-block flip-block'],
+  ['positionTryFallbacks', '--foo left'],
+  ['positionTryFallbacks', 'left flip-start'],
+  ['positionTryFallbacks', 'var(--a),, left'],
+])('rejects %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(false);
+});
