@@ -1,5 +1,16 @@
-import { alt, opt, seq, slash, spaced, then, unordered, ws } from '../grammar';
 import {
+  alt,
+  opt,
+  seq,
+  slash,
+  spaced,
+  then,
+  unordered,
+  ws,
+  type Matcher,
+} from '../grammar';
+import {
+  isNumberNode,
   isVar,
   keyword,
   keywordOrVar,
@@ -77,12 +88,16 @@ const flex = (): Validator => {
   const factor = alt(numberOrVar, numberMath);
   const factors = seq(factor, opt(then('any', factor)));
   const basis = alt(lengthValue('flexBasis'), keyword(...validData.flexBasis));
+  const leadingBasis: Matcher = (input, pos) => {
+    const node = input.items[pos]?.node;
+    return node && isNumberNode(node) ? [] : basis(input, pos);
+  };
   return grammar(
     alt(
       factors,
       basis,
       spaced('any', factors, basis),
-      spaced('any', basis, factors),
+      spaced('any', leadingBasis, factors),
     ),
     { edges: true },
   );
