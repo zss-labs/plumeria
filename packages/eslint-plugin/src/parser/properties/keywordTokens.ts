@@ -79,6 +79,15 @@ function isTextBox(tokens: string[]): boolean {
   return isTextEdge(tokens.filter((_, i) => i !== index));
 }
 
+const TEXT_FIT_TYPES = ['none', 'grow', 'shrink'];
+const TEXT_FIT_TARGETS = ['consistent', 'per-line', 'per-line-all'];
+
+function isTextFit(tokens: string[]): boolean {
+  const [type, ...rest] = tokens;
+  const target = rest.findIndex((token) => TEXT_FIT_TARGETS.includes(token));
+  return TEXT_FIT_TYPES.includes(type) && target < 1;
+}
+
 const rules: Record<string, KeywordTokenRule> = {
   imageResolution: {
     max: 3,
@@ -86,7 +95,9 @@ const rules: Record<string, KeywordTokenRule> = {
     pattern: (node) =>
       (isResolutionNode(node) && (numericValue(node) ?? 0) >= 0) ||
       ['resolution', 'any'].includes(mathCategory(node, true) ?? ''),
-    check: (tokens) => tokens.some((token) => token !== 'snap'),
+    check: (tokens) =>
+      tokens.some((token) => token !== 'snap') &&
+      (tokens.length < 3 || tokens[1] !== 'snap'),
   },
   masonryAutoFlow: {
     max: 2,
@@ -150,6 +161,7 @@ const rules: Record<string, KeywordTokenRule> = {
       ['consistent', 'per-line', 'per-line-all'],
     ],
     pattern: isPercentageNode,
+    check: isTextFit,
   },
   whiteSpaceTrim: { max: 3, standalone: ['none'] },
 };
