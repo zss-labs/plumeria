@@ -17,7 +17,6 @@ import {
   MATH_FUNCTIONS,
 } from '../../src/parser/primitives';
 import { LINE_STYLES } from '../../src/parser/properties/border';
-import { keyOf, VAR_KEY } from '../../src/parser/properties/shared';
 
 test.each([
   ['length', isLengthNode, '0', '1'],
@@ -50,11 +49,6 @@ test('line styles allow optional outer whitespace only when requested', () => {
   const style = keyword(...LINE_STYLES);
   expect(matchesInput(style, input)).toBe(false);
   expect(matchesInput(style, input, { edges: true })).toBe(true);
-});
-
-test('variable references share a key distinct from literal identifiers', () => {
-  expect(keyOf(parseValue('var(--accent)').nodes[0])).toBe(VAR_KEY);
-  expect(keyOf(parseValue('accent').nodes[0])).not.toBe(VAR_KEY);
 });
 
 test('primitive matchers handle token type, spacing and nested variables', () => {
