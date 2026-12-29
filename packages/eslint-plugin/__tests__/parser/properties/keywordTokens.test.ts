@@ -32,3 +32,18 @@ test.each([
 test('rejects auto beside another keyword of textDecorationSkip', () => {
   expect(isValidValue('textDecorationSkip', 'auto objects')).toBe(false);
 });
+
+test.each([
+  ['positionVisibility', 'anchor-valid'],
+  ['positionVisibility', 'no-overflow anchor-visible anchor-valid'],
+])('accepts %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+});
+
+test.each([
+  ['positionVisibility', 'always anchor-visible'],
+  ['positionVisibility', 'anchor-visible anchor-visible'],
+  ['positionVisibility', 'anchor-visible anchors-visible'],
+])('rejects %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(false);
+});
