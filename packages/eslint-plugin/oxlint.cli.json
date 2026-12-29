@@ -1,0 +1,6 @@
+{
+  "extends": ["./oxlint.json"],
+  "rules": {
+    "@plumeria/validate-values": ["warn", { "mode": "strict" }]
+  }
+}
