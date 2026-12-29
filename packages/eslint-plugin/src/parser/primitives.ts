@@ -140,6 +140,10 @@ export const time: Matcher = term(isTimeNode);
 export const resolution: Matcher = term(isResolutionNode);
 export const flex: Matcher = term(isFlexNode);
 export const string: Matcher = term(isStringNode);
+export const isTreeCounting = (node: ValueNode): boolean =>
+  isFunction(node, 'sibling-index', 'sibling-count') &&
+  node.children.every(isWhitespace);
+
 const isFilledMath = (node: ValueNode): boolean =>
   node.kind !== 'token' &&
   hasContent(node) &&
@@ -147,6 +151,7 @@ const isFilledMath = (node: ValueNode): boolean =>
     (child) =>
       child.kind === 'token' ||
       isVar(child) ||
+      isTreeCounting(child) ||
       ((!isMathNode(child) || hasContent(child)) && isFilledMath(child)),
   );
 
