@@ -1,4 +1,10 @@
-import { identValue, isWhitespace, splitByComma, type ValueNode } from '..';
+import {
+  identValue,
+  isFunction,
+  isWhitespace,
+  splitByComma,
+  type ValueNode,
+} from '..';
 import { validData } from '../../util/validData';
 import { color } from '../color';
 import {
@@ -21,9 +27,11 @@ import { lengthPercentageMath, numberMath } from '../math';
 import {
   fn,
   fnWithContent,
+  hasEmptyItem,
   integer,
   isIdent,
   isIntegerNode,
+  isStringNode,
   keyword,
   keywordOrVar,
   length,
@@ -84,13 +92,11 @@ const CURSORS = [
 ];
 
 export const ANY_VALUE_PROPERTIES = [
-  'animationName',
   'animationTimeline',
   'counterIncrement',
   'counterReset',
   'counterSet',
   'font',
-  'fontFamily',
   'gridArea',
   'gridColumn',
   'gridColumnEnd',
@@ -100,7 +106,6 @@ export const ANY_VALUE_PROPERTIES = [
   'gridRowStart',
   'listStyleType',
   'listStyle',
-  'transitionProperty',
   'transition',
   'viewTransitionName',
   'willChange',
@@ -110,8 +115,6 @@ export const ANY_VALUE_PROPERTIES = [
   'caret',
   'container',
   'linkParameters',
-  'positionTry',
-  'positionTryFallbacks',
   'scrollSnapPointsX',
   'scrollSnapPointsY',
   'scrollTimeline',
@@ -147,6 +150,101 @@ const isNamedIdent = (node: ValueNode): boolean => {
 };
 
 const namedIdent = term(isNamedIdent);
+
+const SUBSTITUTIONS = [
+  'var',
+  'env',
+  'attr',
+  'if',
+  'inherit',
+  'ident',
+  'random-item',
+  'first-valid',
+  'cycle',
+  'interpolate',
+];
+
+const isSubstitution = (node: ValueNode): boolean =>
+  node.kind === 'function' &&
+  (node.name.startsWith('--') || isFunction(node, ...SUBSTITUTIONS));
+
+const nameList =
+  (matches: (items: ValueNode[]) => boolean): Validator =>
+  ({ nodes }) =>
+    splitByComma(nodes).every((part) => {
+      const items = part.filter((node) => !isWhitespace(node));
+      return items.length > 0 && (items.some(isSubstitution) || matches(items));
+    });
+
+const animationName = nameList(
+  ([node, ...rest]) =>
+    rest.length === 0 &&
+    ((isStringNode(node) && node.end - node.start > 2) || isNamedIdent(node)),
+);
+
+const transitionProperty = nameList(
+  ([node, ...rest]) =>
+    rest.length === 0 && isNamedIdent(node) && !isIdent(node, 'none'),
+);
+
+const LEADING_GENERICS = [
+  'serif',
+  'sans-serif',
+  'cursive',
+  'fantasy',
+  'monospace',
+  'system-ui',
+  'math',
+];
+
+const fontFamily = nameList((items) => {
+  const [node] = items;
+  if (items.length === 1)
+    return (
+      isStringNode(node) || isNamedIdent(node) || isFunction(node, 'generic')
+    );
+  return (
+    items.every((item) => identValue(item) !== null) &&
+    !isIdent(node, ...LEADING_GENERICS)
+  );
+});
+
+const tryFallbacks = (): Matcher => {
+  const tactic = unordered([
+    keyword('flip-block'),
+    keyword('flip-inline'),
+    keyword('flip-start'),
+    keyword('flip-x'),
+    keyword('flip-y'),
+  ]);
+  const positionArea = keywordTokenValidators.positionArea();
+  const areaWords = rep(
+    keyword(...validData.positionArea.filter((word) => word !== 'none')),
+    1,
+    2,
+  );
+  const area: Matcher = (input, pos) =>
+    areaWords(input, pos).filter(
+      (end) =>
+        end - pos === 1 ||
+        positionArea({
+          source: input.source,
+          nodes: input.items.slice(pos, end).map((item) => item.node),
+          balanced: true,
+        }),
+    );
+  return alt(
+    keyword('none'),
+    list(alt(unordered([alt(dashedIdent, varRef), tactic]), area), comma()),
+  );
+};
+
+const orSubstitution = (matcher: Matcher): Validator => {
+  const matches = grammar(matcher);
+  return (value) =>
+    matches(value) ||
+    (value.nodes.some(isSubstitution) && !hasEmptyItem(value.nodes));
+};
 
 const cursor = (): Validator => {
   const cursorKeyword = keywordOrVar(...CURSORS);
@@ -289,6 +387,10 @@ const each = (
 
 export const miscValidators: Record<string, () => Validator> = {
   ...each(ANY_VALUE_PROPERTIES, () => anyValue),
+  animationName: () => animationName,
+  fontFamily: () => fontFamily,
+  transitionProperty: () => transitionProperty,
+  positionTryFallbacks: () => orSubstitution(tryFallbacks()),
   ...each(singleColorProperties, (key) =>
     grammar(
       key === 'borderBlockColor' || key === 'borderInlineColor'
@@ -393,34 +495,7 @@ export const miscValidators: Record<string, () => Validator> = {
       'most-block-size',
       'most-inline-size',
     );
-    const tactic = unordered([
-      keyword('flip-block'),
-      keyword('flip-inline'),
-      keyword('flip-start'),
-      keyword('flip-x'),
-      keyword('flip-y'),
-    ]);
-    const positionArea = keywordTokenValidators.positionArea();
-    const areaWords = rep(
-      keyword(...validData.positionArea.filter((word) => word !== 'none')),
-      1,
-      2,
-    );
-    const area: Matcher = (input, pos) =>
-      areaWords(input, pos).filter(
-        (end) =>
-          end - pos === 1 ||
-          positionArea({
-            source: input.source,
-            nodes: input.items.slice(pos, end).map((item) => item.node),
-            balanced: true,
-          }),
-      );
-    const fallbacks = alt(
-      keyword('none'),
-      list(alt(unordered([alt(dashedIdent, varRef), tactic]), area), comma()),
-    );
-    return grammar(seq(opt(seq(order, ws())), fallbacks));
+    return orSubstitution(seq(opt(seq(order, ws())), tryFallbacks()));
   },
   listStyleType: () =>
     grammar(alt(namedIdent, string, fnWithContent('symbols'), varRef)),
