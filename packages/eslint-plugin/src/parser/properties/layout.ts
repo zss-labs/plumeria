@@ -22,6 +22,7 @@ const DISPLAY_INSIDE = new Set([
   'table',
   'flex',
   'grid',
+  'grid-lanes',
   'ruby',
   'math',
 ]);
@@ -159,7 +160,7 @@ export const layoutValidators: Record<string, () => Validator> = {
     return grammar(alt(item, spaced('any', item, item)));
   },
   overscrollBehavior: () => {
-    const item = keywordOrVar('auto', 'contain', 'none');
+    const item = keywordOrVar('auto', 'contain', 'none', 'chain');
     return grammar(alt(item, spaced('any', item, item)));
   },
   aspectRatio: () =>
