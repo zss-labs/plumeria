@@ -11,7 +11,13 @@ import {
 } from '../grammar';
 import { isWhitespace, splitByComma, type ValueNode } from '..';
 import { image } from '../image';
-import { isSlash, isVar, keyword, keywordOrVar } from '../primitives';
+import {
+  containsVar,
+  isSlash,
+  isVar,
+  keyword,
+  keywordOrVar,
+} from '../primitives';
 import { position, repeatStyle, size } from './background';
 import { borderImageLayer } from './border';
 import { grammar, type Validator } from './shared';
@@ -73,13 +79,24 @@ function withoutLooseVars(nodes: ValueNode[]): ValueNode[] {
 
 const commaList = (item: Matcher): Validator => grammar(list(item, comma()));
 
+const maskPosition = (): Validator => {
+  const matches = commaList(position);
+  return (value) =>
+    matches(value) &&
+    splitByComma(value.nodes).every(
+      (part) =>
+        containsVar(part) ||
+        part.filter((node) => !isWhitespace(node)).length !== 3,
+    );
+};
+
 export const maskValidators: Record<string, () => Validator> = {
   mask,
   maskBorder: () =>
     grammar(borderImageLayer([keywordOrVar('luminance', 'alpha')])),
   maskSize: () => commaList(size),
   maskRepeat: () => commaList(repeatStyle),
-  maskPosition: () => commaList(position),
+  maskPosition,
   maskOrigin: () => commaList(keywordOrVar(...ORIGINS)),
   maskMode: () => commaList(keywordOrVar(...MODES)),
   maskComposite: () => commaList(keywordOrVar(...COMPOSITES)),
