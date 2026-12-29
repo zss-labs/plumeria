@@ -1186,6 +1186,9 @@ importers:
       '@napi-rs/wasm-runtime':
         specifier: 1.2.4
         version: 1.2.4(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)
+      styleq:
+        specifier: 0.3.0
+        version: 0.3.0
 
   packages/core:
     dependencies:
@@ -10866,6 +10869,9 @@ packages:
     engines: {node: ^10 || ^12 || >=14.0}
     peerDependencies:
       postcss: ^8.2.15
+
+  styleq@0.3.0:
+    resolution: {integrity: sha512-CorObyWqqZJb3v9pAEdEbGWjjLANfLNRDELpibfeeBjHhd/tBlxAEVNgrcRnGGRVX3sEDY468s0KHhyTySOAlw==}
 
   supports-color@7.2.0:
     resolution: {integrity: sha512-qpCAvRl9stuOHveKsn7HncJRvv501qIacKzQlO/+Lwxc9+0q2wLyv4Dfvt80/DPn2pqOBsJdDiogXGR9+OvwRw==}
@@ -21934,6 +21940,8 @@ snapshots:
       postcss: 8.5.35
       postcss-selector-parser: 6.1.6
     optional: true
+
+  styleq@0.3.0: {}
 
   supports-color@7.2.0:
     dependencies:
