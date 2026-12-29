@@ -152,8 +152,30 @@ const colorNames = [
   'yellowgreen',
 ];
 
+const systemColors = [
+  'AccentColor',
+  'AccentColorText',
+  'ActiveText',
+  'ButtonBorder',
+  'ButtonFace',
+  'ButtonText',
+  'Canvas',
+  'CanvasText',
+  'Field',
+  'FieldText',
+  'GrayText',
+  'Highlight',
+  'HighlightText',
+  'LinkText',
+  'Mark',
+  'MarkText',
+  'SelectedItem',
+  'SelectedItemText',
+  'VisitedText',
+];
+
 export const COLOR_NAMES: ReadonlySet<string> = new Set(
-  colorNames.map((name) => name.toLowerCase()),
+  [...colorNames, ...systemColors].map((name) => name.toLowerCase()),
 );
 
 export const PREDEFINED_COLOR_SPACES: ReadonlySet<string> = new Set([
