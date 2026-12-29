@@ -36,7 +36,7 @@ import {
   varRef,
 } from '../primitives';
 import { angleMath, numberMath, percentageMath } from '../math';
-import { grammar, keyOf, wordsOf, type Validator } from './shared';
+import { grammar, wordsOf, type Validator } from './shared';
 
 const stringValue = (node: ValueNode): string | null =>
   node.kind === 'token' && node.token[0] === TokenType.String
@@ -218,23 +218,6 @@ const font = (): Validator => {
     containsVar(value.nodes) ? !hasEmptyItem(value.nodes) : matches(value);
 };
 
-const uniqueKeywords =
-  (allowed: string[]): Validator =>
-  (value) => {
-    const words = wordsOf(value);
-    if (!words) return false;
-    const set = new Set(allowed);
-    const seen = new Set<string>();
-    return words.nodes.every((node) => {
-      const key = keyOf(node);
-      if (key === null || (!isVar(node) && !set.has(key))) return false;
-      if (isVar(node)) return true;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  };
-
 const eastAsian: Validator = (value) => {
   const words = wordsOf(value);
   if (!words || words.nodes.length < 1 || words.nodes.length > 3) return false;
@@ -327,7 +310,12 @@ export const fontValidators: Record<string, () => Validator> = {
   fontVariantEastAsian: () => eastAsian,
   fontVariantAlternates: () => exclusiveGroups(ALTERNATE_GROUPS),
   fontSynthesis: () =>
-    uniqueKeywords(['weight', 'style', 'small-caps', 'position']),
+    exclusiveGroups([
+      ['weight'],
+      ['style', 'oblique-only'],
+      ['small-caps'],
+      ['position'],
+    ]),
   fontStyle: () =>
     grammar(seq(keywordOrVar('oblique'), opt(then('any', obliqueAngle)))),
   fontPalette: () => grammar(alt(paletteColor, paletteMix)),
