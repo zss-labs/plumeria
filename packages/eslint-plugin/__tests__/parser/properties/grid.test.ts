@@ -84,6 +84,7 @@ test.each([
   ['gridTemplateColumns', 'repeat()'],
   ['gridTemplateColumns', 'repeat( )'],
   ['gridTemplateColumns', 'repeat(())'],
+  ['gridTemplateColumns', '[revert-rule] 1fr'],
   ['gridTemplateColumns', 'repeat(( ))'],
 ])('rejects %s with %s', (key, value) => {
   expect(isValidValue(key, value)).toBe(false);
