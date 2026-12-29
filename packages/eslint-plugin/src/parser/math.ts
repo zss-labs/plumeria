@@ -29,6 +29,7 @@ import {
   isNumberNode,
   isResolutionNode,
   isTimeNode,
+  isTreeCounting,
   isVar,
   keyword,
   length,
@@ -455,6 +456,7 @@ function functionType(
   node: FunctionNode,
   varType: CalcType | null,
 ): CalcType | null {
+  if (isTreeCounting(node)) return NUMBER_TYPE;
   if (!Object.hasOwn(SIGNATURES, node.name) || !hasContent(node)) return null;
   const sig = SIGNATURES[node.name];
   let args = splitByComma(node.children);
