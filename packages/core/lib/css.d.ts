@@ -4,7 +4,7 @@
  * Type definitions only. No runtime implementation.\
  * Requires a Plumeria bundler plugin.
  * ```ts
- * type create = <const T extends Record<string, CreateStyleValue>>(rule: T) => CreateReturnType<T>;
+ * type create = <const T extends Record<string, CreateStyleValue>>(rule: CheckCreate<T>) => CreateReturnType<T>;
  * type createTheme = <const T extends CreateTheme>(themeSelector: CreateThemeSelector, rule: T) => CreateThemeReturnType<T>;
  * type createStatic = <const T extends CreateStatic>(rule: T) => T;
  * type keyframes = <const T extends Keyframes>(rule: T) => string;
@@ -41,6 +41,7 @@ declare module '@plumeria/core' {
     Marker,
     Extended,
   } from '#types';
+  import type { CheckCreate } from '#typecheck';
 
   export type {
     AtomicClassNameFor,
@@ -57,7 +58,7 @@ declare module '@plumeria/core' {
   export interface Register {}
 
   export function create<const T extends Record<string, CreateStyleValue>>(
-    rule: T,
+    rule: CheckCreate<T>,
   ): CreateReturnType<T>;
   export type create = typeof create;
 
