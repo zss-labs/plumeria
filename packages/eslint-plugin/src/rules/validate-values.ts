@@ -16,6 +16,8 @@ import { suggestKeyword } from '../util/keywordSuggestion';
 import { styleObjectFromValue } from '../util/styleObject';
 import { styledRule } from '../util/styledCall';
 import { variableOf } from '../util/coreImport';
+import { hasTypedKeys, isTypeScript, withoutConst } from '../util/typeReported';
+import { typesAccept } from '../parser/typeCheck';
 import { parseValue, TokenType } from '../parser';
 import {
   allowsNumberSet,
@@ -134,9 +136,18 @@ export const validateValues: Rule.RuleModule = {
       varTypeDependent:
         "css.varType initialValue '{{value}}' depends on the font, a container or var(), so the browser drops the @property. Use a value that does not depend on where it is used.",
     },
-    schema: [],
+    schema: [
+      {
+        type: 'object',
+        properties: { mode: { enum: ['normal', 'strict'] } },
+        additionalProperties: false,
+      },
+    ],
   },
   create(context) {
+    const sharesWithTypes =
+      context.options[0]?.mode !== 'strict' && isTypeScript(context);
+
     const aliasOf = (node: Node): string | undefined => {
       if (node.type !== 'Identifier') return undefined;
       for (const def of variableOf(context, node)?.defs ?? []) {
@@ -161,12 +172,13 @@ export const validateValues: Rule.RuleModule = {
       return typeof raw === 'string' ? raw : null;
     };
 
-    function checkStyleObject(node: Rule.Node) {
+    function checkStyleObject(node: Rule.Node, inTypedStyle = false) {
       const obj = node as ObjectExpression;
+      const typed = inTypedStyle && hasTypedKeys(context, obj);
       obj.properties.forEach((prop: Property | SpreadElement) => {
         if (prop.type === 'SpreadElement') {
           if (prop.argument.type === 'ObjectExpression')
-            checkStyleObject(prop.argument as Rule.Node);
+            checkStyleObject(prop.argument as Rule.Node, typed);
           return;
         }
         const property = prop as Property;
@@ -199,7 +211,10 @@ export const validateValues: Rule.RuleModule = {
               });
             }
           }
-          checkStyleObject(inner as Rule.Node);
+          checkStyleObject(
+            inner as Rule.Node,
+            typed && inner === withoutConst(property.value),
+          );
           return;
         }
 
@@ -224,9 +239,16 @@ export const validateValues: Rule.RuleModule = {
           return;
         }
 
+        const reportedByTypes = () =>
+          typed &&
+          inner === withoutConst(property.value) &&
+          (typeof rawValue === 'string' || typeof rawValue === 'number') &&
+          !typesAccept(key, rawValue);
+
         // Number check (O(1) using precomputed Set)
         if (typeof rawValue === 'number') {
           if (!allowsNumberSet.has(key)) {
+            if (reportedByTypes()) return;
             context.report({
               node: property.value,
               messageId: 'invalidNumber',
@@ -242,6 +264,7 @@ export const validateValues: Rule.RuleModule = {
               nonNegativeNumberProperties.includes(key)) &&
               rawValue < 0)
           ) {
+            if (reportedByTypes()) return;
             context.report({
               node: property.value,
               messageId: 'validateValue',
@@ -257,7 +280,7 @@ export const validateValues: Rule.RuleModule = {
 
         if (typeof rawValue !== 'string') return;
         const value = rawValue;
-        if (isValidValue(key, value)) return;
+        if (isValidValue(key, value) || reportedByTypes()) return;
         context.report({
           node: property.value,
           messageId: 'validateValue',
@@ -329,17 +352,32 @@ export const validateValues: Rule.RuleModule = {
               checkStyleObject(arg as Rule.Node);
               return;
             }
-            const checkStyles = (styles: ObjectExpression) =>
+            const checkStyles = (
+              styles: ObjectExpression,
+              inTypedStyles: boolean,
+            ) => {
+              const typed = inTypedStyles && hasTypedKeys(context, styles);
               styles.properties.forEach((prop) => {
                 if (prop.type === 'SpreadElement') {
                   if (prop.argument.type === 'ObjectExpression')
-                    checkStyles(prop.argument);
+                    checkStyles(prop.argument, typed);
                   return;
                 }
                 const style = styleObjectFromValue(prop.value);
-                if (style) checkStyleObject(style as Rule.Node);
+                if (style)
+                  checkStyleObject(
+                    style as Rule.Node,
+                    typed && style === withoutConst(prop.value),
+                  );
               });
-            checkStyles(arg);
+            };
+            checkStyles(
+              arg,
+              sharesWithTypes &&
+                calleeName === 'create' &&
+                !(node as { typeArguments?: unknown }).typeArguments &&
+                arg === withoutConst(input),
+            );
           }
         });
       },
