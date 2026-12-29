@@ -24,6 +24,11 @@ test.each([
   ['positionArea', 'start end'],
   ['textBox', 'cap alphabetic'],
   ['positionArea', 'block-start span-inline-end'],
+  ['textDecorationSkip', 'auto'],
 ])('accepts %s with %s', (key, value) => {
   expect(isValidValue(key, value)).toBe(true);
+});
+
+test('rejects auto beside another keyword of textDecorationSkip', () => {
+  expect(isValidValue('textDecorationSkip', 'auto objects')).toBe(false);
 });
