@@ -15,6 +15,7 @@ import {
   angle,
   integer,
   isDimension,
+  isTreeCounting,
   isVar,
   length,
   nonNegative,
@@ -134,7 +135,10 @@ function matchesComponent(
 const isContextDependent = (nodes: ValueNode[]): boolean =>
   someNode(
     nodes,
-    (node) => isVar(node) || isDimension(node, CONTEXT_DEPENDENT_UNITS),
+    (node) =>
+      isVar(node) ||
+      isTreeCounting(node) ||
+      isDimension(node, CONTEXT_DEPENDENT_UNITS),
   );
 
 export function checkInitialValue(
