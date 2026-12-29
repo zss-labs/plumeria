@@ -601,7 +601,6 @@ export const nonNegativeProperties = new Set([
   'strokeWidth',
   'backgroundSize',
   'maskSize',
-  'overflowClipMargin',
   'hyphenateLimitLines',
 ]);
 export const flexProperties = ['flex'];
@@ -627,9 +626,9 @@ export const nonNegativeNumberProperties = [
   'gridAutoRows',
   'gridTemplateColumns',
   'gridTemplateRows',
-  'overflowClipMargin',
 ];
 export const signedNumberProperties = [
+  'overflowClipMargin',
   'objectPosition',
   'offsetAnchor',
   'offsetPosition',
