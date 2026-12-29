@@ -33,17 +33,14 @@ import {
   lengthPercentageMath,
   typedPositiveInteger as positiveInteger,
 } from '../math';
+import { globalValues } from './groups';
 import { fitContent } from './length';
 import { grammar, type Validator } from './shared';
 
 const RESERVED_LINE_NAMES = new Set([
   'span',
   'auto',
-  'inherit',
-  'initial',
-  'unset',
-  'revert',
-  'revert-layer',
+  ...globalValues,
   'default',
 ]);
 
