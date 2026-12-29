@@ -85,6 +85,7 @@ describe('lint process configuration', () => {
       '@plumeria/expand-border-shorthands': 'off',
       '@plumeria/sort-properties': 'off',
       '@plumeria/format-properties': 'off',
+      '@plumeria/validate-values': ['warn', { mode: 'strict' }],
     });
   });
 
