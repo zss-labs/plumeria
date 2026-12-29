@@ -110,7 +110,7 @@ ruleTester.run('validate-values (fix.md18)', validateValues, {
       code: `${core} css.create({ s: { gridArea: 1, gridRow: -1, strokeWidth: 0, backgroundSize: 10, hyphenateLimitLines: 0, flexLineCount: 1 } });`,
     },
     {
-      code: `${core} css.create({ s: { border: 2, outline: 1, columnRule: 2, fontSizeAdjust: 0.5, gridTemplateColumns: 80, objectPosition: -10, translate: -10, scrollMargin: -8, overflowClipMargin: 4, mask: 8 } });`,
+      code: `${core} css.create({ s: { border: 2, outline: 1, columnRule: 2, fontSizeAdjust: 0.5, gridTemplateColumns: 80, objectPosition: -10, translate: -10, scrollMargin: -8, overflowClipMargin: -4, mask: 8 } });`,
     },
     { code: `${core} css.create({ s: { color: 'red' } as const });` },
     {
@@ -136,8 +136,8 @@ ruleTester.run('validate-values (fix.md18)', validateValues, {
       errors: error(),
     },
     {
-      code: `${core} css.create({ s: { border: -2, fontSizeAdjust: -0.5, gridAutoRows: -80, overflowClipMargin: -4 } });`,
-      errors: error('validateValue', 4),
+      code: `${core} css.create({ s: { border: -2, fontSizeAdjust: -0.5, gridAutoRows: -80 } });`,
+      errors: error('validateValue', 3),
     },
     {
       code: `${core} css.create({ s: { borderImage: 30, maskBorder: 30 } });`,
