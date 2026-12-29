@@ -47,3 +47,17 @@ test.each([
 ])('rejects %s with %s', (key, value) => {
   expect(isValidValue(key, value)).toBe(false);
 });
+
+test.each([
+  ['overflowClipMargin', '-10px'],
+  ['overflowClipMargin', '-10px border-box'],
+])('accepts %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+});
+
+test.each([['overflowClipMargin', '-10%']])(
+  'rejects %s with %s',
+  (key, value) => {
+    expect(isValidValue(key, value)).toBe(false);
+  },
+);
