@@ -132,7 +132,7 @@ export const validateValues: Rule.RuleModule = {
       varTypeMismatch:
         "css.varType initialValue '{{value}}' does not match the syntax '{{syntax}}'.",
       varTypeDependent:
-        "css.varType initialValue '{{value}}' depends on the font, a container or var(), so the browser drops the @property. Use a value that does not depend on where it is used.",
+        "css.varType initialValue '{{value}}' depends on the font, a container, siblings or var(), so the browser drops the @property. Use a value that does not depend on where it is used.",
     },
     schema: [],
   },
