@@ -62,3 +62,25 @@ test.each([
 ])('rejects %s with %s', (key, value) => {
   expect(isValidValue(key, value)).toBe(false);
 });
+
+test.each([
+  ['clipPath', 'ellipse(1px closest-side)'],
+  ['clipPath', 'ellipse(farthest-side 4% at bottom left)'],
+  ['clipPath', 'shape(evenodd from 0px 0px, close)'],
+  ['offsetPath', 'shape(nonzero from 0px 0px, line to 10px 10px)'],
+  ['shapeOutside', "path(evenodd, 'M0 0h1v1z')"],
+  ['shapeOutside', 'circle(at top 0% right calc(10% * sibling-index()))'],
+])('accepts %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(true);
+});
+
+test.each([
+  ['clipPath', 'ellipse(1px closest)'],
+  ['clipPath', 'ellipse(1px closest-side 1px)'],
+  ['clipPath', 'shape(evenodd)'],
+  ['clipPath', 'shape(evenodd, from 0px 0px, close)'],
+  ['clipPath', 'shape(evenodd nonzero from 0px 0px, close)'],
+  ['offsetPath', "path(evenodd, 'M0 0h1v1z')"],
+])('rejects %s with %s', (key, value) => {
+  expect(isValidValue(key, value)).toBe(false);
+});
