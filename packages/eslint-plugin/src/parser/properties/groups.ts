@@ -3,6 +3,7 @@ export const globalValues = [
   'initial',
   'revert',
   'revert-layer',
+  'revert-rule',
   'unset',
 ];
 
