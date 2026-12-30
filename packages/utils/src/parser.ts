@@ -1038,7 +1038,7 @@ function inlineOuterScope(
       const inner = rewriteBody(node.expression, params);
       return inner === node.expression ? node : { ...node, expression: inner };
     }
-    if (node?.type === 'BlockStatement') {
+    if (node?.type === 'FunctionBody') {
       const first = node.stmts?.[0];
       if (first?.type !== 'ReturnStatement' || !first.argument) return node;
       const inner = rewriteBody(first.argument, params);
