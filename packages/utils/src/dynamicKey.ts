@@ -1,8 +1,8 @@
 import type {
   Expression,
+  FunctionBody,
   Identifier,
   ObjectExpression,
-  Statement,
 } from '@swc/core';
 import {
   camelToKebabCase,
@@ -120,10 +120,10 @@ export const styleFunctionsOf = (objExpr: ObjectExpression): StyleFunctions => {
       return 'arg';
     });
 
-    let actualBody: Expression | Statement | undefined = func.body;
+    let actualBody: Expression | FunctionBody | undefined = func.body;
     if (actualBody?.type === 'ParenthesisExpression')
       actualBody = actualBody.expression;
-    if (actualBody?.type === 'BlockStatement') {
+    if (actualBody?.type === 'FunctionBody') {
       const first = actualBody.stmts?.[0];
       if (first?.type === 'ReturnStatement') actualBody = first.argument;
       if (actualBody?.type === 'ParenthesisExpression')
