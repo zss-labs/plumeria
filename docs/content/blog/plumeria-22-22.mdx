@@ -1,0 +1,62 @@
+---
+title: 'Plumeria 22.22'
+description: 'validate-values accepts more of modern CSS, and catches mistakes it used to miss.'
+date: '2026-12-30'
+---
+
+import { GitHubUser } from 'component/GitHubUser'
+
+<div style={{ display: 'flex', gap: 16, margin: '24px 0' }}>
+  <GitHubUser username="refirst11" subtext="Plumeria Core" />
+  <GitHubUser username="Anionix" subtext="Plumeria Core" />
+</div>
+
+`validate-values` stops a production build, so it should reject only what a browser would drop. We ran it against the values in [web-platform-tests](https://github.com/web-platform-tests/wpt), the tests that browsers share.
+
+|  | 22.21 | 22.22 |
+| :-- | --: | --: |
+| Valid values rejected, of 4,262 | 237 | 88 |
+| Invalid values missed, of 2,457 | 83 | 21 |
+
+## Valid CSS that now passes
+
+```ts
+const styles = css.create({
+  card: {
+    color: 'alpha(from red / 0.5)',
+    backgroundColor: 'Canvas',
+    alignSelf: 'flow-start',
+    shapeOutside: 'ellipse(1px closest-side)',
+    transitionDelay: 'calc(sibling-index() * 50ms)',
+  },
+});
+```
+
+`revert-rule` is also accepted in every property.
+
+## Mistakes that are now caught
+
+A browser drops each of these without a message:
+
+```ts
+const styles = css.create({
+  card: {
+    fontFamily: 'Hawaii 5-0, sans-serif', // a name with a number needs quotes
+    flex: '0 0 1', // the basis needs a unit
+    maskPosition: 'left 10px top', // an offset needs two or four values
+    animationName: 'one two', // names are separated by commas
+  },
+});
+```
+
+If one of these is in your code, the build stops after the update. The style had no effect before, so fixing the value can change how the page looks.
+
+## New keywords
+
+The types and the lint rule know the keywords of [cssdefs](https://github.com/zss-labs/cssdefs) 1.4, such as `display: 'grid-lanes'`, `overscrollBehavior: 'chain'`, `appearance: 'base-select'` and `fontSynthesis: 'oblique-only'`.
+
+## 22.22.0 (Dec 30, 2026)
+
+- Feat: Accept the keywords of cssdefs 1.4, such as `grid-lanes`, `chain`, `base-select` and `oblique-only`, in the types and in `validate-values`.
+- Fix: Accept valid CSS that `validate-values` rejected, such as `alpha()`, system colors, `flow-start`, `sibling-index()` and `revert-rule`.
+- Fix: Report invalid values that `validate-values` missed in `fontFamily`, `animationName`, `transitionProperty`, `positionTryFallbacks`, `maskPosition`, `flex`, `textDecoration`, `textFit` and `imageResolution`.
