@@ -75,7 +75,7 @@ function returned(fn: any): any {
     node?.type !== 'FunctionExpression'
   )
     return undefined;
-  if (node.body?.type !== 'BlockStatement') return unwrapParens(node.body);
+  if (node.body?.type !== 'FunctionBody') return unwrapParens(node.body);
   const [statement, ...rest] = node.body.stmts;
   return statement?.type === 'ReturnStatement' && rest.length === 0
     ? unwrapParens(statement.argument)
