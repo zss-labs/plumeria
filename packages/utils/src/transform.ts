@@ -14,6 +14,7 @@ import type {
   JSXAttributeOrSpread,
   JSXAttribute,
   ExportDeclaration,
+  FunctionBody,
   JSXOpeningElement,
   MemberExpression,
   AssignmentExpression,
@@ -1596,26 +1597,32 @@ export const transformSource = async (
     }
   };
 
+  const collectConstReturns = ({
+    node,
+  }: {
+    node: BlockStatement | FunctionBody;
+  }) => {
+    const ret = node.stmts[node.stmts.length - 1];
+    if (ret?.type !== 'ReturnStatement') return;
+    for (const stmt of node.stmts) {
+      if (stmt.type !== 'VariableDeclaration' || stmt.kind !== 'const')
+        continue;
+      for (const { id, init } of stmt.declarations) {
+        if (!init || id.type !== 'Identifier') continue;
+        const { ctxt } = id as Identifier & { ctxt: number };
+        if (ctxt) initializedConstReturns.set(`${ctxt}:${id.value}`, ret.span);
+      }
+    }
+  };
+
   traverse(ast, {
     AssignmentExpression: ({ node }) => discardWrittenParameter(node.left),
     UpdateExpression: ({ node }) => discardWrittenParameter(node.argument),
     ForOfStatement: ({ node }) => discardWrittenParameter(node.left),
     ForInStatement: ({ node }) => discardWrittenParameter(node.left),
     FunctionDeclaration: ({ node }) => discardWrittenParameter(node.identifier),
-    BlockStatement({ node }: { node: BlockStatement }) {
-      const ret = node.stmts[node.stmts.length - 1];
-      if (ret?.type !== 'ReturnStatement') return;
-      for (const stmt of node.stmts) {
-        if (stmt.type !== 'VariableDeclaration' || stmt.kind !== 'const')
-          continue;
-        for (const { id, init } of stmt.declarations) {
-          if (!init || id.type !== 'Identifier') continue;
-          const { ctxt } = id as Identifier & { ctxt: number };
-          if (ctxt)
-            initializedConstReturns.set(`${ctxt}:${id.value}`, ret.span);
-        }
-      }
-    },
+    BlockStatement: collectConstReturns,
+    FunctionBody: collectConstReturns,
     ImportDeclaration({ node }: { node: ImportDeclaration }) {
       if (node.source.value === '@plumeria/core') {
         if (node.typeOnly) return;
