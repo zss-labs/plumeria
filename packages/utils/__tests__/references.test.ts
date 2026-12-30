@@ -187,6 +187,21 @@ describe('collectReferenceIdentifiers', () => {
     expect(result.references).not.toContain('local');
   });
 
+  it('excludes the parameter of an object setter', () => {
+    const result = collect(`
+      const object = {
+        set plain(param) { use(1); },
+        set destructured({ inner = fallback }) {},
+      };
+    `);
+
+    expect(result.references).toEqual(
+      expect.arrayContaining(['use', 'fallback']),
+    );
+    expect(result.references).not.toContain('param');
+    expect(result.references).not.toContain('inner');
+  });
+
   it('tolerates incomplete pattern properties and statement lists', () => {
     const ast = parseSync(
       `function fn({ ...rest }) { switch (value) { default: break; } }`,
