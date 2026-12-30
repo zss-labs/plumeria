@@ -263,6 +263,7 @@ export function collectReferenceIdentifiers(
         if (n.source) return;
         break;
       case 'BlockStatement':
+      case 'FunctionBody':
         walkBlock(n, n.stmts);
         return;
       case 'TsModuleBlock':
