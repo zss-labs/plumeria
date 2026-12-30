@@ -52,15 +52,10 @@ const lastDirective = (statements: any[]) => {
 
 const isFunction = (node: any) =>
   node.type === 'Constructor' ||
-  node.type === 'GetterProperty' ||
-  node.type === 'SetterProperty' ||
   (node.type !== 'ArrowFunctionExpression' &&
     Array.isArray(node.params) &&
     'generator' in node &&
     'async' in node);
-
-const paramsOf = (node: any): any[] =>
-  node.type === 'SetterProperty' ? [node.param] : (node.params ?? []);
 
 const walk = (node: any, visit: (node: any) => void) => {
   if (!node || typeof node !== 'object') return;
@@ -102,7 +97,7 @@ export const collectDeclSites = (
     } else if (node.type === 'ArrowFunctionExpression') {
       sites.set(
         node.span.start,
-        node.body.type === 'BlockStatement'
+        node.body.type === 'FunctionBody'
           ? body(node.body)
           : {
               at: node.body.span.start - offset,
@@ -134,7 +129,7 @@ export const collectSiteScopes = (
     if (node.type === 'StaticBlock') return own(node.span.start);
     if (node.type !== 'ArrowFunctionExpression' && !isFunction(node)) return;
     own(node.span.start);
-    const params = paramsOf(node).filter(Boolean);
+    const { params } = node;
     if (params.length)
       scopes.push({
         start: params[0].span.start,
