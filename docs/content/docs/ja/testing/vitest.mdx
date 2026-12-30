@@ -26,6 +26,8 @@ export default defineConfig({
 
 Next.js プロジェクトでも、`vitest.config.ts` に同じプラグインを追加します。`@plumeria/next-plugin` が動くのは Next.js のバンドラー上だけで、Vitest では実行されないためです。
 
+`async` な Server Component は、Vitest でも Jest でも描画できません。E2E テストで確認します。
+
 ## すること [#do]
 
 コンポーネントの動きを確かめます。条件によって別のスタイルを選ぶと実際の `className` も変わるので、次のように比較できます。

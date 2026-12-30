@@ -26,6 +26,8 @@ The component is compiled by the plugin, and the styling prop is gone by the tim
 
 A Next.js project adds the same plugin to `vitest.config.ts`. `@plumeria/next-plugin` hooks into Next.js's bundler, which Vitest never runs.
 
+Neither Vitest nor Jest renders an `async` Server Component. Test those end to end.
+
 ## Do
 
 Assert what the component does. The class names are real, so a branch that picks a different style shows up as a different `className`:
