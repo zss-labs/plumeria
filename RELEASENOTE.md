@@ -1,5 +1,13 @@
 # Release Notes
 
+## 22.22.0 (Dec 30, 2026)
+
+- Feat: Accept the keywords of cssdefs 1.4, such as `grid-lanes`, `chain`, `base-select` and `oblique-only`, in the types and in `validate-values`.
+
+- Fix: Accept valid CSS that `validate-values` rejected, such as `alpha()`, system colors, `flow-start`, `sibling-index()` and `revert-rule`.
+
+- Fix: Report invalid values that `validate-values` missed in `fontFamily`, `animationName`, `transitionProperty`, `positionTryFallbacks`, `maskPosition`, `flex`, `textDecoration`, `textFit` and `imageResolution`.
+
 ## 22.21.0 (Dec 25, 2026)
 
 - Feat: Add the `within` prop to `Inspector`, which limits it to the elements that match a CSS selector and those inside them.

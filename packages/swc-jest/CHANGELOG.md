@@ -1,5 +1,16 @@
 # @plumeria/swc-jest
 
+## 22.22.0
+
+### Minor Changes
+
+- d2e7860: Bump version to 22.22.0
+
+### Patch Changes
+
+- Updated dependencies [d2e7860]
+  - @plumeria/compiler@22.22.0
+
 ## 22.21.0
 
 ### Minor Changes
