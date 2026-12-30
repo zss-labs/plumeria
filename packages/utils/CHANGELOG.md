@@ -1,5 +1,11 @@
 # @plumeria/utils
 
+## 22.22.0
+
+### Minor Changes
+
+- d2e7860: Bump version to 22.22.0
+
 ## 22.21.0
 
 ### Minor Changes

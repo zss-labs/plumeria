@@ -1,5 +1,18 @@
 # @plumeria/next-plugin
 
+## 22.22.0
+
+### Minor Changes
+
+- d2e7860: Bump version to 22.22.0
+
+### Patch Changes
+
+- Updated dependencies [d2e7860]
+- Updated dependencies [d2e7860]
+  - @plumeria/turbopack-loader@22.22.0
+  - @plumeria/eslint-plugin@22.22.0
+
 ## 22.21.0
 
 ### Minor Changes
