@@ -311,7 +311,7 @@ class Walker {
   }
 
   fn(node: any): void {
-    const params: any[] = node.params ?? (node.param ? [node.param] : []);
+    const params: any[] = node.params;
     const names = new Set<string>();
     for (const param of params) patternNames(param, names);
     if (node.type === 'FunctionExpression' && node.identifier)
@@ -320,7 +320,7 @@ class Walker {
     this.walk(node.decorators);
     this.scoped(names, () => {
       for (const param of params) this.pattern(param);
-      if (body?.type !== 'BlockStatement') {
+      if (body?.type !== 'FunctionBody') {
         this.walk(body);
         return;
       }
@@ -410,10 +410,13 @@ class Walker {
         this.walk(node.value);
         return;
       case 'MethodProperty':
+        this.key(node.key);
+        this.fn(node);
+        return;
       case 'GetterProperty':
       case 'SetterProperty':
         this.key(node.key);
-        this.fn(node);
+        this.fn(node.function);
         return;
       case 'ArrowFunctionExpression':
       case 'FunctionExpression':
@@ -641,7 +644,7 @@ function dynamicReads(
   definitions: Set<string>,
 ): string[] {
   if (fn.type !== 'ArrowFunctionExpression') return fail(arrowMessage(label));
-  if (fn.body?.type === 'BlockStatement') return fail(arrowMessage(label));
+  if (fn.body?.type === 'FunctionBody') return fail(arrowMessage(label));
   const params: any[] = fn.params;
   if (params.length !== 1 || params[0].type === 'RestElement')
     return fail(
