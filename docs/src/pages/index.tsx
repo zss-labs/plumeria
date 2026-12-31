@@ -60,6 +60,35 @@ const styles = css.create({
       whiteSpace: 'normal',
     },
   },
+  summary: {
+    width: 'fit-content',
+    fontSize: 15,
+    color: homeTheme.muted,
+    cursor: 'pointer',
+    ':hover': {
+      color: homeTheme.foreground,
+    },
+    [breakpoints.md]: {
+      marginInline: 'auto',
+    },
+  },
+  note: {
+    display: 'grid',
+    gap: 12,
+    maxWidth: 680,
+    paddingLeft: 16,
+    marginTop: 16,
+    fontSize: 14,
+    lineHeight: 1.7,
+    color: homeTheme.muted,
+    textAlign: 'left',
+    borderLeftColor: homeTheme.buttonBorder,
+    borderLeftStyle: 'solid',
+    borderLeftWidth: 3,
+    [breakpoints.md]: {
+      marginInline: 'auto',
+    },
+  },
   actions: {
     display: 'flex',
     flexWrap: 'wrap',
@@ -175,6 +204,18 @@ export default function Page() {
                 <span sx={styles.line}>React styling library for reliable interfaces</span>
               </p>
             </div>
+            <details>
+              <summary sx={styles.summary}>What is Plumeria?</summary>
+              <div sx={styles.note}>
+                <p>
+                  Plumeria is a static compiler that runs at build time, through your bundler. Every style is collected
+                  into the compiler&apos;s data tables. Before the build ends, the right class names and JS are handed
+                  out from those tables. Merging also finishes during the build, so what reaches the browser has settled
+                  into a static form.
+                </p>
+                <p>To start using it, see Get Started. For why to use it, see Why Plumeria?</p>
+              </div>
+            </details>
             <div sx={styles.actions}>
               <Link to="/docs" unstable_prefetchOnView={{}} sx={[styles.button, styles.primary]}>
                 Get Started
