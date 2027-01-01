@@ -380,7 +380,6 @@ StyleX is the closest relative, and the shared ground is real: both compile styl
 | Two states at once | A fixed order of pseudo-classes | The style on the right gets [higher specificity](/docs/specificity#two-states-that-match-at-once) |
 | Call site | `sx={[]}` or `stylex.props()` | `sx={[]}` or [`css.use`](/docs/api/javascript/use) |
 | Themes | `defineVars` + `createTheme` | [`createTheme`](/docs/api/javascript/createTheme) |
-| Compiler | Babel | Rust (oxc) |
 | Checks | ESLint plugin | Built into the build |
 | Fallback | `stylex.props()` at runtime | None; resolved where possible, otherwise an error |
 
@@ -437,7 +436,7 @@ Two of these rows decide most projects.
   </Tab>
 </Tabs>
 
-When StyleX is the better choice: you already run it, your codebase depends on its recipes and theming patterns, or you want the runtime merge rather than a build that refuses what it cannot see. Plumeria asks for the stricter model, and in return the result of every composition is fixed before anything ships — that, and not the API shape the two share, is the reason to switch.
+When StyleX is the better choice: you already run it, your codebase depends on its recipes and theming patterns, or you want the runtime merge rather than a build that refuses what it cannot see. Plumeria asks for the stricter model, and in return the result of every composition is fixed before anything ships — that, and not the API shape the two share, is the reason to choose it.
 
 ## Coming from another styling system
 
