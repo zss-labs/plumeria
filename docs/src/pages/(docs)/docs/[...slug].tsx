@@ -178,7 +178,15 @@ const Chevron = ({ d }: { d: string }) => (
   </svg>
 );
 
-export async function DocPage({ slug, lang = i18n.defaultLanguage }: { slug?: string[]; lang?: Language }) {
+export async function DocPage({
+  slug,
+  lang = i18n.defaultLanguage,
+  seoTitle,
+}: {
+  slug?: string[];
+  lang?: Language;
+  seoTitle?: string;
+}) {
   const page = localizedSource.getPage(slug, lang);
   if (!page) notFound();
 
@@ -195,7 +203,7 @@ export async function DocPage({ slug, lang = i18n.defaultLanguage }: { slug?: st
       toc={toc}
       header={
         <>
-          <Seo title={page.data.title as string} subtitle={page.data.description} path={page.url} />
+          <Seo title={seoTitle ?? (page.data.title as string)} subtitle={page.data.description} path={page.url} />
           {section && <p sx={styles.section}>{section}</p>}
           <div sx={styles.titleRow}>
             <div sx={styles.titleGroup}>
