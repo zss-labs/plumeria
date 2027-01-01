@@ -228,7 +228,7 @@ export const SearchDialog = () => {
   const [open, setOpen] = useState(false);
   const { onSearchChange, isLoading, data } = useStaticSearch();
   const [input, setInput] = useState('');
-  const locale = useRouter().path.startsWith('/ja/') ? '/ja' : '';
+  const locale = /^\/ja(\/|$)/.test(useRouter().path) ? '/ja' : '';
   const items = useMemo(() => (data ? sortBySidebar(withPageBreadcrumbs(data.items), data.query) : []), [data]);
   // The default results are not something the reader searched for.
   const marked = data && (data.query !== DEFAULT_QUERY || input.trim() === DEFAULT_QUERY) ? data.query : '';
