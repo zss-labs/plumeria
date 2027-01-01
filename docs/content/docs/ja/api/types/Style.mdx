@@ -88,7 +88,25 @@ export function Example() {
 }
 ```
 
-受け取ったスタイルは、自分が描画する要素に適用してください。別のコンポーネントに転送するだけの場合は `no-style-prop-relay` が報告し、ビルドが止まります。
+受け取ったスタイルは、自分が描画する要素に適用してください。別のコンポーネントに転送するだけの場合は `no-style-prop-relay` が報告し、ビルドが止まります。転送を避ける方法は 2 つあります。
+
+要素を配置するだけのコンポーネントなら、その要素を `children` で受け取ります。呼び出し側が要素を書き、直接スタイルを渡せます。
+
+```tsx
+function Layout({ children }: { children: React.ReactNode }) {
+  return <main>{children}</main>;
+}
+
+export function Page() {
+  return (
+    <Layout>
+      <Card boxStyle={styles.active} />
+    </Layout>
+  );
+}
+```
+
+`styled` で作ったコンポーネントの見た目違いなら、[`styled(Button)`](/ja/docs/api/javascript/styled) で拡張します。
 
 ## リストではなく 1 つのスタイル [#one-style-rather-than-a-list]
 
