@@ -88,7 +88,25 @@ export function Example() {
 }
 ```
 
-A component has to apply the style it receives on an element it renders. One that only passes it on stops the build, reported by `no-style-prop-relay`.
+A component has to apply the style it receives on an element it renders. One that only passes it on stops the build, reported by `no-style-prop-relay`. There are two ways to avoid passing it on.
+
+If the component only places the element, take the element as `children`. The caller then writes it and styles it directly:
+
+```tsx
+function Layout({ children }: { children: React.ReactNode }) {
+  return <main>{children}</main>;
+}
+
+export function Page() {
+  return (
+    <Layout>
+      <Card boxStyle={styles.active} />
+    </Layout>
+  );
+}
+```
+
+If the component is a variant of a styled component, extend it with [`styled(Button)`](/docs/api/javascript/styled).
 
 ## One style rather than a list
 
