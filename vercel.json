@@ -5,7 +5,6 @@
   "outputDirectory": "docs/dist/public",
   "cleanUrls": true,
   "redirects": [
-    { "source": "/ja", "destination": "/", "permanent": true },
     { "source": "/docs/integration", "destination": "/docs/installation", "permanent": true },
     { "source": "/docs/integration/:path*", "destination": "/docs/installation/:path*", "permanent": true },
     { "source": "/ja/docs/integration", "destination": "/ja/docs/installation", "permanent": true },
