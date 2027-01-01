@@ -9,6 +9,8 @@ Plumeria is a React styling library. You write style objects in TypeScript, and 
 
 Which value wins is never left to stylesheet order. When two styles set the same property, the one on the right wins, whether it comes from the same file, another module, or a parent through a prop, so splitting and moving files never changes what renders. A mistake stops the build at the line that caused it.
 
+Plumeria isn't the right choice for every project. The compiler has to see how every style is used, so a style passed through a chain of wrappers is a build error. If your components mostly forward styles, use [StyleX](https://stylexjs.com/), which can merge them at runtime. If you write one codebase for web and native, use [React Strict DOM](https://react.github.io/react-strict-dom/). Plumeria is for React on the web when no library code should ship.
+
 [Try in Playground](/playground?example=merge) · [Install in your project](/docs/installation)
 
 In the playground, swap `shared.muted` and `styles.accent` in an `sx` array: the color follows the one on the right, and the losing color's class drops off the element.
