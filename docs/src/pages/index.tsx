@@ -3,6 +3,7 @@ import { Link } from 'waku';
 import { HomeInspector } from 'component/HomeInspector';
 import { Seo } from 'component/Seo';
 import { SiteFooter } from 'component/SiteFooter';
+import type { Language } from 'lib/i18n';
 import { breakpoints } from 'lib/mediaQuery';
 import { homeTheme } from 'lib/theme';
 
@@ -58,6 +59,19 @@ const styles = css.create({
     whiteSpace: 'nowrap',
     [breakpoints.md]: {
       whiteSpace: 'normal',
+    },
+  },
+  details: {
+    interpolateSize: 'allow-keywords',
+    '[open]::details-content': {
+      height: 'auto',
+      opacity: 1,
+    },
+    '::details-content': {
+      height: 0,
+      overflow: 'hidden',
+      transition: 'height 0.25s ease, opacity 0.25s ease, content-visibility 0.25s allow-discrete',
+      opacity: 0,
     },
   },
   summary: {
@@ -187,41 +201,89 @@ const styles = css.create({
   },
 });
 
-export default function Page() {
+export function HomePage({ lang = 'en' }: { lang?: Language }) {
+  const ja = lang === 'ja';
+  const docs = ja ? '/ja/docs' : '/docs';
   return (
-    <main lang="en" data-home sx={styles.home}>
+    <main lang={lang} data-home sx={styles.home}>
       <Seo
-        path="/"
-        title="Plumeria — React styling library for reliable interfaces"
-        subtitle="Plumeria brings predictable overrides to React styling. When you combine styles in an array, the rightmost style wins for each property, regardless of import or load order."
+        path={ja ? '/ja' : '/'}
+        title={
+          ja
+            ? 'Plumeria — 信頼性の高いインターフェースのための React スタイリングライブラリ'
+            : 'Plumeria — React styling library for reliable interfaces'
+        }
+        subtitle={
+          ja
+            ? 'Plumeria は React のスタイルを書くためのライブラリです。スタイルを配列で組み合わせると、import や読み込みの順番に関係なく、プロパティごとに右側の値が使われます。'
+            : 'Plumeria brings predictable overrides to React styling. When you combine styles in an array, the rightmost style wins for each property, regardless of import or load order.'
+        }
       />
       <div sx={styles.page}>
         <div data-inspect sx={styles.hero}>
           <div sx={styles.heroBody}>
             <div>
-              <h1 sx={styles.title}>Zero-Runtime CSS-in-JS</h1>
+              <h1 sx={styles.title}>
+                {ja ? (
+                  <>
+                    ゼロ
+                    <wbr />
+                    ランタイム <wbr />
+                    CSS-in-JS
+                  </>
+                ) : (
+                  'Zero-Runtime CSS-in-JS'
+                )}
+              </h1>
               <p sx={styles.description}>
-                <span sx={styles.line}>React styling library for reliable interfaces</span>
+                <span sx={styles.line}>
+                  {ja ? (
+                    <>
+                      信頼性の高い
+                      <wbr />
+                      インターフェースのための <wbr />
+                      React スタイリング
+                      <wbr />
+                      ライブラリ
+                    </>
+                  ) : (
+                    'React styling library for reliable interfaces'
+                  )}
+                </span>
               </p>
             </div>
-            <details>
-              <summary sx={styles.summary}>What is Plumeria?</summary>
+            <details sx={styles.details}>
+              <summary sx={styles.summary}>{ja ? 'Plumeria とは？' : 'What is Plumeria?'}</summary>
               <div sx={styles.note}>
-                <p>
-                  Plumeria is a static compiler that runs at build time, through your bundler. Every style is collected
-                  into the compiler&apos;s data tables. Before the build ends, the right class names and JS are handed
-                  out from those tables. Merging also finishes during the build, so what reaches the browser has settled
-                  into a static form.
-                </p>
-                <p>To start using it, see Get Started. For why to use it, see Why Plumeria?</p>
+                {ja ? (
+                  <>
+                    <p>
+                      Plumeria
+                      は、バンドラーを通してビルド時に動く静的コンパイラです。すべてのスタイルをコンパイラの表に集め、ビルドが終わる前に、その表から正しいクラス名と
+                      JS
+                      を書き出します。スタイルの合成もビルド中に終わるので、ブラウザーに届くのは結果が決まった静的なコードです。
+                    </p>
+                    <p>使い始める方は「さあ始めましょう」へ、使う理由を知りたい方は「Plumeria を使う理由」へどうぞ。</p>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      Plumeria is a static compiler that runs at build time, through your bundler. Every style is
+                      collected into the compiler&apos;s data tables. Before the build ends, the right class names and
+                      JS are handed out from those tables. Merging also finishes during the build, so what reaches the
+                      browser has settled into a static form.
+                    </p>
+                    <p>To start using it, see Get Started. For why to use it, see Why Plumeria?</p>
+                  </>
+                )}
               </div>
             </details>
             <div sx={styles.actions}>
-              <Link to="/docs" unstable_prefetchOnView={{}} sx={[styles.button, styles.primary]}>
-                Get Started
+              <Link to={docs} unstable_prefetchOnView={{}} sx={[styles.button, styles.primary]}>
+                {ja ? 'さあ始めましょう' : 'Get Started'}
               </Link>
-              <Link to="/docs/why-plumeria" unstable_prefetchOnView={{}} sx={styles.button}>
-                Why Plumeria?
+              <Link to={`${docs}/why-plumeria`} unstable_prefetchOnView={{}} sx={styles.button}>
+                {ja ? 'Plumeria を使う理由' : 'Why Plumeria?'}
               </Link>
               <HomeInspector />
             </div>
@@ -237,10 +299,14 @@ export default function Page() {
             />
           </div>
         </div>
-        <SiteFooter home />
+        <SiteFooter home lang={lang} />
       </div>
     </main>
   );
+}
+
+export default function Page() {
+  return <HomePage />;
 }
 
 export const getConfig = async () => {
