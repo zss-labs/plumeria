@@ -62,17 +62,23 @@ const styles = css.create({
     },
   },
   details: {
-    interpolateSize: 'allow-keywords',
     '[open]::details-content': {
-      height: 'auto',
+      visibility: 'visible',
+      gridTemplateRows: '1fr',
       opacity: 1,
     },
     '::details-content': {
-      height: 0,
-      overflow: 'hidden',
-      transition: 'height 0.25s ease, opacity 0.25s ease, content-visibility 0.25s allow-discrete',
+      display: 'grid',
+      visibility: 'hidden',
+      gridTemplateRows: '0fr',
+      transition: 'grid-template-rows 0.25s ease, opacity 0.25s ease, visibility 0.25s',
+      contentVisibility: 'visible',
       opacity: 0,
     },
+  },
+  panel: {
+    minHeight: 0,
+    overflow: 'hidden',
   },
   summary: {
     width: 'fit-content',
@@ -254,28 +260,32 @@ export function HomePage({ lang = 'en' }: { lang?: Language }) {
             </div>
             <details sx={styles.details}>
               <summary sx={styles.summary}>{ja ? 'Plumeria とは？' : 'What is Plumeria?'}</summary>
-              <div sx={styles.note}>
-                {ja ? (
-                  <>
-                    <p>
-                      Plumeria
-                      は、バンドラーを通してビルド時に動く静的コンパイラです。すべてのスタイルをコンパイラの表に集め、ビルドが終わる前に、その表から正しいクラス名と
-                      JS
-                      を書き出します。スタイルの合成もビルド中に終わるので、ブラウザーに届くのは結果が決まった静的なコードです。
-                    </p>
-                    <p>使い始める方は「さあ始めましょう」へ、使う理由を知りたい方は「Plumeria を使う理由」へどうぞ。</p>
-                  </>
-                ) : (
-                  <>
-                    <p>
-                      Plumeria is a static compiler that runs at build time, through your bundler. Every style is
-                      collected into the compiler&apos;s data tables. Before the build ends, the right class names and
-                      JS are handed out from those tables. Merging also finishes during the build, so what reaches the
-                      browser has settled into a static form.
-                    </p>
-                    <p>To start using it, see Get Started. For why to use it, see Why Plumeria?</p>
-                  </>
-                )}
+              <div sx={styles.panel}>
+                <div sx={styles.note}>
+                  {ja ? (
+                    <>
+                      <p>
+                        Plumeria
+                        は、バンドラーを通してビルド時に動く静的コンパイラです。すべてのスタイルをコンパイラの表に集め、ビルドが終わる前に、その表から正しいクラス名と
+                        JS
+                        を書き出します。スタイルの合成もビルド中に終わるので、ブラウザーに届くのは結果が決まった静的なコードです。
+                      </p>
+                      <p>
+                        使い始める方は「さあ始めましょう」へ、使う理由を知りたい方は「Plumeria を使う理由」へどうぞ。
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p>
+                        Plumeria is a static compiler that runs at build time, through your bundler. Every style is
+                        collected into the compiler&apos;s data tables. Before the build ends, the right class names and
+                        JS are handed out from those tables. Merging also finishes during the build, so what reaches the
+                        browser has settled into a static form.
+                      </p>
+                      <p>To start using it, see Get Started. For why to use it, see Why Plumeria?</p>
+                    </>
+                  )}
+                </div>
               </div>
             </details>
             <div sx={styles.actions}>
