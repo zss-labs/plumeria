@@ -617,6 +617,22 @@ export const Layout = ({ headerStyle }: { headerStyle?: css.Style }) => {
 <Header headerStyle={[styles.base, styles.primary]} />;
 ```
 
+To avoid relaying a style, choose based on the component's role:
+
+```tsx
+// VALID: It only places the element. Take the element as children
+export const Layout = ({ children }: { children: React.ReactNode }) => {
+  return <main>{children}</main>;
+};
+
+<Layout>
+  <Header headerStyle={styles.header} />
+</Layout>;
+
+// VALID: It is a variant of a component made with styled from @plumeria/react. Extend it
+const IconButton = styled(Button)({ padding: 8 });
+```
+
 Merging under a base style — `[styles.base, headerStyle]` — is the supported shape. What is rejected is the *relay*: a prop that is only forwarded, never applied.
 
 A received style also cannot go through `sx` to a component that declares `sx`, even from another file and even when the same style is applied to an element as well:
