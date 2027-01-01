@@ -368,7 +368,6 @@ StyleX は Plumeria に最も近いライブラリです。どちらもビルド
 | 二つの状態に同時に当てはまる場合 | 疑似クラスの優先順位が固定 | 右側のスタイルの[詳細度を上げる](/ja/docs/specificity#two-states-that-match-at-once) |
 | 呼び出し側の書き方 | `sx={[]}` または `stylex.props()` | `sx={[]}` または [css.use](/ja/docs/api/javascript/use) |
 | テーマ | `defineVars` + `createTheme` | [`createTheme`](/ja/docs/api/javascript/createTheme) |
-| コンパイラ | Babel | Rust（oxc） |
 | チェック | ESLint プラグイン | ビルドに組み込み |
 | ビルド時に決まらない場合 | 実行時に `stylex.props()` で処理 | 解決できる場合はビルド時に処理し、できない場合はエラー |
 
@@ -417,7 +416,7 @@ StyleX は Plumeria に最も近いライブラリです。どちらもビルド
   </Tab>
 </Tabs>
 
-すでに StyleX を使い、そのレシピやテーマの書き方に依存している場合や、実行時の重ね合わせが必要な場合は StyleX が向いています。Plumeria は書き方を厳しくする代わりに、配布前にすべての組み合わせの結果を確定します。共通する API の形よりも、この違いが乗り換える理由になります。
+すでに StyleX を使い、そのレシピやテーマの書き方に依存している場合や、実行時の重ね合わせが必要な場合は StyleX が向いています。Plumeria は書き方を厳しくする代わりに、配布前にすべての組み合わせの結果を確定します。共通する API の形よりも、この違いが Plumeria を選ぶ理由になります。
 
 ## ほかのライブラリから移行する
 
